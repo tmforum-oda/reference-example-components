@@ -1,0 +1,13 @@
+FROM node:16
+# TMF632 v4 <-> v5 compatibility package (implement-dual-version-api), at the same relative
+# path as in the repository (../../shared/tmf632-compat from the service). Runtime files only.
+COPY shared/tmf632-compat/package.json shared/tmf632-compat/index.js shared/tmf632-compat/compat.config.json /app/shared/tmf632-compat/
+COPY shared/tmf632-compat/lib /app/shared/tmf632-compat/lib
+COPY shared/tmf632-compat/rules /app/shared/tmf632-compat/rules
+COPY shared/tmf632-compat/generated /app/shared/tmf632-compat/generated
+WORKDIR /app/partyManagementV4Microservice/implementation
+COPY partyManagementV4Microservice/implementation/package*.json ./
+RUN npm install
+COPY partyManagementV4Microservice/implementation ./
+EXPOSE 8080
+CMD ["node", "index.js"]

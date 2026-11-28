@@ -1,0 +1,889 @@
+{
+ "api": "TMF632",
+ "versions": {
+  "v4": "4.0.0",
+  "v5": "5.0.0"
+ },
+ "sources": {
+  "v4": {
+   "file": "source/PartyManagement/partyManagementMicroservice/implementation/api/swagger.yaml",
+   "sha256": "74a1bfc9f09603689fd99ec01f1db716d5cf2104f4c20a352a04dfcbaae39380",
+   "title": "API Party",
+   "basePath": "/tmf-api/party/v4/",
+   "definitions": 49
+  },
+  "v5": {
+   "file": "C:/Users/leste/AppData/Local/Temp/claude/f5fc57f3b3f303f0/f59f1b74-5e85-4af5-956b-f64b38742f9f/scratchpad/t18/matrix/v5.oas.yaml",
+   "sha256": "629e0236773c10ddade53598bd3d3c254f0e097e6e5c178aa51eeb8b297aecc2",
+   "title": "Party Management",
+   "basePath": "/partyManagement/v5/",
+   "schemas": 199,
+   "url": "https://raw.githubusercontent.com/tmforum-apis/TMF632_PartyManagement/11c6a0ecf2b9a7007f43e86601b37e45d9f39b1e/TMF632-Party_Management-v5.0.0.oas.yaml"
+  }
+ },
+ "storageSchema": "TMF632-5.0.0",
+ "resources": [
+  {
+   "v4": {
+    "path": "individual",
+    "schema": "Individual",
+    "create": "Individual_Create",
+    "update": "Individual_Update",
+    "operations": [
+     "create",
+     "delete",
+     "list",
+     "patch",
+     "retrieve"
+    ]
+   },
+   "v5": {
+    "path": "individual",
+    "schema": "Individual",
+    "create": "Individual_FVO",
+    "update": "Individual_MVO",
+    "operations": [
+     "create",
+     "delete",
+     "list",
+     "patch",
+     "retrieve"
+    ]
+   },
+   "group": "I",
+   "paired": "same path"
+  },
+  {
+   "v4": {
+    "path": "organization",
+    "schema": "Organization",
+    "create": "Organization_Create",
+    "update": "Organization_Update",
+    "operations": [
+     "create",
+     "delete",
+     "list",
+     "patch",
+     "retrieve"
+    ]
+   },
+   "v5": {
+    "path": "organization",
+    "schema": "Organization",
+    "create": "Organization_FVO",
+    "update": "Organization_MVO",
+    "operations": [
+     "create",
+     "delete",
+     "list",
+     "patch",
+     "retrieve"
+    ]
+   },
+   "group": "O",
+   "paired": "same path"
+  }
+ ],
+ "unpaired": {
+  "v4": [],
+  "v5": []
+ },
+ "rows": [
+  {
+   "id": "G1",
+   "group": "G",
+   "kind": "type-required",
+   "resource": null,
+   "v4Path": null,
+   "v5Path": "every nested object",
+   "v4": "optional",
+   "v5": "required",
+   "toV5": "Fill in a missing `@type` with the v5 schema name for that position (generated table)",
+   "toV4": "Keep it",
+   "code": null,
+   "warning": null,
+   "notes": "63 v5 schemas extend Extensible",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G2",
+   "group": "G",
+   "kind": "href",
+   "resource": null,
+   "v4Path": "href",
+   "v5Path": "href",
+   "v4": "/tmf-api/party/v4/{resource}/{id}",
+   "v5": "/partyManagement/v5/{resource}/{id}",
+   "toV5": "Store version-neutral `/{resource}/{id}`",
+   "toV4": "Rebuild with the v4 base and the v4 resource name",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G3",
+   "group": "G",
+   "kind": "format-change",
+   "resource": null,
+   "v4Path": "@schemaLocation, creditRating[].@schemaLocation, creditRating[].ratingScore, externalReference[].@schemaLocation, individualIdentification[].@schemaLocation, individualIdentification[].attachment.@schemaLocation \u2026",
+   "v5Path": null,
+   "v4": "format",
+   "v5": "format",
+   "toV5": "Seamless",
+   "toV4": "Passed through",
+   "code": null,
+   "warning": null,
+   "notes": "29 attributes differ only in format (e.g. uri vs plain string)",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G4",
+   "group": "G",
+   "kind": "create-stricter",
+   "resource": null,
+   "v4Path": null,
+   "v5Path": "organization: name",
+   "v4": "v4 create requires less",
+   "v5": "v5 create (FVO) requires more",
+   "toV5": "The stored document only has to be valid against the v5 resource schema; fill in server-side defaults",
+   "toV4": "Seamless",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "The v5 service enforces the FVO for v5 clients",
+   "handWritten": false,
+   "decision": "v5 Organization_FVO requires name; v4 Organization_Create does not. A v4 create without name is stored without one, which the v5 resource schema allows. No default is invented.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "G5",
+   "group": "G",
+   "kind": "patch-formats",
+   "resource": null,
+   "v4Path": null,
+   "v5Path": "application/json-patch+json, application/json-patch-query+json",
+   "v4": "merge patch",
+   "v5": "merge patch + application/json-patch+json, application/json-patch-query+json",
+   "toV5": "n/a",
+   "toV4": "n/a",
+   "code": null,
+   "warning": null,
+   "notes": "v5 service only",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G6",
+   "group": "G",
+   "kind": "status-codes",
+   "resource": null,
+   "v4Path": "DELETE",
+   "v5Path": "DELETE",
+   "v4": "204",
+   "v5": "202, 204",
+   "toV5": "Both services return 204",
+   "toV4": "",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "E1",
+   "group": "E",
+   "kind": "event",
+   "resource": null,
+   "v4Path": "8 event schemas",
+   "v5Path": "8 event schemas",
+   "v4": "IndividualAttributeValueChangeEvent, IndividualCreateEvent, IndividualDeleteEvent, IndividualStateChangeEvent \u2026",
+   "v5": "IndividualAttributeValueChangeEvent, IndividualCreateEvent, IndividualDeleteEvent, IndividualStateChangeEvent \u2026",
+   "toV5": "Each change is published once to every listener, in the listener's version (spec \u00a73, rule 12)",
+   "toV4": "A v4 listener gets the v4 event with the resource translated to v4",
+   "code": null,
+   "warning": null,
+   "events": {
+    "v4ToV5": {
+     "IndividualAttributeValueChangeEvent": "IndividualAttributeValueChangeEvent",
+     "IndividualCreateEvent": "IndividualCreateEvent",
+     "IndividualDeleteEvent": "IndividualDeleteEvent",
+     "IndividualStateChangeEvent": "IndividualStateChangeEvent",
+     "OrganizationAttributeValueChangeEvent": "OrganizationAttributeValueChangeEvent",
+     "OrganizationCreateEvent": "OrganizationCreateEvent",
+     "OrganizationDeleteEvent": "OrganizationDeleteEvent",
+     "OrganizationStateChangeEvent": "OrganizationStateChangeEvent"
+    },
+    "onlyV4": [],
+    "onlyV5": []
+   },
+   "hub": {
+    "v4": true,
+    "v5": true
+   },
+   "needsReview": false,
+   "notes": "",
+   "handWritten": false
+  },
+  {
+   "id": "RP1",
+   "group": "RP",
+   "kind": "common-pattern",
+   "pattern": "common.relatedParty",
+   "resource": null,
+   "resources": [
+    "individual",
+    "organization"
+   ],
+   "v4Path": "relatedParty",
+   "v5Path": "relatedParty",
+   "v4": "[RelatedParty]",
+   "v5": "[RelatedPartyOrPartyRole]",
+   "title": "RelatedParty becomes RelatedPartyRefOrPartyRoleRef",
+   "toV5": "`role` goes to the wrapper; `id`/`href`/`name`/`@referredType` go to `partyOrPartyRole`, which is a `PartyRoleRef` when `@referredType` is `PartyRole` (or ends in `Role`), otherwise a `PartyRef`",
+   "toV4": "Flatten. `@referredType` comes from `partyOrPartyRole.@referredType`, or else from its `@type` without `Ref`; `partyId`/`partyName` of a PartyRoleRef are left out with `W-PARTYROLE`",
+   "code": null,
+   "warning": "W-PARTYROLE",
+   "needsReview": false,
+   "handWritten": false,
+   "notes": "PartyRoleRef also has partyId, partyName (v5 only)"
+  },
+  {
+   "id": "CM1",
+   "group": "CM",
+   "kind": "common-pattern",
+   "pattern": "common.contactMedium",
+   "resource": null,
+   "resources": [
+    "individual",
+    "organization"
+   ],
+   "v4Path": "contactMedium",
+   "v5Path": "contactMedium",
+   "v4": "[ContactMedium]",
+   "v5": "[ContactMedium]",
+   "title": "ContactMedium becomes polymorphic in v5: the subtype comes from mediumType, and characteristic is flattened into it",
+   "toV5": "`@type` from `mediumType`: email \u2192 EmailContactMedium; phone, mobile, telephone \u2192 PhoneContactMedium; fax \u2192 FaxContactMedium; postal, address \u2192 GeographicAddressContactMedium; social \u2192 SocialContactMedium (case-insensitive). Any other `mediumType`: the one subtype whose attributes `characteristic` has. `characteristic.contactType` moves to `contactType`, and the other `characteristic` attributes move up into the subtype; its `@type`, `@baseType` and `@schemaLocation` are dropped. Refused when no subtype fits, or `characteristic` has attributes of two subtypes",
+   "toV4": "`mediumType` from `@type` (email, phone, fax, postal, social); the subtype attributes and `contactType` go back into `characteristic`. A v5 `geographicAddress` ref is left out with `W-V5ONLY-ATTR`",
+   "code": "TMF632-COMPAT-422-CONTACTMEDIUM-TYPE",
+   "warning": "W-CONTACTMEDIUM-TYPE",
+   "needsReview": false,
+   "handWritten": true,
+   "notes": "v5 has no home for the v4 mediumType string, so a v4 'mobile' or 'telephone' reads back as 'phone' (W-CONTACTMEDIUM-TYPE on the read). The shared rule library has no ContactMedium rule yet: it is written in the implement step, as a new common pattern for every API that uses ContactMedium",
+   "decision": "Mapping accepted by the maintainer, including mediumType values such as mobile reading back as phone. handWritten until the shared library has a ContactMedium rule (T2).",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "AT1",
+   "group": "AT",
+   "kind": "common-pattern",
+   "pattern": "common.attachment",
+   "resource": null,
+   "resources": [
+    "individual",
+    "organization"
+   ],
+   "v4Path": "individualIdentification[].attachment",
+   "v5Path": "individualIdentification[].attachment, organizationIdentification[].attachment, taxExemptionCertificate[].attachment",
+   "v4": "AttachmentRefOrValue",
+   "v5": "AttachmentRefOrValue",
+   "title": "Attachment becomes oneOf Attachment | AttachmentRef, chosen by @type",
+   "toV5": "Use the given `@type` if it is `Attachment`/`AttachmentRef`; otherwise `Attachment` if any of `content`, `url`, `mimeType`, `attachmentType` or `size` is present, else `AttachmentRef` (needs `id`)",
+   "toV4": "Flatten",
+   "code": "TMF632-COMPAT-422-ATTACHMENT-AMBIGUOUS",
+   "warning": null,
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "CV1",
+   "group": "CV",
+   "kind": "common-pattern",
+   "pattern": "common.characteristicValue",
+   "resource": null,
+   "resources": [
+    "individual",
+    "organization"
+   ],
+   "v4Path": "partyCharacteristic",
+   "v5Path": "partyCharacteristic",
+   "v4": "[Characteristic]",
+   "v5": "[Characteristic]",
+   "title": "Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value",
+   "toV5": "`@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type",
+   "toV4": "`value` and `valueType` pass through; `@type` is kept",
+   "code": "TMF632-COMPAT-422-CHARVALUE-TYPE",
+   "warning": "W-CHARVALUE-TYPE",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "I1",
+   "group": "I",
+   "kind": "v5-only-attr",
+   "resource": "individual",
+   "v4Path": null,
+   "v5Path": "creditRating[].href, creditRating[].id",
+   "v4": "\u2014",
+   "v5": "string, string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "I2",
+   "group": "I",
+   "kind": "v4-only-drop",
+   "resource": "individual",
+   "v4Path": "disability[].@baseType, disability[].@schemaLocation, disability[].@type",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Accepted and dropped (no data v5 needs); the migration drops stored values",
+   "toV4": "n/a (not shown)",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "v5 `Disability` is not Extensible, so it has no @baseType, @schemaLocation, @type",
+   "handWritten": false,
+   "decision": "The @ attributes carry no business data, and v5 has nowhere to put them: the v5 object is not Extensible. A v4 client that sends them is accepted.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I3",
+   "group": "I",
+   "kind": "rename",
+   "resource": "individual",
+   "v4Path": "externalReference[].externalReferenceType",
+   "v5Path": "externalReference[].externalIdentifierType",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `externalReferenceType` to `externalIdentifierType`",
+   "toV4": "Rename back to `externalReferenceType`",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "rename decided in review",
+   "handWritten": false,
+   "decision": "v4 ExternalReference became v5 ExternalIdentifier: externalReferenceType is the type of the identifier (v5 externalIdentifierType).",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I4",
+   "group": "I",
+   "kind": "rename",
+   "resource": "individual",
+   "v4Path": "externalReference[].name",
+   "v5Path": "externalReference[].id",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `name` to `id`",
+   "toV4": "Rename back to `name`",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "rename decided in review",
+   "handWritten": false,
+   "decision": "v4 ExternalReference became v5 ExternalIdentifier: name holds the identification in the external system (v5 id).",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I5",
+   "group": "I",
+   "kind": "v5-only-attr",
+   "resource": "individual",
+   "v4Path": null,
+   "v5Path": "externalReference[].owner",
+   "v4": "\u2014",
+   "v5": "string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false,
+   "decision": "externalIdentifierType and id are renames (rows I3, I4); owner stays v5-only.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I6",
+   "group": "I",
+   "kind": "v4-only-drop",
+   "resource": "individual",
+   "v4Path": "languageAbility[].@baseType, languageAbility[].@schemaLocation, languageAbility[].@type",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Accepted and dropped (no data v5 needs); the migration drops stored values",
+   "toV4": "n/a (not shown)",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "v5 `LanguageAbility` is not Extensible, so it has no @baseType, @schemaLocation, @type",
+   "handWritten": false,
+   "decision": "The @ attributes carry no business data, and v5 has nowhere to put them: the v5 object is not Extensible. A v4 client that sends them is accepted.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I7",
+   "group": "I",
+   "kind": "v4-only-drop",
+   "resource": "individual",
+   "v4Path": "otherName[].@baseType, otherName[].@schemaLocation, otherName[].@type",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Accepted and dropped (no data v5 needs); the migration drops stored values",
+   "toV4": "n/a (not shown)",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "v5 `OtherNameIndividual` is not Extensible, so it has no @baseType, @schemaLocation, @type",
+   "handWritten": false,
+   "decision": "The @ attributes carry no business data, and v5 has nowhere to put them: the v5 object is not Extensible. A v4 client that sends them is accepted.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I8",
+   "group": "I",
+   "kind": "v5-only-attr",
+   "resource": "individual",
+   "v4Path": null,
+   "v5Path": "partyCharacteristic[].characteristicRelationship, partyCharacteristic[].id",
+   "v4": "\u2014",
+   "v5": "[CharacteristicRelationship], string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "I9",
+   "group": "I",
+   "kind": "v4-only-drop",
+   "resource": "individual",
+   "v4Path": "skill[].@baseType, skill[].@schemaLocation, skill[].@type",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Accepted and dropped (no data v5 needs); the migration drops stored values",
+   "toV4": "n/a (not shown)",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "v5 `Skill` is not Extensible, so it has no @baseType, @schemaLocation, @type",
+   "handWritten": false,
+   "decision": "The @ attributes carry no business data, and v5 has nowhere to put them: the v5 object is not Extensible. A v4 client that sends them is accepted.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I10",
+   "group": "I",
+   "kind": "v4-only-drop",
+   "resource": "individual",
+   "v4Path": "taxExemptionCertificate[].taxDefinition[].@referredType",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Accepted and dropped (no data v5 needs); the migration drops stored values",
+   "toV4": "n/a (not shown)",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "Confirm there is no v5 home for it",
+   "handWritten": false,
+   "decision": "v4 TaxDefinition is a ref with both @type and @referredType; v5 TaxDefinition is Extensible and has @type only, which maps to v4 @type directly. @referredType repeats the type, so it is dropped. The review first chose a rename to @type, which collides with v4 @type; drop confirmed by the maintainer.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "I11",
+   "group": "I",
+   "kind": "v5-only-attr",
+   "resource": "individual",
+   "v4Path": null,
+   "v5Path": "taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor",
+   "v4": "\u2014",
+   "v5": "string, string, TimePeriod",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "I12",
+   "group": "I",
+   "kind": "v5-only-attr",
+   "resource": "individual",
+   "v4Path": null,
+   "v5Path": "taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason",
+   "v4": "\u2014",
+   "v5": "string, string, string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "I13",
+   "group": "I",
+   "kind": "rename",
+   "resource": "individual",
+   "v4Path": "fullName",
+   "v5Path": "name",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `fullName` to `name`",
+   "toV4": "Rename back to `fullName`",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "rename detected (score 0.90)",
+   "handWritten": false,
+   "decision": "Confirmed: v5 describes name as \"Full name flatten (first, middle, and last names)\", which is v4 fullName.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "O1",
+   "group": "O",
+   "kind": "v5-only-attr",
+   "resource": "organization",
+   "v4Path": null,
+   "v5Path": "creditRating[].href, creditRating[].id",
+   "v4": "\u2014",
+   "v5": "string, string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "O2",
+   "group": "O",
+   "kind": "rename",
+   "resource": "organization",
+   "v4Path": "externalReference[].externalReferenceType",
+   "v5Path": "externalReference[].externalIdentifierType",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `externalReferenceType` to `externalIdentifierType`",
+   "toV4": "Rename back to `externalReferenceType`",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "rename decided in review",
+   "handWritten": false,
+   "decision": "v4 ExternalReference became v5 ExternalIdentifier: externalReferenceType is the type of the identifier (v5 externalIdentifierType).",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "O3",
+   "group": "O",
+   "kind": "rename",
+   "resource": "organization",
+   "v4Path": "externalReference[].name",
+   "v5Path": "externalReference[].id",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `name` to `id`",
+   "toV4": "Rename back to `name`",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "rename decided in review",
+   "handWritten": false,
+   "decision": "v4 ExternalReference became v5 ExternalIdentifier: name holds the identification in the external system (v5 id).",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "O4",
+   "group": "O",
+   "kind": "v5-only-attr",
+   "resource": "organization",
+   "v4Path": null,
+   "v5Path": "externalReference[].owner",
+   "v4": "\u2014",
+   "v5": "string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false,
+   "decision": "externalIdentifierType and id are renames (rows O2, O3); owner stays v5-only.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "O5",
+   "group": "O",
+   "kind": "v5-only-attr",
+   "resource": "organization",
+   "v4Path": null,
+   "v5Path": "partyCharacteristic[].characteristicRelationship, partyCharacteristic[].id",
+   "v4": "\u2014",
+   "v5": "[CharacteristicRelationship], string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "O6",
+   "group": "O",
+   "kind": "v4-only-drop",
+   "resource": "organization",
+   "v4Path": "taxExemptionCertificate[].taxDefinition[].@referredType",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Accepted and dropped (no data v5 needs); the migration drops stored values",
+   "toV4": "n/a (not shown)",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "Confirm there is no v5 home for it",
+   "handWritten": false,
+   "decision": "v4 TaxDefinition is a ref with both @type and @referredType; v5 TaxDefinition is Extensible and has @type only, which maps to v4 @type directly. @referredType repeats the type, so it is dropped. The review first chose a rename to @type, which collides with v4 @type; drop confirmed by the maintainer.",
+   "reviewed": "2026-11-28"
+  },
+  {
+   "id": "O7",
+   "group": "O",
+   "kind": "v5-only-attr",
+   "resource": "organization",
+   "v4Path": null,
+   "v5Path": "taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor",
+   "v4": "\u2014",
+   "v5": "string, string, TimePeriod",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "O8",
+   "group": "O",
+   "kind": "v5-only-attr",
+   "resource": "organization",
+   "v4Path": null,
+   "v5Path": "taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason",
+   "v4": "\u2014",
+   "v5": "string, string, string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  }
+ ],
+ "defects": [
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Characteristic",
+   "missing": [
+    "BooleanArrayCharacteristic"
+   ],
+   "detail": "Characteristic has a discriminator mapping that leaves out 1 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Characteristic_FVO",
+   "missing": [
+    "BooleanArrayCharacteristic_FVO",
+    "BooleanCharacteristic_FVO",
+    "FloatCharacteristic_FVO",
+    "IntegerArrayCharacteristic_FVO",
+    "IntegerCharacteristic_FVO",
+    "NumberArrayCharacteristic_FVO",
+    "NumberCharacteristic_FVO",
+    "ObjectArrayCharacteristic_FVO",
+    "ObjectCharacteristic_FVO",
+    "StringArrayCharacteristic_FVO",
+    "StringCharacteristic_FVO"
+   ],
+   "detail": "Characteristic_FVO has a discriminator mapping that leaves out 11 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Characteristic_MVO",
+   "missing": [
+    "BooleanArrayCharacteristic_MVO",
+    "BooleanCharacteristic_MVO",
+    "FloatCharacteristic_MVO",
+    "IntegerArrayCharacteristic_MVO",
+    "IntegerCharacteristic_MVO",
+    "NumberArrayCharacteristic_MVO",
+    "NumberCharacteristic_MVO",
+    "ObjectArrayCharacteristic_MVO",
+    "ObjectCharacteristic_MVO",
+    "StringArrayCharacteristic_MVO",
+    "StringCharacteristic_MVO"
+   ],
+   "detail": "Characteristic_MVO has a discriminator mapping that leaves out 11 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "ContactMedium_FVO",
+   "missing": [
+    "EmailContactMedium_FVO",
+    "FaxContactMedium_FVO",
+    "GeographicAddressContactMedium_FVO",
+    "PhoneContactMedium_FVO",
+    "SocialContactMedium_FVO"
+   ],
+   "detail": "ContactMedium_FVO has a discriminator mapping that leaves out 5 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "ContactMedium_MVO",
+   "missing": [
+    "EmailContactMedium_MVO",
+    "FaxContactMedium_MVO",
+    "GeographicAddressContactMedium_MVO",
+    "PhoneContactMedium_MVO",
+    "SocialContactMedium_MVO"
+   ],
+   "detail": "ContactMedium_MVO has a discriminator mapping that leaves out 5 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "PartyRole_FVO",
+   "missing": [
+    "BusinessPartner_FVO",
+    "Consumer_FVO",
+    "Producer_FVO",
+    "Supplier_FVO"
+   ],
+   "detail": "PartyRole_FVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "PartyRole_MVO",
+   "missing": [
+    "BusinessPartner_MVO",
+    "Consumer_MVO",
+    "Producer_MVO",
+    "Supplier_MVO"
+   ],
+   "detail": "PartyRole_MVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Party_FVO",
+   "missing": [
+    "Individual_FVO",
+    "Organization_FVO"
+   ],
+   "detail": "Party_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Party_MVO",
+   "missing": [
+    "Individual_MVO",
+    "Organization_MVO"
+   ],
+   "detail": "Party_MVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "AttachmentRefOrValue",
+   "members": [
+    "Attachment",
+    "AttachmentRef"
+   ],
+   "detail": "AttachmentRefOrValue: the alternatives Attachment, AttachmentRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "AttachmentRefOrValue_FVO",
+   "members": [
+    "Attachment_FVO",
+    "AttachmentRef_FVO"
+   ],
+   "detail": "AttachmentRefOrValue_FVO: the alternatives Attachment_FVO, AttachmentRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "AttachmentRefOrValue_MVO",
+   "members": [
+    "Attachment_MVO",
+    "AttachmentRef_MVO"
+   ],
+   "detail": "AttachmentRefOrValue_MVO: the alternatives Attachment_MVO, AttachmentRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyOrPartyRole",
+   "members": [
+    "PartyRef",
+    "PartyRoleRef",
+    "Individual",
+    "Organization",
+    "PartyRole",
+    "Supplier",
+    "BusinessPartner",
+    "Consumer",
+    "Producer"
+   ],
+   "detail": "PartyOrPartyRole: the alternatives PartyRef, PartyRoleRef, Individual, Organization, PartyRole, Supplier, BusinessPartner, Consumer, Producer do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyOrPartyRole_FVO",
+   "members": [
+    "PartyRef_FVO",
+    "PartyRoleRef_FVO",
+    "Individual_FVO",
+    "Organization_FVO",
+    "PartyRole_FVO",
+    "Supplier_FVO",
+    "BusinessPartner_FVO",
+    "Consumer_FVO",
+    "Producer_FVO"
+   ],
+   "detail": "PartyOrPartyRole_FVO: the alternatives PartyRef_FVO, PartyRoleRef_FVO, Individual_FVO, Organization_FVO, PartyRole_FVO, Supplier_FVO, BusinessPartner_FVO, Consumer_FVO, Producer_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyOrPartyRole_MVO",
+   "members": [
+    "PartyRef_MVO",
+    "PartyRoleRef_MVO",
+    "Individual_MVO",
+    "Organization_MVO",
+    "PartyRole_MVO",
+    "Supplier_MVO",
+    "BusinessPartner_MVO",
+    "Consumer_MVO",
+    "Producer_MVO"
+   ],
+   "detail": "PartyOrPartyRole_MVO: the alternatives PartyRef_MVO, PartyRoleRef_MVO, Individual_MVO, Organization_MVO, PartyRole_MVO, Supplier_MVO, BusinessPartner_MVO, Consumer_MVO, Producer_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyRefOrPartyRoleRef",
+   "members": [
+    "PartyRef",
+    "PartyRoleRef"
+   ],
+   "detail": "PartyRefOrPartyRoleRef: the alternatives PartyRef, PartyRoleRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  }
+ ]
+}

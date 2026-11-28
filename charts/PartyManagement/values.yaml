@@ -37,14 +37,27 @@ component:
         allowMethods: "GET, POST"
         maxAge: 36000
     template: ""
+  # TMF632 v5 alongside v4 on the same data (implement-dual-version-api). false: v4 only
+  # (the documents are still stored in the v5 format).
+  tmf632v5:
+    enabled: true
 security:
   canvasSystemRole: canvasRole
 mongodb:
   port: 27017
   database: tmf
 api:
-  image: tmforumodacanvas/partymanagementapi:1.0.1
-  versionLabel: partymanagementapi-1.0.1
+  image: tmforumodacanvas/partymanagementapi:1.1.0
+  versionLabel: partymanagementapi-1.1.0
+  otlp:
+    console:
+      enabled: false
+    protobuffCollector:
+      enabled: true
+      url: http://observability-opentelemetry-collector.monitoring.svc.cluster.local:4318/v1/traces
+apiv5:
+  image: tmforumodacanvas/partymanagementapiv5:1.0.0
+  versionLabel: partymanagementapiv5-1.0.0
   otlp:
     console:
       enabled: false
@@ -52,8 +65,8 @@ api:
       enabled: true
       url: http://observability-opentelemetry-collector.monitoring.svc.cluster.local:4318/v1/traces
 metrics:
-  image: tmforumodacanvas/partymanagementmetrics:1.0.0
-  versionLabel: partymanagementmetrics-1.0.0
+  image: tmforumodacanvas/partymanagementmetrics:1.1.0
+  versionLabel: partymanagementmetrics-1.1.0
 partyrole:
   image: tmforumodacanvas/partyroleapi:1.0.0
   versionLabel: partyroleapi-1.0.0
