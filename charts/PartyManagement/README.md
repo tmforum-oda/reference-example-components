@@ -82,6 +82,7 @@ Chart 1.0.4 renames the TMF632 v4 API deployment and service from `<release>-par
 
 - The upgrade replaces the v4 deployment rather than rolling it, so the v4 API is briefly unavailable while the new pod starts.
 - The initialization Job is now `<release>-partymgmtinit`, and it reads the v4 API URL from `TMF632_V4_API_URL`, which the chart sets. A Job's pod template can't be changed, so the upgrade replaces the Job and it runs again. The v4 API (image 1.0.1) returns an existing listener when the same callback registers again, so the metrics microservice still gets each event once.
+- Image 1.0.1 also fixes `PATCH /individual/{id}` and `PATCH /organization/{id}`. They returned 500, and stored the change under a new `id` and a wrong `href`, so the resource could no longer be read by its old id. PATCH now keeps the `id` and `href`, returns the updated resource, and returns 404 for an unknown id. A resource that an earlier PATCH re-keyed keeps its new `id`.
 - Anything outside the chart that calls the v4 service by its old name has to use `<release>-partymanagementapiv4`, or better, the ExposedAPI URL.
 
 ## Configuration
