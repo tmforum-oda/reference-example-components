@@ -76,6 +76,14 @@ r1-partymanagement    Complete
 
 If the deployment fails, refer to the [Troubleshooting Guide](https://github.com/tmforum-oda/oda-ca-docs/tree/master/Troubleshooting-Guide).
 
+### Upgrading to chart 1.0.4
+
+Chart 1.0.4 renames the TMF632 v4 API deployment and service from `<release>-partymanagementapi` to `<release>-partymanagementapiv4`. This gets them ready for TMF632 v5, which will run beside v4 as `<release>-partymanagementapiv5`. The ExposedAPI keeps its name, so the Canvas updates its route rather than recreating it.
+
+- The upgrade replaces the v4 deployment rather than rolling it, so the v4 API is briefly unavailable while the new pod starts.
+- The initialization Job is now `<release>-partymgmtinit`, and it reads the v4 API URL from `TMF632_V4_API_URL`, which the chart sets. A Job's pod template can't be changed, so the upgrade replaces the Job and it runs again. The v4 API (image 1.0.1) returns an existing listener when the same callback registers again, so the metrics microservice still gets each event once.
+- Anything outside the chart that calls the v4 service by its old name has to use `<release>-partymanagementapiv4`, or better, the ExposedAPI URL.
+
 ## Configuration
 
 You can configure the component by editing `values.yaml` or using `--set` on the command line.
@@ -92,7 +100,7 @@ helm install r1 .\partymanagement --set permissionspec.enabled=false -n componen
 |---|---|---|
 | `mongodb.port` | `27017` | Port for the MongoDB instance (host derived from release name) |
 | `mongodb.database` | `tmf` | Database name |
-| `api.image` | `tmforumodacanvas/partymanagementapi:1.0.0` | Docker image for the Party Management API microservice |
+| `api.image` | `tmforumodacanvas/partymanagementapi:1.0.1` | Docker image for the Party Management API microservice |
 | `api.otlp.console.enabled` | `false` | Log OpenTelemetry traces to console |
 | `api.otlp.protobuffCollector.enabled` | `true` | Send OpenTelemetry traces to the OTLP collector |
 | `api.otlp.protobuffCollector.url` | `http://observability-opentelemetry-collector...` | OTLP collector endpoint URL |
