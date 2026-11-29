@@ -1,0 +1,59 @@
+# v4 integration: a generated v4 service on v5 storage
+
+With dual running (and when upgrading a v4-only component), the existing v4 service keeps
+its OAS, its routes and its generated code. Only its **persistence boundary** changes: it
+writes v5 documents to the shared MongoDB collections and reads them back as v4, through the
+API's compat package (`source/<Component>/shared/<api>-compat`, made by `instantiate.py`).
+
+`scripts/apply_v4.py` makes every change below. Run it, then read this page to check the
+result or to make a change by hand when the script reports `anchor not found`.
+
+```powershell
+python skills/implement-dual-version-api/scripts/apply_v4.py --service source/<Component>/<x>Microservice/implementation --compat source/<Component>/shared/<api>-compat
+```
+
+Use `--dry-run` to list the files without writing them. The script is idempotent: when you
+run it on a service it has already changed, it changes nothing. If any anchor is missing,
+it writes nothing at all.
+
+## What it changes
+
+| File | Change | Why |
+| --- | --- | --- |
+| `utils/compatStorage.js` (new) | Translates v4 to v5 on write and v5 to v4 on read. Builds the `X-TMF-Compatibility-Warning` header and the `TMFxxx-COMPAT-<status>-<rule>` errors. Maps filters and `fields`. | The one place where v4 meets v5 storage. |
+| `utils/resourceOperations.js` (new) | `createResource`, `patchResource` and `deleteResource` for every dual-version resource. | The generated handlers write the payload as it arrives; these translate it first. |
+| `utils/listResource.js`, `utils/retrieveResource.js` (replaced) | Map v4 filter and `fields` names to v5 paths, and return each stored document as v4, with warnings. | Reads see v5 documents written by either API. |
+| `utils/migration.js` (new) | At startup, converts documents that have no `_schema` marker. Moves what v5 can't hold to `MigrationQuarantine`. | Upgrades data written before dual running. |
+| `utils/compatEvents.js` (new) | Publishes each v4-made change to the **v5** `/hub` listeners, through `createPublisher` with `versions: ['v5']`. | v4 listeners are still notified by `notificationUtils`, so each listener gets every event once, in its own version (rule 12). |
+| `utils/compatMetrics.js` (new) | Counts refusals, warnings and migrations, by rule code, for the metrics microservice. | The compatibility dashboard. |
+| `service/<V4Def>Service.js` | The bodies of `create<V4Def>`, `patch<V4Def>` and `delete<V4Def>` become one call each to `resourceOperations`, plus its `require`. | Only for the resources in `compat.config.json`. Other resources stay as generated. |
+| `utils/mongoUtils.js` | An `else` for range operators on date filters (`$gt`, `$lt`, …): compares them as ISO strings. | The generator only handles `=` on dates. v5 stores dates as strings. Skipped if the generator version has no date filter. |
+| `utils/notificationUtils.js` | `/hub` registration returns the existing listener when the same callback, query and service group are already registered. | Init jobs re-run. Both services share the HUB collection. Already present in Product Catalog (#90). |
+| `index.js` | Calls `migrateOnStartup` after the server starts, unless `<API>_MIGRATE_ON_STARTUP=false`. | |
+| `package.json` | Adds `"<api>-compat": "file:../../shared/<api>-compat"` and a `test` script. | |
+
+Environment variables: `COMPONENT_NAME` (for hrefs and base paths), `<API>_MIGRATE_ON_STARTUP`,
+`PUBLISH_V5_EVENTS` (`false` stops v5 events from the v4 service), and
+`METRICS_COMPATIBILITY_URL` (the metrics microservice's compatibility endpoint, T9).
+
+## Doing it by hand
+
+If `apply_v4.py` stops with `anchor not found in <file>: <what>`, the service was edited
+after generation. Copy `templates/v4-integration/utils/*` into `utils/`, replacing
+`@@COMPAT_PACKAGE@@` with the compat package's name. Then make the change in the table
+above for the file it names, and run the script again: it skips each change that is
+already made (it looks for `resourceOperations`, `sameListener`, `migrateOnStartup` and the
+`implement-dual-version-api` marker).
+
+The Docker build needs the compat package in its context. The image is built from
+`source/<Component>/`, with the shared folder copied in before `npm install`. T9's
+`dockerbuild-config.yaml` entry sets this up.
+
+## Checking it
+
+- `tests/test_v4_integration.py` applies the script to a fresh copy of Product Catalog's
+  generated v4 service and runs #87's v4 unit tests (`tests/tmf620-v4`: storage, migration,
+  metrics). It also checks the anchors on PartyManagement's v4 service.
+- In a component, the BDD features (T11–T13) exercise the running service: writes through
+  v4 read back through v5, refusals with their codes, warnings, migration, and events
+  delivered once per listener.
