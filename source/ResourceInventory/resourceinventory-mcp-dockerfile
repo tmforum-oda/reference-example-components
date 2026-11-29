@@ -1,0 +1,9 @@
+# MCP Server for the Resource Inventory component: the TMF639 tools over Streamable HTTP
+FROM python:3.13-slim-bookworm
+WORKDIR /app
+ENV MCP_HOST=0.0.0.0 \
+    MCP_PORT=8080
+COPY resourceInventoryMCPServerMicroservice/ /app/
+RUN pip install --no-cache-dir .
+EXPOSE 8080
+CMD ["python", "resource_inventory_mcp_server.py", "--port", "8080"]

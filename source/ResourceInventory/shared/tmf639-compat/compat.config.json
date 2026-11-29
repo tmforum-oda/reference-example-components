@@ -1,0 +1,130 @@
+{
+  "api": "TMF639",
+  "apiName": "resourceInventoryManagement",
+  "versions": {
+    "v4": "4.0.0",
+    "v5": "5.0.0"
+  },
+  "storageSchema": "TMF639-5.0.0",
+  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/00-resourceinventory-tmf639-v4-v5/compatibility-matrix.md",
+  "defaultComponentName": "r1-resourceinventory",
+  "basePaths": {
+    "v4": "/tmf-api/resourceInventoryManagement/v4",
+    "v5": "/tmf-api/resourceInventory/v5"
+  },
+  "specs": {
+    "v4": "../../resourceInventoryV4Microservice/implementation/api/swagger.yaml",
+    "v5": "../../resourceInventoryV5Microservice/implementation/api/TMF639-Resource_Inventory_Management-v5.0.0.oas.yaml"
+  },
+  "resources": {
+    "resource": {
+      "v4Def": "Resource",
+      "v5Def": "Resource",
+      "v4Segment": "resource",
+      "v5Segment": "resource",
+      "collection": "Resource"
+    },
+    "physicalResource": {
+      "v4Def": "PhysicalResource",
+      "v5Def": "PhysicalResource",
+      "v4Segment": "physicalResource",
+      "v5Segment": "resource",
+      "collection": "Resource",
+      "subtypeOf": "resource",
+      "v5Type": "PhysicalResource"
+    },
+    "logicalResource": {
+      "v4Def": "LogicalResource",
+      "v5Def": "LogicalResource",
+      "v4Segment": "logicalResource",
+      "v5Segment": "resource",
+      "collection": "Resource",
+      "subtypeOf": "resource",
+      "v5Type": "LogicalResource"
+    }
+  },
+  "renames": {},
+  "v4DefForV5": {
+    "AttachmentRef": "AttachmentRefOrValue",
+    "RelatedPartyRefOrPartyRoleRef": "RelatedParty",
+    "RelatedPlaceRef": "RelatedPlaceRefOrValue",
+    "Characteristic": "Characteristic"
+  },
+  "v4DefForSubtypes": {
+    "Characteristic": "Characteristic"
+  },
+  "characteristicValueBase": "Characteristic",
+  "opaqueV5": [
+    "RelatedPartyRefOrPartyRoleRef",
+    "PartyRefOrPartyRoleRef",
+    "RelatedPlaceRef",
+    "PlaceRef",
+    "ResourceRelationship",
+    "ResourceRef"
+  ],
+  "silentV5Only": {},
+  "internalIds": [],
+  "matchKeys": {
+    "RelatedPartyRefOrPartyRoleRef": [
+      "partyOrPartyRole.id",
+      "role"
+    ],
+    "RelatedPlaceRef": [
+      "place.id",
+      "role"
+    ],
+    "ResourceRelationship": [
+      "resource.id",
+      "relationshipType"
+    ],
+    "Characteristic": [
+      "value"
+    ]
+  },
+  "hrefKeys": [
+    "href"
+  ],
+  "dropV4": {
+    "LogicalResource": [
+      "@referredType"
+    ],
+    "PhysicalResource": [
+      "@referredType"
+    ]
+  },
+  "v4Required": {
+    "Characteristic": [
+      "name",
+      "value"
+    ],
+    "ResourceSpecificationRef": [
+      "href"
+    ]
+  },
+  "events": {
+    "v5": [
+      "ResourceAttributeValueChangeEvent",
+      "ResourceCreateEvent",
+      "ResourceDeleteEvent",
+      "ResourceStateChangeEvent"
+    ]
+  },
+  "codes": {
+    "400-V4ONLY-FILTER": {
+      "row": "l1"
+    },
+    "422-CHARVALUE-TYPE": {
+      "row": "cv1"
+    },
+    "422-ENUM": {
+      "row": "l11"
+    },
+    "422-V4ONLY-ATTR": {
+      "row": "l1"
+    },
+    "422-WRAPPER-AMBIGUOUS": {
+      "row": "rw1"
+    }
+  },
+  "v4OnlyHints": []
+}

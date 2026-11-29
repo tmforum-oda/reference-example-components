@@ -1,0 +1,150 @@
+# Test data for the TMF639 BDD suite: the inventory of an example telco's access
+# network. Drafted by generate_features.py, then reviewed (T19). See testData/index.js
+# for the format.
+#
+# - States: usageState is the same in both versions. administrativeState and
+#   operationalState are sent in each version's own values (v4 enable, v5 enabled),
+#   so every create goes through the enum mapping (matrix rows R10/R11, P11/P12, L11/L12).
+# - Characteristics: v5 needs @type on each one (StringCharacteristic ...), and v4 reads
+#   the type from valueType (row CV1), so the v5 entries give both.
+# - Related parties: v4 has a flat RelatedParty, v5 wraps the party in
+#   partyOrPartyRole (row RP1). The parties are not in this API, so the ids are fixed.
+# - Not used, on purpose: resourceStatus (v4 only, refused by v5, rows R8/P9/L9),
+#   attachment content (rows R1-R5) and resourceSpecification (v4 needs an href,
+#   rows R7/P7/L7). Each has its own scenario in F005.
+
+resource:
+  fibre-cabinet:
+    name: Street cabinet SC-0417
+    both:
+      description: Fibre street cabinet serving 96 premises on Mill Lane
+      category: passiveInfrastructure
+      resourceVersion: '2'
+      usageState: active
+    v4:
+      administrativeState: unlocked
+      operationalState: enable
+      resourceCharacteristic:
+        - { name: cabinetType, valueType: string, value: FTTC-96 }
+        - { name: portCount, valueType: integer, value: 96 }
+      relatedParty:
+        - { id: org-fieldops-north, name: Field Operations North, role: maintainer, '@referredType': Organization }
+    v5:
+      administrativeState: unlocked
+      operationalState: enabled
+      resourceCharacteristic:
+        - { '@type': StringCharacteristic, valueType: string, name: cabinetType, value: FTTC-96 }
+        - { '@type': IntegerCharacteristic, valueType: integer, name: portCount, value: 96 }
+      relatedParty:
+        - '@type': RelatedPartyRefOrPartyRoleRef
+          role: maintainer
+          partyOrPartyRole: { '@type': PartyRef, id: org-fieldops-north, name: Field Operations North, '@referredType': Organization }
+  power-feed:
+    name: Power feed PF-0417-A
+    both:
+      description: 230 V mains feed for street cabinet SC-0417
+      category: power
+      usageState: idle
+    v4:
+      administrativeState: locked
+      operationalState: disable
+    v5:
+      administrativeState: locked
+      operationalState: disabled
+
+physicalResource:
+  edge-router:
+    name: Edge router ER-MAN-03
+    both:
+      description: Aggregation router for the Manchester metro ring
+      category: router
+      resourceVersion: '1'
+      serialNumber: FX2304A0193
+      versionNumber: '17.9.4'
+      manufactureDate: '2023-04-18T00:00:00Z'
+      powerState: '3'   # Full Power Applied
+      usageState: busy
+    v4:
+      administrativeState: unlocked
+      operationalState: enable
+      resourceCharacteristic:
+        - { name: model, valueType: string, value: ASR-9903 }
+        - { name: rackUnit, valueType: string, value: MAN-DC1/R12/U20 }
+      relatedParty:
+        - { id: org-netops, name: Network Operations, role: owner, '@referredType': Organization }
+    v5:
+      administrativeState: unlocked
+      operationalState: enabled
+      resourceCharacteristic:
+        - { '@type': StringCharacteristic, valueType: string, name: model, value: ASR-9903 }
+        - { '@type': StringCharacteristic, valueType: string, name: rackUnit, value: MAN-DC1/R12/U20 }
+      relatedParty:
+        - '@type': RelatedPartyRefOrPartyRoleRef
+          role: owner
+          partyOrPartyRole: { '@type': PartyRef, id: org-netops, name: Network Operations, '@referredType': Organization }
+  line-card:
+    name: Line card ER-MAN-03/0/1
+    both:
+      description: 8-port 100G line card in slot 1 of ER-MAN-03
+      category: lineCard
+      serialNumber: FX2304B7781
+      versionNumber: '2.1'
+      usageState: active
+    v4:
+      administrativeState: shutdown
+      operationalState: enable
+      resourceRelationship:
+        - { id: '{{id:physicalResource/edge-router}}', relationshipType: isContainedIn }
+    v5:
+      administrativeState: shuttingDown
+      operationalState: enabled
+      resourceRelationship:
+        - '@type': ResourceRelationship
+          relationshipType: isContainedIn
+          resource: { '@type': ResourceRef, id: '{{id:physicalResource/edge-router}}' }
+
+logicalResource:
+  phone-number:
+    name: '+44 161 496 0732'
+    both:
+      description: Geographic number for a residential voice line
+      category: msisdn
+      value: '+441614960732'
+      usageState: active
+    v4:
+      administrativeState: unlocked
+      operationalState: enable
+      resourceCharacteristic:
+        - { name: numberType, valueType: string, value: geographic }
+        - { name: portedIn, valueType: boolean, value: false }
+      relatedParty:
+        - { id: cust-88213, name: Priya Shah, role: subscriber, '@referredType': Individual }
+    v5:
+      administrativeState: unlocked
+      operationalState: enabled
+      resourceCharacteristic:
+        - { '@type': StringCharacteristic, valueType: string, name: numberType, value: geographic }
+        - { '@type': BooleanCharacteristic, valueType: boolean, name: portedIn, value: false }
+      relatedParty:
+        - '@type': RelatedPartyRefOrPartyRoleRef
+          role: subscriber
+          partyOrPartyRole: { '@type': PartyRef, id: cust-88213, name: Priya Shah, '@referredType': Individual }
+  service-vlan:
+    name: S-VLAN 2117
+    both:
+      description: Service VLAN for business Ethernet on the Manchester metro ring
+      category: vlan
+      value: '2117'
+      usageState: idle
+    v4:
+      administrativeState: locked
+      operationalState: disable
+      resourceRelationship:
+        - { id: '{{id:physicalResource/edge-router}}', relationshipType: isConfiguredOn }
+    v5:
+      administrativeState: locked
+      operationalState: disabled
+      resourceRelationship:
+        - '@type': ResourceRelationship
+          relationshipType: isConfiguredOn
+          resource: { '@type': ResourceRef, id: '{{id:physicalResource/edge-router}}' }

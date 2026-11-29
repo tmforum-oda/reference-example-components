@@ -1,0 +1,142 @@
+apiVersion: oda.tmforum.org/v1
+kind: Component
+metadata:
+  name: {{.Release.Name}}-{{.Values.component.name}}
+  labels:
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  componentMetadata:
+    id: {{.Values.component.id}}
+    name: {{.Values.component.name}}
+    functionalBlock: {{.Values.component.functionalBlock}}
+    publicationDate: {{.Values.component.publicationDate}}
+    status: specified
+    version: {{.Values.component.version}}
+    description: "Simple Resource Inventory ODA-Component from Open-API reference implementation."
+    maintainers:
+    - name: Lester Thomas
+      email: lester.thomas@vodafone.com
+    owners:
+      - name: Lester Thomas
+        email: lester.thomas@vodafone.com
+  coreFunction:
+    exposedAPIs:
+    - name: resource-inventory-management
+      # One entry per version (implement-dual-version-api): the Canvas creates one ExposedAPI per entry,
+      # named <component>-resource-inventory-management-<major version>, with that entry's apiType,
+      # implementation, path, developerUI and port. Both versions share the gateway policy.
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF639_ResourceInventory/2693a854940de3c6e15b1aade24f981d94b75d3a/TMF639-ResourceInventory-v4.0.0.swagger.json"
+        version: v4.0.0
+        apiType: openapi
+        implementation: {{.Release.Name}}-resourceinventoryapiv4
+        path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4
+        developerUI: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/docs
+        port: 8080
+      {{- if .Values.component.tmf639v5.enabled }}
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF639_ResourceInventory/2693a854940de3c6e15b1aade24f981d94b75d3a/TMF639-Resource_Inventory_Management-v5.0.0.oas.yaml"
+        version: v5.0.0
+        apiType: openapi
+        implementation: {{.Release.Name}}-resourceinventoryapiv5
+        path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventory/v5
+        developerUI: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventory/v5/docs
+        port: 8080
+      {{- end }}
+      id: TMF639
+      gatewayConfiguration:
+        apiKeyVerification: {{.Values.component.apipolicy.apiKeyVerification | toYaml | nindent 10}}
+        rateLimit: {{.Values.component.apipolicy.rateLimit | toYaml | nindent 10}}
+        quota: {{.Values.component.apipolicy.quota | toYaml | nindent 10}}
+        OASValidation: {{.Values.component.apipolicy.OASValidation | toYaml | nindent 10}}
+        CORS: {{.Values.component.apipolicy.CORS | toYaml | nindent 10}}
+        template: "{{.Values.component.apipolicy.template}}"
+    {{- if .Values.component.MCPServer.enabled }}
+    - name: resourceinventorymcp
+      specification:
+      - implementation: {{.Release.Name}}-resourceinventorymcp
+        apiType: mcp
+        path: /{{.Release.Name}}-{{.Values.component.name}}/mcp
+        port: 8080
+    {{- end }}
+    dependentAPIs:
+    {{- if .Values.component.dependentAPIs.enabled }}
+    - name: downstreamresourcecatalog
+      apiType: openapi
+      id: TMF634
+      required: true
+      specification:
+      - url: https://raw.githubusercontent.com/tmforum-apis/TMF634_ResourceCatalog/master/TMF634-ResourceCatalog-v4.0.0.swagger.json
+    {{- else }}
+      []
+    {{- end }}
+  eventNotification:
+    publishedEvents:
+    - name: resourceCreateEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    - name: resourceAttributeValueChangeEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    - name: resourceStateChangeEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    - name: resourceDeleteEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    - name: physicalResourceCreateEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    - name: physicalResourceAttributeValueChangeEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    - name: physicalResourceStateChangeEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    - name: physicalResourceDeleteEvent
+      href: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4/hub
+    subscribedEvents: []
+  managementFunction:
+    exposedAPIs:
+    - name: metrics
+      apiType: prometheus
+      gatewayConfiguration:
+        apiKeyVerification: {{.Values.component.apipolicy.apiKeyVerification | toYaml | nindent 10}}
+        rateLimit: {{.Values.component.apipolicy.rateLimit | toYaml | nindent 10}}
+        quota: {{.Values.component.apipolicy.quota | toYaml | nindent 10}}
+        OASValidation: {{.Values.component.apipolicy.OASValidation | toYaml | nindent 10}}
+        CORS: {{.Values.component.apipolicy.CORS | toYaml | nindent 10}}
+        template: "{{.Values.component.apipolicy.template}}"
+      implementation: {{.Release.Name}}-{{.Values.component.name}}-sm
+      path: /{{.Release.Name}}-{{.Values.component.name}}/metrics
+      port: 4000
+  securityFunction:
+    canvasSystemRole: {{ .Values.security.canvasSystemRole }}
+    exposedAPIs:
+    {{- if .Values.permissionspec.enabled }}
+    - name: userrolesandpermissions
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-oda/reference-example-components/master/source/ProductCatalog/permissionSpecificationSetMicroservice/implementation/api/TMF672-Roles_And_Permissions-v5.0.0.oas.yaml"
+      implementation: {{.Release.Name}}-permissionspecapi
+      apiType: openapi
+      id: TMF672
+      gatewayConfiguration:
+        apiKeyVerification: {{.Values.component.apipolicy.apiKeyVerification | toYaml | nindent 10}}
+        rateLimit: {{.Values.component.apipolicy.rateLimit | toYaml | nindent 10}}
+        quota: {{.Values.component.apipolicy.quota | toYaml | nindent 10}}
+        OASValidation: {{.Values.component.apipolicy.OASValidation | toYaml | nindent 10}}
+        CORS: {{.Values.component.apipolicy.CORS | toYaml | nindent 10}}
+        template: "{{.Values.component.apipolicy.template}}"
+      path: /{{.Release.Name}}-{{.Values.component.name}}/rolesAndPermissionsManagement/v5
+      developerUI: /{{.Release.Name}}-{{.Values.component.name}}/rolesAndPermissionsManagement/v5/docs
+      port: 8080
+    {{- else }}
+    - name: partyrole
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF669_PartyRole/master/TMF669-PartyRole-v4.0.0.swagger.json"
+      implementation: {{.Release.Name}}-partyroleapi
+      apiType: openapi
+      id: TMF669
+      gatewayConfiguration:
+        apiKeyVerification: {{.Values.component.apipolicy.apiKeyVerification | toYaml | nindent 10}}
+        rateLimit: {{.Values.component.apipolicy.rateLimit | toYaml | nindent 10}}
+        quota: {{.Values.component.apipolicy.quota | toYaml | nindent 10}}
+        OASValidation: {{.Values.component.apipolicy.OASValidation | toYaml | nindent 10}}
+        CORS: {{.Values.component.apipolicy.CORS | toYaml | nindent 10}}
+        template: "{{.Values.component.apipolicy.template}}"
+      path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/partyRoleManagement/v4
+      developerUI: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/partyRoleManagement/v4/docs
+      port: 8080
+    {{- end }}
