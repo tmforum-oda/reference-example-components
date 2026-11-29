@@ -28,7 +28,7 @@ Documents are stored once, in the TMF639 v5 format. The v5 microservice reads an
 - **Refused through v4 (422):** `resourceStatus` (v5 splits it into X.731 states) and attachment content (v5 attachments are references only).
 - **Left out of v4 reads, with a warning header:** v5-only attributes such as `lifecycleState`, `validFor` and `externalIdentifier`, and a `resourceSpecification` without the `href` v4 requires. A v4 update keeps them.
 
-Each code and warning is counted by `openMetricsMicroservice` (`{release}_tmf639_compatibility_total`).
+Each code and warning is counted by `openMetricsMicroservice` (`<release>_resourceinventory_tmf639_compatibility_total`), and business events by `<release>_resourceinventory_api_counter`.
 
 ### Known limits
 

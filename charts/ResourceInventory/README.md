@@ -41,7 +41,7 @@ helm install <release name> <chart> --set component.tmf639v5.enabled=false -n co
 In its **management function** it implements:
 * An open metrics endpoint that counts business events (resource create, change and delete events). The Prometheus query to graph resource creation events is:
   ```
-  rate(r1_resourceinventory_api_counter{NotificationEvent="ResourceCreateEvent"}[5m])
+  rate(r1_resourceinventory_api_counter{NotificationEvent="ResourceCreationNotification"}[5m])
   ```
 
 * Outbound Open Telemetry events. Configure in `values.yaml`:
