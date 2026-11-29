@@ -1,0 +1,29 @@
+{
+  "/orgs/tmforum-apis/repos?per_page=100&page=1": [
+    {"name": "TMF620_ProductCatalog", "default_branch": "main", "archived": false},
+    {"name": "TMF671_Promotion", "default_branch": "master", "archived": false},
+    {"name": "TMF672_UserRolesPermissions", "default_branch": "master", "archived": false},
+    {"name": "Open_Api_And_Data_Model", "default_branch": "master", "archived": false}
+  ],
+  "/repos/tmforum-apis/TMF620_ProductCatalog/contents": [
+    {"name": "README.md", "type": "file"},
+    {"name": "TMF620-ProductCatalog-v4.0.0.swagger.json", "type": "file"},
+    {"name": "TMF620-ProductCatalog-v4.1.0.swagger.json", "type": "file"},
+    {"name": "TMF620-Product_Catalog_Management-v5.0.0.oas.yaml", "type": "file"},
+    {"name": "TMF620_Product_Catalog_Management.admin.swagger.json", "type": "file"},
+    {"name": "TMF620_Product_Catalog_Management_API_v4.1.0_swagger.json", "type": "file"},
+    {"name": "documentation", "type": "dir"}
+  ],
+  "/repos/tmforum-apis/TMF620_ProductCatalog/commits/main": {"sha": "24e69f3026f2b514baa27d7206540fc7b55bcb45"},
+  "/repos/tmforum-apis/TMF671_Promotion/contents": [
+    {"name": "Promotion_Management.admin.swagger.json", "type": "file"},
+    {"name": "TMF671-Promotion-v4.0.0.swagger.json", "type": "file"},
+    {"name": "TMF671_Promotion_Management_API_v4.1.0_swagger.json", "type": "file"}
+  ],
+  "/repos/tmforum-apis/TMF671_Promotion/commits/master": {"sha": "0f00000000000000000000000000000000000001"},
+  "/repos/tmforum-apis/TMF672_UserRolesPermissions/contents": [
+    {"name": "TMF672-UserRolePermission-v4.0.0.swagger.json", "type": "file"},
+    {"name": "TMF672-User_Role_Permission_Management_API-v5.1.0.oas.yaml", "type": "file"}
+  ],
+  "/repos/tmforum-apis/TMF672_UserRolesPermissions/commits/master": {"sha": "0f00000000000000000000000000000000000002"}
+}
