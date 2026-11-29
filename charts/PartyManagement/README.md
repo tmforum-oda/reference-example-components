@@ -42,6 +42,7 @@ The TMF632 differences a v4 client is most likely to notice:
 * **Contact media** become v5 subtypes chosen from `mediumType`: `EmailContactMedium`, `PhoneContactMedium`, `FaxContactMedium`, `GeographicAddressContactMedium` or `SocialContactMedium`. The `characteristic` attributes move into the subtype. v5 has no `mediumType`, so a v4 read gives `email`, `phone`, `fax`, `postal` or `social`: a contact medium sent as `mobile` reads back as `phone`, and the write response carries a `W-CONTACTMEDIUM-TYPE` warning. A contact medium whose `characteristic` has attributes of two media (for example `emailAddress` and `phoneNumber`) is refused with `422 TMF632-COMPAT-422-CONTACTMEDIUM-TYPE`.
 * **`fullName`** is v5 `name`, and **`externalReference`** entries are v5 `ExternalIdentifier`s: `name` is `id`, and `externalReferenceType` is `externalIdentifierType`.
 * **`@type`, `@baseType` and `@schemaLocation`** on `disability`, `languageAbility`, `otherName` and `skill` entries, and `@referredType` on a tax exemption's `taxDefinition`, are accepted and not stored. v5 has nowhere to put them.
+* **Characteristics without a `name` or `value`:** v4 requires both, and v5 neither. A v4 read leaves out a characteristic a v5 client stored without them, and the response carries a `W-V4REQUIRED-MISSING` warning. A v4 PATCH of `partyCharacteristic` keeps it, after the entries the patch sends.
 
 v5 is on by default. To expose v4 only, set `component.tmf632v5.enabled=false`. Documents are still stored in the v5 format:
 

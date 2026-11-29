@@ -107,6 +107,12 @@
       "@referredType"
     ]
   },
+  "v4Required": {
+    "Characteristic": [
+      "name",
+      "value"
+    ]
+  },
   "events": {
     "v5": [
       "IndividualAttributeValueChangeEvent",

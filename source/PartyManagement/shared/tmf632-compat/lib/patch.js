@@ -10,11 +10,12 @@
 // 4. Put the patched attributes into the stored document, matching array entries by
 //    key so that v5-only details of matched entries are kept.
 // A patch that replaces an attribute from which the v4 view had to leave out entries
-// (for example embedded values without id) is refused with 409.
+// (for example embedded values without id) is refused with 409. Entries left out because
+// they lack attributes v4 requires (v4-required) are kept instead, after the patched ones.
 
 const { config, API, code, rulesFor, allRules } = require('./config');
 const { RESOURCES, v4Shape, v5Props, resolveV5, v4DefFor, v4PropName, extendsSchema, clone } = require('./model');
-const { toV5, toV4 } = require('./translate');
+const { toV5, toV4, hiddenFromV4 } = require('./translate');
 
 // v5 schema -> the attributes that identify an array entry (compat.config.json
 // "matchKeys"; a key of a base schema applies to its subtypes). Default: id.
@@ -69,11 +70,18 @@ function preserve(stored, fresh, v5Name) {
   if (Array.isArray(fresh)) {
     if (!Array.isArray(stored)) return fresh;
     const index = {};
+    const matched = new Set();
     stored.forEach(s => { const k = matchKey(resolveV5(v5Name, s), s); if (k !== undefined && !(k in index)) index[k] = s; });
-    return fresh.map(f => {
+    const result = fresh.map(f => {
       const k = matchKey(resolveV5(v5Name, f), f);
-      return k !== undefined && index[k] !== undefined ? preserve(index[k], f, v5Name) : f;
+      if (k === undefined || index[k] === undefined) return f;
+      matched.add(index[k]);
+      return preserve(index[k], f, v5Name);
     });
+    // Entries the v4 view left out because they lack attributes v4 requires (matrix kind
+    // v4-required): the v4 client could not see them, so it did not mean to remove them
+    stored.forEach(s => { if (!matched.has(s) && hiddenFromV4(v5Name, s)) result.push(clone(s)); });
+    return result;
   }
   if (!isObject(fresh) || !isObject(stored)) return fresh;
 

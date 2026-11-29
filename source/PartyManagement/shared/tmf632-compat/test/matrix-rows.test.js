@@ -183,6 +183,16 @@ test("I13 rename: fullName", () => {
   assert.strictEqual(get(v5.doc, "fullName"), undefined);
   assert.notStrictEqual(get(toV4("individual", v5.doc).doc, "fullName"), undefined);
 });
+test("I14 v4-required: partyCharacteristic[]", () => {
+  { const stored = {"partyCharacteristic": [{"@type": "Characteristic", "name": "bdd name", "value": "bdd value"}, {"@type": "Characteristic", "name": "bdd hidden name"}]};
+    const r = toV4("individual", stored);
+    assert.strictEqual(r.doc.partyCharacteristic.length, 1);
+    assert.ok(r.warnings.some(w => w.code === 'W-V4REQUIRED-MISSING' && w.path === "partyCharacteristic[1]"), JSON.stringify(r.warnings));
+    // a v4 PATCH of the list keeps the entry v4 could not see
+    const p = c.v4Patch("individual", stored, {"partyCharacteristic": [{"@type": "Characteristic", "name": "bdd changed", "value": "bdd value"}]}, ctx);
+    assert.deepStrictEqual(p.problems, []);
+    assert.deepStrictEqual(p.doc.partyCharacteristic.map(e => e["name"] ?? null), ["bdd changed", "bdd hidden name"]); }
+});
 test("O1 v5-only-attr: creditRating[].href, creditRating[].id", () => {
   { const r = toV4("organization", {"creditRating": [{"href": "x"}]});
     assert.strictEqual(get(r.doc, "creditRating[0].href"), undefined);
@@ -240,4 +250,14 @@ test("O8 v5-only-attr: taxExemptionCertificate[].certificateNumber, taxExemption
   { const r = toV4("organization", {"taxExemptionCertificate": [{"reason": "x"}]});
     assert.strictEqual(get(r.doc, "taxExemptionCertificate[0].reason"), undefined);
     assert.ok(r.warnings.some(w => w.code === 'W-V5ONLY-ATTR')); }
+});
+test("O9 v4-required: partyCharacteristic[]", () => {
+  { const stored = {"partyCharacteristic": [{"@type": "Characteristic", "name": "bdd name", "value": "bdd value"}, {"@type": "Characteristic", "name": "bdd hidden name"}]};
+    const r = toV4("organization", stored);
+    assert.strictEqual(r.doc.partyCharacteristic.length, 1);
+    assert.ok(r.warnings.some(w => w.code === 'W-V4REQUIRED-MISSING' && w.path === "partyCharacteristic[1]"), JSON.stringify(r.warnings));
+    // a v4 PATCH of the list keeps the entry v4 could not see
+    const p = c.v4Patch("organization", stored, {"partyCharacteristic": [{"@type": "Characteristic", "name": "bdd changed", "value": "bdd value"}]}, ctx);
+    assert.deepStrictEqual(p.problems, []);
+    assert.deepStrictEqual(p.doc.partyCharacteristic.map(e => e["name"] ?? null), ["bdd changed", "bdd hidden name"]); }
 });

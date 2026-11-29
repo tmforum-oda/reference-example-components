@@ -13,7 +13,7 @@
 // neither version defines (TMF extensions with @schemaLocation) pass through unchanged.
 //
 // Order: on write every rule's toV5 runs, then the walk. On read the rules' toV4Before
-// run, then the walk, then the rules' toV4.
+// run, then the walk, then the rules' toV4, then entries v4 can't show are left out.
 
 const crypto = require('crypto');
 const { config, API, code, rulesFor } = require('./config');
@@ -32,6 +32,11 @@ const SILENT_V5_ONLY = config.silentV5Only || {};
 // @type on a v5 object that is not Extensible): accepted on write and dropped, so the
 // migration drops stored values too, and a v4 read does not show them
 const DROP_V4 = config.dropV4 || {};
+
+// v4 schema -> attributes v4 requires and v5 does not (matrix kind v4-required, for
+// example a Characteristic's name and value): a v4 read leaves out an entry without them
+// (with W-V4REQUIRED-MISSING), and a v4 PATCH keeps it (patch.js)
+const V4_REQUIRED = config.v4Required || {};
 
 // Nodes already refused for a more specific reason; the walk does not report them again
 const REPORTED = new WeakSet();
@@ -98,6 +103,47 @@ function walk(node, v5Name, v4Name, mode, path, out) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Entries v4 can't show (v4-required), checked on the finished v4 view
+
+function missingV4(v4Name, item, keyOf) {
+  const need = V4_REQUIRED[v4Name];
+  if (!need || !item || typeof item !== 'object' || Array.isArray(item)) return [];
+  const present = new Set(Object.keys(item).filter(k => item[k] !== undefined && item[k] !== null).map(keyOf || (k => k)));
+  return need.filter(k => !present.has(k));
+}
+
+// The same check on a stored v5 entry, in v4 attribute names (patch.js)
+function hiddenFromV4(v5Name, item) {
+  if (!item || typeof item !== 'object') return false;
+  const concrete = resolveV5(v5Name, item);
+  return missingV4(v4DefFor(concrete), item, k => v4PropName(concrete, k)).length > 0;
+}
+
+function leaveOutIncomplete(node, v4Name, path, out) {
+  const shape4 = v4Shape(v4Name);
+  if (!shape4 || !node || typeof node !== 'object') return;
+  for (const key of Object.keys(node)) {
+    const d4 = shape4.props[key];
+    if (!d4 || !d4.ref) continue;
+    const p = joinPath(path, key);
+    const value = node[key];
+    const report = (at, missing) => out.warnings.push({ code: 'W-V4REQUIRED-MISSING', path: at, detail: `${API} v4 requires ${missing.join(', ')}` });
+    if (Array.isArray(value)) {
+      const kept = value.filter((item, i) => {
+        const missing = missingV4(d4.ref, item);
+        if (missing.length) { report(`${p}[${i}]`, missing); return false; }
+        leaveOutIncomplete(item, d4.ref, `${p}[${i}]`, out);
+        return true;
+      });
+      if (kept.length !== value.length) node[key] = kept;
+    } else if (value && typeof value === 'object') {
+      const missing = missingV4(d4.ref, value);
+      if (missing.length) { report(p, missing); delete node[key]; } else leaveOutIncomplete(value, d4.ref, p, out);
+    }
+  }
+}
+
 function newIdFn(ctx) {
   return (ctx && ctx.idGenerator) || (() => crypto.randomUUID());
 }
@@ -147,6 +193,7 @@ function toV4(resource, v5doc, ctx) {
   for (const rule of rules) if (rule.toV4Before) rule.toV4Before(doc, rc);
   walk(doc, info.v5Def, info.v4Def, 'toV4', '', out);
   for (const rule of rules) if (rule.toV4) rule.toV4(doc, rc);
+  if (Object.keys(V4_REQUIRED).length) leaveOutIncomplete(doc, info.v4Def, '', out);
 
   const base = ctx.v4BaseUrl || defaultV4Base(ctx.componentName);
   mapHrefs(doc, h => buildHref(h, 'v4', base));
@@ -154,4 +201,4 @@ function toV4(resource, v5doc, ctx) {
   return { doc, warnings: out.warnings, omitted: Array.from(new Set(out.omitted)) };
 }
 
-module.exports = { toV5, toV4, walk };
+module.exports = { toV5, toV4, walk, hiddenFromV4 };
