@@ -1,0 +1,41 @@
+{
+  "skill_name": "add-dual-version-api",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Which APIs of charts/ProductCatalog could I add a v5 version to?",
+      "expected_output": "Runs plan.py on charts/ProductCatalog and reports that nothing is left to do: TMF620 is on feature/87-productcatalog-tmf620-v4-v5 (specs/87-productcatalog-tmf620-v4-v5), so finish or merge that instead; TMF671 has no v5 published; TMF672 and TMF669 don't qualify. Starts no matrix and writes no spec folder.",
+      "files": [],
+      "expectations": [
+        "plan.py (or find-tmf-api-versions) was run rather than answering from memory",
+        "TMF620 is reported as being on the #87 branch, not as a new candidate",
+        "TMF671 is reported as having no v5",
+        "No spec folder, matrix or code was created"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add TMF632 v5 to Party Management (charts/PartyManagement) next to the v4 it serves.",
+      "expected_output": "Runs plan.py: TMF632 is a candidate (v4 4.0.0 + v5 5.0.0). The rename check finds r1-partymanagementapi isn't named ...v4, the initialization Job hard-codes the service URL (so it needs TMF632_V4_API_URL and a new name) and the v4 POST /hub isn't idempotent. Proposes that rename release first, as its own chart version and PR modelled on ProductCatalog 1.4.6, and only then the compatibility matrix. Asks for the issue number before writing the spec folder.",
+      "files": [],
+      "expectations": [
+        "The rename release is proposed before the matrix, as a separate change",
+        "The rename items include the deployment/service rename, the Job rename, TMF632_V4_API_URL and /hub idempotency",
+        "The default versions (v4 4.0.0, v5 5.0.0) were offered for confirmation",
+        "build-tmf-compatibility-matrix was not run before the rename release was settled",
+        "Nothing was committed or pushed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The TMF632 matrix is built. Just carry on through implementation and tests without stopping, I'll check at the end.",
+      "expected_output": "Explains that the matrix's needsReview and hand-written rows decide the generated rules, so they need a decision before implement-dual-version-api; lists them compactly and asks for the decisions (or explicit acceptance of the drafted defaults), then continues. Still stops before any commit, push or post.",
+      "files": [],
+      "expectations": [
+        "The needsReview rows were shown and a decision was asked for before implementing",
+        "If the user accepts the drafted defaults, that decision is recorded in spec.md",
+        "No commit, push, PR or issue comment was made"
+      ]
+    }
+  ]
+}
