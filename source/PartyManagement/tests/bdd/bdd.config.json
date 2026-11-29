@@ -1,0 +1,63 @@
+{
+  "api": "TMF632",
+  "envPrefix": "TMF632",
+  "versions": [
+    "v4",
+    "v5"
+  ],
+  "componentName": "partymanagement",
+  "basePaths": {
+    "v4": "/tmf-api/party/v4",
+    "v5": "/tmf-api/partyManagement/v5"
+  },
+  "specFiles": {
+    "v4": "../../partyManagementV4Microservice/implementation/api/swagger.yaml",
+    "v5": "../../partyManagementV5Microservice/implementation/api/TMF632-Party_Management-v5.0.0.oas.yaml"
+  },
+  "resources": {
+    "individual": {
+      "v4": {
+        "path": "individual",
+        "schema": "Individual",
+        "create": "Individual_Create",
+        "defaults": {
+          "givenName": "bdd givenName"
+        }
+      },
+      "nameAttr": "familyName",
+      "v5": {
+        "path": "individual",
+        "schema": "Individual",
+        "type": "Individual",
+        "fvo": "Individual_FVO",
+        "defaults": {
+          "familyName": "bdd-familyName",
+          "givenName": "bdd-givenName"
+        },
+        "lastUpdate": false
+      }
+    },
+    "organization": {
+      "v4": {
+        "path": "organization",
+        "schema": "Organization",
+        "create": "Organization_Create",
+        "defaults": {
+          "tradingName": "bdd tradingName"
+        }
+      },
+      "v5": {
+        "path": "organization",
+        "schema": "Organization",
+        "type": "Organization",
+        "fvo": "Organization_FVO",
+        "defaults": {},
+        "lastUpdate": false
+      }
+    }
+  },
+  "cleanupOrder": [
+    "individual",
+    "organization"
+  ]
+}
