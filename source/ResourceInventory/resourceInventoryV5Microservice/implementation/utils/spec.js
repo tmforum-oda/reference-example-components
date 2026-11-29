@@ -68,8 +68,11 @@ function withoutExamples(spec) {
 // validator finds that a PartyRef also matches PartyRoleRef and refuses the
 // document ("must match exactly one schema in oneOf"): every relatedParty would be
 // refused. This applies the discriminator: each branch only matches its own @type
-// values from the mapping. An @type outside the mapping (a TMF extension subtype,
-// matrix G3) must match at least one branch.
+// values from the mapping. A mapping entry may name a schema that is not a oneOf
+// branch (TMF639 ResourceRefOrValue_FVO maps LogicalResource to LogicalResource_FVO,
+// a subtype of the Resource_FVO branch): it gets a branch of its own, as the
+// discriminator says. An @type outside the mapping (a TMF extension subtype, matrix
+// G3) must match at least one branch.
 function withDiscriminatedOneOf(spec) {
   const copy = structuredClone(spec);
   const schemas = (copy.components && copy.components.schemas) || {};
@@ -79,11 +82,14 @@ function withDiscriminatedOneOf(spec) {
     const prop = schema.discriminator.propertyName;
     const mapping = schema.discriminator.mapping;
     const all = Object.keys(mapping);
+    const typed = (branch, values) => ({ allOf: [branch, { type: 'object', required: [prop], properties: { [prop]: { enum: values } } }] });
+    const refs = schema.oneOf.map(b => b.$ref);
     const branches = schema.oneOf.map(branch => {
       const values = all.filter(k => mapping[k] === branch.$ref);
-      if (!values.length) return branch;
-      return { allOf: [branch, { type: 'object', required: [prop], properties: { [prop]: { enum: values } } }] };
+      return values.length ? typed(branch, values) : branch;
     });
+    [...new Set(Object.values(mapping))].filter(ref => refs.indexOf(ref) < 0 && schemas[ref.split('/').pop()])
+      .forEach(ref => branches.push(typed({ $ref: ref }, all.filter(k => mapping[k] === ref))));
     branches.push({ allOf: [
       { type: 'object', required: [prop], properties: { [prop]: { not: { enum: all } } } },
       { anyOf: schema.oneOf }

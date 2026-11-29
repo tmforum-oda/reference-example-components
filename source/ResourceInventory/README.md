@@ -20,7 +20,7 @@ It was generated with the `create-oda-component` skill (T19 of the dual-version 
 
 ## v4 and v5 on one store
 
-Documents are stored once, in the TMF639 v5 format. The v5 microservice reads and writes them as they are; the v4 microservice translates each request and response with `shared/tmf639-compat` at its storage boundary. The translation rules come from the reviewed compatibility matrix, [specs/00-resourceinventory-tmf639-v4-v5/compatibility-matrix.md](../../specs/00-resourceinventory-tmf639-v4-v5/compatibility-matrix.md). The main points:
+Documents are stored once, in the TMF639 v5 format. The v5 microservice reads and writes them as they are; the v4 microservice translates each request and response with `shared/tmf639-compat` at its storage boundary. The translation rules come from the reviewed compatibility matrix, [specs/91-resourceinventory-tmf639-v4-v5/compatibility-matrix.md](../../specs/91-resourceinventory-tmf639-v4-v5/compatibility-matrix.md). The main points:
 
 - **Subtypes.** v4 `/physicalResource` and `/logicalResource` are v5 `/resource` with `@type` `PhysicalResource` and `LogicalResource`. All three share one collection; v4 `/resource` lists every resource.
 - **Renamed states.** `administrativeState` `shutdown` is v5 `shuttingDown`; `operationalState` `enable`/`disable` are v5 `enabled`/`disabled`. Each version reads and filters in its own values.

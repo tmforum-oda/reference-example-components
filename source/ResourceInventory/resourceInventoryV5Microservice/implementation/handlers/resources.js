@@ -123,11 +123,11 @@ function createHandlers(options) {
     return doc;
   }
 
-  function toResponse(stored, fields) {
+  function toResponse(stored, fields, exclude) {
     const doc = JSON.parse(JSON.stringify(stored));
     Object.keys(doc).forEach(k => { if (k.charAt(0) === '_') delete doc[k]; });
     compat.mapHrefs(doc, h => compat.buildHref(h, 'v5', basePath));
-    return projectDoc(doc, fields);
+    return projectDoc(doc, fields, exclude);
   }
 
   function unmigrated(res, info, id, problems) {
@@ -185,7 +185,7 @@ function createHandlers(options) {
     if (has('retrieve' + resourceName)) handlers['retrieve' + resourceName] = async (req, res) => {
       const q = buildQuery(req.originalUrl.split('?')[1]);
       const doc = await current(res, info, req.params.id, 'retrieve ' + info.key);
-      if (doc) res.json(toResponse(doc, q.options.fields));
+      if (doc) res.json(toResponse(doc, q.options.fields, q.options.exclude));
     };
 
     if (has('list' + resourceName)) handlers['list' + resourceName] = async (req, res) => {
@@ -203,7 +203,7 @@ function createHandlers(options) {
       } catch (err) { return failed(res, err, 'list ' + info.key); }
       res.set('X-Total-Count', String(total));
       res.set('X-Result-Count', String(docs.length));
-      res.status(200).json(docs.map(d => toResponse(d, q.options.fields)));
+      res.status(200).json(docs.map(d => toResponse(d, q.options.fields, q.options.exclude)));
     };
 
     if (has('patch' + resourceName)) handlers['patch' + resourceName] = async (req, res) => {

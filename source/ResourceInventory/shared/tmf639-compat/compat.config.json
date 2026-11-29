@@ -6,7 +6,7 @@
     "v5": "5.0.0"
   },
   "storageSchema": "TMF639-5.0.0",
-  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/00-resourceinventory-tmf639-v4-v5/compatibility-matrix.md",
+  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/91-resourceinventory-tmf639-v4-v5/compatibility-matrix.md",
   "defaultComponentName": "r1-resourceinventory",
   "basePaths": {
     "v4": "/tmf-api/resourceInventoryManagement/v4",
