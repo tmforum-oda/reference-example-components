@@ -1,6 +1,4 @@
 'use strict';
-
-const mongoUtils = require('./utils/mongoUtils');
 require("dotenv").config();
 require('./utils/instrumentationUtil').init();
 
