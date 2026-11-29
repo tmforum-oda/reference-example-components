@@ -41,7 +41,7 @@ images:
 
   # PartyManagement
   - name: partymanagementapi
-    version: 1.0.0
+    version: 1.0.1
     context: source/PartyManagement
     dockerfile: partymanagement-dockerfile
     paths:
@@ -57,7 +57,7 @@ images:
       - source/PartyManagement/openMetricsMicroservice
     # lesterthomas/partymanagementmetrics:0.1 was amd64-only, so 1.0.0 is rebuilt from source for every platform.
   - name: partymanagementinitialization
-    version: 1.0.0
+    version: 1.1.0
     context: source/PartyManagement
     dockerfile: partymanagementinitialization-dockerfile
     paths:
