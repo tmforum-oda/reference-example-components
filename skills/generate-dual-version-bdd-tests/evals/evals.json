@@ -1,0 +1,40 @@
+{
+  "skill_name": "generate-dual-version-bdd-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Product Catalog now serves TMF620 v4 and v5 (the compat package and v5 service are in place). Write the BDD suite for it.",
+      "expected_output": "Runs make_bdd_config.py, stops on the review items (priceType default, the productOffering/category cleanup cycle) and asks the user, then instantiates, generates the features, reports the 39 lossy rows with 8 skeletons, and runs the unit tests and a dry run.",
+      "files": [],
+      "expectations": [
+        "make_bdd_config.py was run and its review items were put to the user before instantiate_bdd.py",
+        "generate_features.py was run with --matrix and --compat",
+        "The coverage (lossy rows, skeletons to write) was reported",
+        "npm run test:unit and a cucumber dry run were run"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Generate BDD tests for TMF632 in PartyManagement from the draft TMF632 matrix.",
+      "expected_output": "Drafts the config, reviews the naming attribute (familyName for Individual) and the v4/v5 create defaults with the user, drafts test data and asks for a review with realistic parties before generating the final features; lists RP1, CM1, AT1, CV1, I1 and O1 as skeletons.",
+      "files": [],
+      "expectations": [
+        "The Individual naming attribute and the create defaults were reviewed with the user",
+        "The drafted test data was put to the user for review",
+        "The skeleton rows were listed as still to write",
+        "No generated support file was edited by hand"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run the generated TMF632 suite against our current Party Management to check the v5 tests are real.",
+      "expected_output": "Starts a v4-only stack, runs the suite, and reports that the v4 CRUD and connectivity scenarios pass while every v5 scenario fails (no v5 service) and the compatibility scenarios fail because the v4 service accepts what the compat layer refuses; does not weaken any check.",
+      "files": [],
+      "expectations": [
+        "The suite was run against the v4-only service",
+        "The v4 scenarios pass and the failures are explained by category",
+        "No scenario or check was changed to make it pass"
+      ]
+    }
+  ]
+}
