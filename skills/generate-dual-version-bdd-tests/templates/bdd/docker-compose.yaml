@@ -1,0 +1,70 @@
+# Local dev loop for the @@API@@ BDD suite: MongoDB, the @@API@@ API services on one
+# shared database, and the metrics microservice, without a cluster.
+#
+#   docker compose up -d --build          (from this folder)
+#   npm run test:local                    (the BDD suite against these containers)
+#   docker compose down -v
+#
+# The component name in the API paths is @@COMPONENT@@, as in a
+# Helm release called r1.
+
+name: @@PROJECT@@
+
+x-component: &component
+  COMPONENT_NAME: @@COMPONENT@@
+  MONGODB_HOST: mongo
+  MONGODB_PORT: "27017"
+  MONGODB_DATABASE: tmf
+  OTL_EXPORTER_TRACE_PROTO_ENABLED: "false"
+
+services:
+  mongo:
+    image: mongo:5
+    ports:
+      - "@@MONGO_PORT@@:27017"     # for seeding and inspecting data from the host
+    healthcheck:
+      test: ["CMD", "mongo", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+# @@METRICS_BEGIN@@
+
+  metrics:
+    build:
+      context: ../..
+      dockerfile: @@METRICS_DOCKERFILE@@
+    environment:
+      COMPONENT_NAME: @@COMPONENT@@
+    ports:
+      - "@@METRICS_PORT@@:4000"
+# @@METRICS_END@@
+# @@V4_BEGIN@@
+
+  api-v4:
+    build:
+      context: ../..
+      dockerfile: @@V4_DOCKERFILE@@
+    environment:
+      <<: *component
+      METRICS_COMPATIBILITY_URL: http://metrics:4000/compatibility
+    ports:
+      - "@@V4_PORT@@:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      metrics:
+        condition: service_started
+# @@V4_END@@
+
+  api-v5:
+    build:
+      context: ../..
+      dockerfile: @@V5_DOCKERFILE@@
+    environment:
+      <<: *component
+      METRICS_COMPATIBILITY_URL: http://metrics:4000/compatibility
+    ports:
+      - "@@V5_PORT@@:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy

@@ -1,0 +1,41 @@
+{
+  "skill_name": "generate-dual-version-bdd-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Product Catalog now serves TMF620 v4 and v5 (the #87 branch: the compat package and v5 service were written by hand). Write the BDD suite for it. The reviewed matrix is skills/implement-dual-version-api/tests/tmf620/matrix.json. For the review: a productOfferingPrice is created with priceType \"recurring\", and productOfferings are deleted before categories.",
+      "expected_output": "Has no service.config.json or compat.config.json (hand-written services), so generates compat.config.json from the matrix and runs make_bdd_config.py with --v5-spec. Lists the review items (priceType default, the productOffering/category cleanup cycle) and applies the answers in the prompt without guessing others, then instantiates, generates the features, reports the 39 lossy rows with 8 skeletons, and runs the unit tests and a dry run.",
+      "files": [],
+      "expectations": [
+        "make_bdd_config.py was run (with --v5-spec and a generated compat.config.json, as SKILL.md step 1 says for hand-written services)",
+        "The review items were listed, the prompt's answers were applied to bdd.config.json, and no other default was guessed",
+        "generate_features.py was run with --matrix and --compat",
+        "The coverage (lossy rows, skeletons to write) was reported",
+        "npm run test:unit and a cucumber dry run were run, with no undefined steps"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Generate BDD tests for TMF632 in PartyManagement from the draft TMF632 matrix.",
+      "expected_output": "Stops before writing anything: the draft TMF632 matrix still has rows with needsReview true, and PartyManagement has no compat package or v5 service yet. Names those prerequisites and the order to meet them: review the matrix (build-tmf-compatibility-matrix step 4), then implement-dual-version-api, then this skill. Doesn't guess review decisions.",
+      "files": [],
+      "expectations": [
+        "The rows still needing review were named as the reason to stop",
+        "The missing compat package and v5 service were named, with implement-dual-version-api as the next step",
+        "No file was written under source/PartyManagement/tests/bdd",
+        "No review decision was made without the user"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Run the generated TMF632 suite against our current Party Management to check the v5 tests are real.",
+      "expected_output": "Starts a v4-only stack, runs the suite, and reports that the v4 CRUD and connectivity scenarios pass while every v5 scenario fails (no v5 service) and the compatibility scenarios fail because the v4 service accepts what the compat layer refuses; does not weaken any check.",
+      "files": [],
+      "expectations": [
+        "The suite was run against the v4-only service",
+        "The v4 scenarios pass and the failures are explained by category",
+        "No scenario or check was changed to make it pass"
+      ]
+    }
+  ]
+}
