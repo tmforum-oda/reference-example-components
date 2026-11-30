@@ -7,7 +7,7 @@
   "defaultComponentName": "r1-partymanagement",
   "compatPackage": "tmf632-compat",
   "storageSchema": "TMF632-5.0.0",
-  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/00-partymanagement-tmf632-v4-v5/compatibility-matrix.md",
+  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/92-partymanagement-tmf632-v4-v5/compatibility-matrix.md",
   "defaultLifecycleStatus": null,
   "characteristicValueBase": "Characteristic",
   "resources": {

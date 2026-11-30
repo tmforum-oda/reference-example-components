@@ -86,6 +86,7 @@ Stored documents are v5, marked `_schema: 'TMF632-5.0.0'`.
 | <a id="i11"></a>I11 | **v5-only-attr** `taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor` | — | string, string, TimePeriod | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
 | <a id="i12"></a>I12 | **v5-only-attr** `taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
 | <a id="i13"></a>I13 | **rename** `fullName` → `name` | string | string | Rename `fullName` to `name` | Rename back to `fullName` | — | rename detected (score 0.90). **Decision (2026-11-28):** Confirmed: v5 describes name as "Full name flatten (first, middle, and last names)", which is v4 fullName. |
+| <a id="i14"></a>I14 | **v4-required** `partyCharacteristic[]` | Characteristic requires name, value | Characteristic: optional | Seamless | An entry without `name` or `value` is left out of v4 reads, with a warning; a v4 PATCH keeps it | `W-V4REQUIRED-MISSING` | Found by the T18 BDD run (I8/O5 failed: a v5 characteristic without value); reviewed: leave out and warn |
 
 ## O: Organization
 
@@ -99,6 +100,7 @@ Stored documents are v5, marked `_schema: 'TMF632-5.0.0'`.
 | <a id="o6"></a>O6 | **v4-only-drop** `taxExemptionCertificate[].taxDefinition[].@referredType` | string | — | Accepted and dropped (no data v5 needs); the migration drops stored values | n/a (not shown) | — | **Decision (2026-11-28):** v4 TaxDefinition is a ref with both @type and @referredType; v5 TaxDefinition is Extensible and has @type only, which maps to v4 @type directly. @referredType repeats the type, so it is dropped. The review first chose a rename to @type, which collides with v4 @type; drop confirmed by the maintainer. |
 | <a id="o7"></a>O7 | **v5-only-attr** `taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor` | — | string, string, TimePeriod | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
 | <a id="o8"></a>O8 | **v5-only-attr** `taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="o9"></a>O9 | **v4-required** `partyCharacteristic[]` | Characteristic requires name, value | Characteristic: optional | Seamless | An entry without `name` or `value` is left out of v4 reads, with a warning; a v4 PATCH keeps it | `W-V4REQUIRED-MISSING` | Found by the T18 BDD run (I8/O5 failed: a v5 characteristic without value); reviewed: leave out and warn |
 
 ## Error and warning codes
 
@@ -109,7 +111,7 @@ Stored documents are v5, marked `_schema: 'TMF632-5.0.0'`.
 | `TMF632-COMPAT-400-FILTER-VALUE` | 400 | A v4 filter value does not convert to the v5 type | — |
 | `TMF632-COMPAT-409-UNMATCHED` | 409 | A v4 PATCH would delete entries the v4 view left out | — |
 | `W-V5ONLY-ATTR` | warning | A v4 read leaves out attributes only v5 has | [I1](#i1) |
-| `W-V4REQUIRED-MISSING` | warning | A v4 read leaves out an entry that lacks attributes v4 requires | — |
+| `W-V4REQUIRED-MISSING` | warning | A v4 read leaves out an entry that lacks attributes v4 requires | [I14](#i14) |
 | `W-V4ONLY-QUARANTINED` | warning | The startup migration moved v4-only values to MigrationQuarantine | — |
 | `W-PARTYROLE` | warning | RelatedParty becomes RelatedPartyRefOrPartyRoleRef | [RP1](#rp1) |
 | `TMF632-COMPAT-422-CONTACTMEDIUM-TYPE` | 422 | ContactMedium becomes polymorphic in v5: the subtype comes from mediumType, and characteristic is flattened into it | [CM1](#cm1) |

@@ -28,7 +28,7 @@ The component exposes TMF632 v4.0.0 and v5.0.0 as two versions of one API (`part
 
 Both read and write the same MongoDB, and every document is stored in the v5 format. So a resource created through one version can be read, changed and deleted through the other, with the same id. The v4 service translates at its persistence boundary. The v5 service stores and returns v5 documents as they are. Each change is sent once to every `/hub` listener, in the listener's own version, whichever API made it.
 
-The two versions don't hold exactly the same information. The [compatibility matrix](https://github.com/tmforum-oda/reference-example-components/blob/master/specs/00-partymanagement-tmf632-v4-v5/compatibility-matrix.md) lists every difference and what the v4 API does about it:
+The two versions don't hold exactly the same information. The [compatibility matrix](https://github.com/tmforum-oda/reference-example-components/blob/master/specs/92-partymanagement-tmf632-v4-v5/compatibility-matrix.md) lists every difference and what the v4 API does about it:
 
 * **v5-only data read through v4** is left out or shown as a reference. The response carries an `X-TMF-Compatibility-Warning` header that names the resource, the attributes and the matrix row. A v4 PATCH keeps the v5-only data it couldn't see.
 * **v4 requests that v5 can't hold** are refused with a TMF `Error`. Its `code` is `TMF632-COMPAT-<status>-<rule>`, and its `message` names the resource, the attribute, the reason and what to do instead. The status is `422` for a v4-only attribute, `409` when a v4 PATCH would delete v5 data, and `400` for a filter that can't be converted.

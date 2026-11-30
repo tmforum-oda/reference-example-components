@@ -553,6 +553,28 @@
    "reviewed": "2026-11-28"
   },
   {
+   "id": "I14",
+   "group": "I",
+   "kind": "v4-required",
+   "resource": "individual",
+   "v4Path": "partyCharacteristic[]",
+   "v5Path": "partyCharacteristic[]",
+   "schema": "Characteristic",
+   "attributes": [
+    "name",
+    "value"
+   ],
+   "v4": "Characteristic requires name, value",
+   "v5": "Characteristic: optional",
+   "toV5": "Seamless",
+   "toV4": "An entry without `name` or `value` is left out of v4 reads, with a warning; a v4 PATCH keeps it",
+   "code": null,
+   "warning": "W-V4REQUIRED-MISSING",
+   "needsReview": false,
+   "handWritten": false,
+   "notes": "Found by the T18 BDD run (I8/O5 failed: a v5 characteristic without value); reviewed: leave out and warn"
+  },
+  {
    "id": "O1",
    "group": "O",
    "kind": "v5-only-attr",
@@ -690,6 +712,28 @@
    "warning": "W-V5ONLY-ATTR",
    "needsReview": false,
    "handWritten": false
+  },
+  {
+   "id": "O9",
+   "group": "O",
+   "kind": "v4-required",
+   "resource": "organization",
+   "v4Path": "partyCharacteristic[]",
+   "v5Path": "partyCharacteristic[]",
+   "schema": "Characteristic",
+   "attributes": [
+    "name",
+    "value"
+   ],
+   "v4": "Characteristic requires name, value",
+   "v5": "Characteristic: optional",
+   "toV5": "Seamless",
+   "toV4": "An entry without `name` or `value` is left out of v4 reads, with a warning; a v4 PATCH keeps it",
+   "code": null,
+   "warning": "W-V4REQUIRED-MISSING",
+   "needsReview": false,
+   "handWritten": false,
+   "notes": "Found by the T18 BDD run (I8/O5 failed: a v5 characteristic without value); reviewed: leave out and warn"
   }
  ],
  "defects": [
