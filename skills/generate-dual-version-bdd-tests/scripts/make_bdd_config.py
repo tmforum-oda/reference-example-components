@@ -16,6 +16,12 @@ the v5 OAS it works out, per resource:
 A value the script can't be sure of is listed under "review" with the reason: a
 required attribute with no known default, or a cycle in the references. Review those,
 change the file, and delete the "review" list before instantiating the suite.
+
+A v5 service not made by make_v5.py (hand-written, as in #87) has no service.config.json.
+Give --v5-spec, the v5 OAS the service runs (and --api for a v5-only API): the script
+works out the same description from it. A hand-written compat package has no
+compat.config.json: generate one from the reviewed matrix with generate_rules.py into a
+work folder, and give that folder as --compat (see SKILL.md, step 1).
 """
 import argparse
 import json
@@ -26,7 +32,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL.parent / "implement-dual-version-api" / "scripts"))
-from make_v5 import load_spec, schemas, ref_name, properties  # noqa: E402
+from make_v5 import load_spec, schemas, ref_name, properties, service_config  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from samples import Specs  # noqa: E402
 
@@ -146,9 +152,29 @@ def cleanup_order(spec, resources):
     return order, cycles
 
 
-def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics_env=None, env_prefix=None):
+def service_description(v5_service: Path, compat: Path | None, v5_spec: Path | None = None, api: str | None = None):
+    """The v5 service's service.config.json, or, for a service that make_v5.py didn't write,
+    the same description worked out from its v5 OAS."""
+    p = v5_service / "service.config.json"
+    if p.exists() and not v5_spec:
+        return json.loads(p.read_text(encoding="utf-8"))
+    if not v5_spec:
+        raise SystemExit(f"{v5_service} has no service.config.json (it wasn't made by make_v5.py): "
+                         "give --v5-spec, the v5 OAS the service runs")
+    v5_spec = Path(v5_spec)
+    # a compat.config.json generated into a work folder has no package.json next to it
+    package = Path(compat) if compat and (Path(compat) / "package.json").exists() else None
+    if compat and not package:
+        api = api or json.loads((Path(compat) / "compat.config.json").read_text(encoding="utf-8"))["api"]
+    sc = service_config(load_spec(v5_spec), v5_spec.name, package, api, None, None)
+    sc["specFile"] = os.path.relpath(v5_spec.resolve(), v5_service.resolve()).replace(os.sep, "/")
+    return sc
+
+
+def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics_env=None, env_prefix=None,
+                v5_spec: Path | None = None, api: str | None = None):
     v5_service, out = Path(v5_service), Path(out)
-    sc = json.loads((v5_service / "service.config.json").read_text(encoding="utf-8"))
+    sc = service_description(v5_service, compat, v5_spec, api)
     v5_file = v5_service / sc["specFile"]
     spec = load_spec(v5_file)
     rel = lambda p: os.path.relpath(Path(p).resolve(), out.resolve()).replace(os.sep, "/")
@@ -161,7 +187,7 @@ def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics
         "api": api,
         "envPrefix": env_prefix or api,
         "versions": ["v4", "v5"] if cc else ["v5"],
-        "componentName": re.sub(r"^r1-", "", sc["defaultComponentName"]),
+        "componentName": re.sub(r"^r1-", "", (cc or {}).get("defaultComponentName") or sc["defaultComponentName"]),
         "basePaths": dict(cc["basePaths"]) if cc else {"v5": sc["basePath"]},
         "specFiles": {"v5": rel(v5_file)},
     }
@@ -237,12 +263,14 @@ def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--v5-service", required=True, type=Path, help="the v5 service's implementation folder (with service.config.json)")
+    ap.add_argument("--v5-spec", type=Path, help="the v5 OAS the service runs, when it has no service.config.json (a hand-written service)")
+    ap.add_argument("--api", help="TMFxxx, with --v5-spec and no --compat")
     ap.add_argument("--compat", type=Path, help="the compat package (dual-version APIs)")
     ap.add_argument("--out", required=True, type=Path, help="the BDD suite folder; bdd.config.json is written there")
     ap.add_argument("--metrics-env", help="the environment variable for the metrics URL (default <API>_METRICS_URL)")
     ap.add_argument("--env-prefix", help="the prefix of the suite's environment variables (default the API, e.g. TMF632)")
     a = ap.parse_args(argv)
-    cfg = make_config(a.v5_service, a.out, a.compat, a.metrics_env, a.env_prefix)
+    cfg = make_config(a.v5_service, a.out, a.compat, a.metrics_env, a.env_prefix, a.v5_spec, a.api)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "bdd.config.json").write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {a.out / 'bdd.config.json'}: {len(cfg['resources'])} resources")

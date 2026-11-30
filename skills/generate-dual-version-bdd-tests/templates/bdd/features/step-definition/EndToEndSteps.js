@@ -20,7 +20,8 @@ Then('the {string} client built {int} test data entries', function (version, cou
   expect(mine.length, `built through ${version}: ${mine.join(', ')}`).to.equal(count);
 });
 
-Then('every test data entry built in this scenario is listed by name in v4 and v5', async function () {
+// The dual suite says "in v4 and v5" / "through v4 or v5"; a v5-only suite says "in v5" / "through v5".
+Then(/^every test data entry built in this scenario is listed by name in (?:v4 and v5|v5)$/, async function () {
   const entries = Object.keys(telco(this));
   expect(entries, 'nothing was built').to.not.be.empty;
   for (const entry of entries) {
@@ -41,7 +42,7 @@ When('everything built in this scenario is deleted', async function () {
   expect(failures, 'resources that could not be deleted').to.deep.equal([]);
 });
 
-Then('none of it can be found through v4 or v5', async function () {
+Then(/^none of it can be found through (?:v4 or v5|v5)$/, async function () {
   expect(this.deleted, 'nothing was deleted').to.not.be.empty;
   for (const r of this.deleted) {
     for (const version of VERSIONS) {

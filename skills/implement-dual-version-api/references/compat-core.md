@@ -10,6 +10,7 @@
 | `generated/shapes.json` | `npm run generate`, from the two specifications | No. |
 | `test/matrix-rows.test.js` | `generate_rules.py`: one test per row | Change a stub's test, if needed, when you write its rule. |
 | `test/events.test.js` | the template | No. |
+| `scripts/check-examples.js` | the template | No. Run it on a component's example payloads (`node scripts/check-examples.js <folder>`): it reports every example the v4 API now refuses. |
 
 The package README lists the functions that the v4 and v5 services call.
 

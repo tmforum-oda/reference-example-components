@@ -51,7 +51,7 @@ class ProductCatalogV4(unittest.TestCase):
         cls.service = comp / "productCatalogV4Microservice" / "implementation"
         shutil.copytree(PC_V4, cls.service, ignore=IGNORE)
         cls.changed = apply(cls.service, cls.compat)
-        shutil.copytree(HERE / "tmf620-v4", cls.service / "test")
+        shutil.copytree(HERE / "tmf620-v4", cls.service / "test", dirs_exist_ok=True)
         r = run(["npm", "install", "--no-audit", "--no-fund", "--loglevel=error"], cls.service)
         if r.returncode:
             raise unittest.SkipTest(f"npm install failed in the v4 service: {r.stderr[-500:]}")
@@ -65,7 +65,8 @@ class ProductCatalogV4(unittest.TestCase):
         # listeners idempotently (#90); PartyManagementAnchors checks that edit
         expected = {"index.js", "package.json", "utils/mongoUtils.js",
                     "utils/listResource.js", "utils/retrieveResource.js", "utils/compatStorage.js",
-                    "utils/resourceOperations.js", "utils/migration.js", "utils/compatMetrics.js", "utils/compatEvents.js"}
+                    "utils/resourceOperations.js", "utils/migration.js", "utils/compatMetrics.js", "utils/compatEvents.js",
+                    "test/compatIntegration.test.js"}
         expected |= {f"service/{d}Service.js" for d in ("Catalog", "Category", "ProductOffering", "ProductOfferingPrice", "ProductSpecification")}
         self.assertEqual({c.replace(os.sep, "/") for c in self.changed}, expected)
 
@@ -91,12 +92,20 @@ class ProductCatalogV4(unittest.TestCase):
         self.assertEqual(json.loads(r.stdout.strip().splitlines()[-1]), {"name": "new", "description": None, "lifecycleStatus": None})
 
     def test_87_v4_unit_tests_pass(self):
-        files = sorted(str(f.relative_to(self.service)) for f in (self.service / "test").glob("*.test.js"))
+        files = sorted(f"test/{f.name}" for f in (HERE / "tmf620-v4").glob("*.test.js"))
         r = run(["node", "--test", *files], self.service)
         out = r.stdout + r.stderr
         failed = re.findall(r"^not ok .*?(?=^(?:ok|not ok) |\Z)", out, re.M | re.S)
         self.assertEqual(r.returncode, 0, "\n".join(failed)[:8000] or out[-4000:])
         self.assertIn("# pass 16", r.stdout)
+
+    def test_generated_v4_tests_pass(self):
+        # apply_v4.py's own tests: every resource through the persistence boundary and the migration
+        r = run(["node", "--test", "test/compatIntegration.test.js"], self.service)
+        out = r.stdout + r.stderr
+        failed = re.findall(r"^not ok .*?(?=^(?:ok|not ok) |\Z)", out, re.M | re.S)
+        self.assertEqual(r.returncode, 0, "\n".join(failed)[:8000] or out[-4000:])
+        self.assertIn("# pass 13", r.stdout)
 
 
 class PartyManagementAnchors(unittest.TestCase):
@@ -116,7 +125,7 @@ class PartyManagementAnchors(unittest.TestCase):
             shutil.copytree(PARTY_V4, service, ignore=IGNORE)
             changed = {c.replace(os.sep, "/") for c in apply(service, compat)}
             self.assertTrue({"utils/mongoUtils.js", "utils/notificationUtils.js", "index.js", "package.json",
-                             "service/IndividualService.js", "service/OrganizationService.js"} <= changed, changed)
+                             "service/IndividualService.js", "service/OrganizationService.js", "test/compatIntegration.test.js"} <= changed, changed)
             self.assertIn("deleteResource(req, res, 'deleteIndividual')", (service / "service" / "IndividualService.js").read_text(encoding="utf-8"))
             index = (service / "index.js").read_text(encoding="utf-8")
             self.assertIn("TMF632_MIGRATE_ON_STARTUP", index)

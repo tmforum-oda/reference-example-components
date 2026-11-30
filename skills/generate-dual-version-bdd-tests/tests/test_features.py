@@ -137,6 +137,13 @@ class TMF632V5OnlyFeatures(unittest.TestCase):
         code, passed, detail = self.unit
         self.assertEqual(code, 0, detail)
 
+    def test_dry_run_has_no_undefined_steps(self):
+        # the end-to-end steps say "in v5" / "through v5" here, not "in v4 and v5" (T20 bdd eval 2)
+        r = cucumber(self.suite, "--profile", "all", "--dry-run")
+        out = r.stdout + r.stderr
+        self.assertEqual(r.returncode, 0, out[-3000:])
+        self.assertNotIn("undefined", out)
+
 
 @unittest.skipUnless(NODE, "node and npm are needed")
 class TMF632DualFeatures(unittest.TestCase):
@@ -171,6 +178,7 @@ class TMF632DualFeatures(unittest.TestCase):
         service = comp / "partyManagementV5Microservice" / "implementation"
         make(v5, service, compat)
         cls.suite = comp / "tests" / "bdd"
+        cls.comp, cls.service = comp, service
         cls.draft = make_config(service, cls.suite, compat)
         instantiate(HERE / "tmf632" / "bdd.config.json", cls.suite, "partymanagement-dockerfile", "partymanagement-v5-dockerfile",
                     "openMetricsMicroservice-dockerfile")
@@ -190,6 +198,23 @@ class TMF632DualFeatures(unittest.TestCase):
             draft["resources"][k]["v5"]["defaults"] = reviewed["resources"][k]["v5"]["defaults"]
             draft["resources"][k]["v4"]["defaults"] = reviewed["resources"][k]["v4"]["defaults"]
         self.assertEqual(draft, reviewed)
+
+    def test_config_for_a_hand_written_service_and_compat_package(self):
+        # #87's v5 service and compat package were written by hand: no service.config.json, no
+        # compat.config.json. The OAS stands in for the first; generate_rules.py writes the second.
+        sc = self.service / "service.config.json"
+        v5_spec = self.service / json.loads(sc.read_text(encoding="utf-8"))["specFile"]
+        gen = self.comp / "shared" / "generated"   # at the package's depth, so its relative spec paths still resolve
+        shutil.copytree(self.tmp / "gen", gen)
+        hidden = sc.with_name("service.config.json.hidden")
+        sc.rename(hidden)
+        try:
+            with self.assertRaises(SystemExit):
+                make_config(self.service, self.suite, gen)
+            cfg = make_config(self.service, self.suite, gen, v5_spec=v5_spec)
+        finally:
+            hidden.rename(sc)
+        self.assertEqual(cfg, self.draft)
 
     def test_every_lossy_row_has_a_rule(self):
         self.assertEqual(len(self.coverage), 25)

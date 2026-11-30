@@ -28,7 +28,7 @@ Only offer this skill for an API that exists at both v4 and v5. `find-tmf-api-ve
 ## Before you start: check, then stop if needed
 
 1. **The matrix is reviewed.** Every row in `matrix.json` must have `needsReview: false`. If any row doesn't, go back to `build-tmf-compatibility-matrix`, step 4.
-2. **Rename release (retrofit only).** Run step 6 below with `--dry-run` first. Exit code 2 (`RenameReleaseNeeded`) means the v4 implementation isn't yet called `…v4`.
+2. **Rename release (retrofit only).** Run `python S/apply_chart.py --chart charts/<C> --rename-check TMFxxx`. It needs only the chart, so it works before the compat package exists. Exit code 2 (`RenameReleaseNeeded`) means the v4 implementation isn't yet called `…v4`.
    - **Stop.** Propose the separate rename release described in `references/chart-changes.md`, and do it as its own change and PR first.
    - Don't combine it with this work.
 3. **The specs.** Use the v4 file the component runs (`…/implementation/api/swagger.yaml`) and the official v5 OAS. `find-tmf-api-versions` gives the URL of the v5 OAS, pinned to a commit.
@@ -47,7 +47,7 @@ Run the steps from the repository root. In the commands:
 2. **Generate the rules.**
 
    ```powershell
-   python S/generate_rules.py <spec folder>/matrix.json --out <work>/gen --v4 <v4 spec> --v5 <v5 spec> --matrix-url <url of compatibility-matrix.md> --spec-paths v4=../../<x>V4Microservice/implementation/api/swagger.yaml,v5=../../<x>V5Microservice/implementation/api/<v5 file>
+   python S/generate_rules.py <spec folder>/matrix.json --out <work>/gen --component-name r1-<component.name in values.yaml> --v4 <v4 spec> --v5 <v5 spec> --matrix-url <url of compatibility-matrix.md> --spec-paths v4=../../<x>V4Microservice/implementation/api/swagger.yaml,v5=../../<x>V5Microservice/implementation/api/<v5 file>
    ```
 
    The script prints `N hand-written stubs`.
@@ -72,6 +72,14 @@ Run the steps from the repository root. In the commands:
    ```
 
    If it reports `anchor not found`, make that one edit by hand, as the reference page describes, then run it again. Then run `npm install` and `npm test` in the service.
+   - `npm test` runs `test/compatIntegration.test.js`, which the script writes: every resource through the persistence boundary, and the startup migration. It writes the file again on every run, so add tests with the API's own data (for example a document the migration quarantines) in other files under `test/`.
+   - **Example payloads.** Examples written for v4 before it stored v5 can carry v4-only attributes, which v4 now refuses with 422. Check every set the component has, for example the MCP server's `example_payloads/`, in the compat package folder:
+
+     ```powershell
+     node scripts/check-examples.js ../../<MCP folder>/example_payloads
+     ```
+
+     For each `REFUSED` example, take the reported attributes out of it, and out of any MCP tool description that offers them, then bump that image's version. Examples kept inside code rather than in JSON files aren't checked: search them for the attributes of the matrix's `v4-only-attr` rows.
 
 5. **Add the v5 service** (`references/v5-service.md`):
 
@@ -104,6 +112,7 @@ Run the steps from the repository root. In the commands:
      - the files changed;
      - the image versions bumped;
      - the stubs written by hand;
+     - the example payloads changed, or that `check-examples.js` found none to change;
      - anything done by hand after `anchor not found`.
    - Next, `generate-dual-version-bdd-tests` writes the Cucumber suite, and `verify-dual-version-upgrade` checks the upgrade on a cluster.
 
