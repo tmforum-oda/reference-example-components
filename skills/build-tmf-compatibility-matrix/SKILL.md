@@ -43,6 +43,14 @@ python skills/build-tmf-compatibility-matrix/scripts/render_matrix.py matrix.jso
 
 Keep both files in the work's spec folder, for example `specs/<n>-<component>-tmfxxx-v4-v5/`. `--drafts` writes one upstream issue draft per kind of v5 defect. They are never posted by this skill.
 
+The markdown starts with a **Summary**, generated from the rows:
+- the number of rules, by kind, and how many map both ways with no loss;
+- a short account of where v4 and v5 don't map both ways;
+- a table of v4 features that clients should stop using now, so a later move to v5 loses nothing;
+- a table of the v5-only features, with what a v4 client sees instead.
+
+Don't edit the summary by hand. Change the rows and render again.
+
 ## 4. Review with the user (stop here)
 
 Show the user, in this order:
