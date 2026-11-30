@@ -1,0 +1,92 @@
+# Default values for resourceinventory.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+component:
+  id: TMFC012
+  name: resourceinventory
+  functionalBlock: Production
+  publicationDate: 2024-11-18T00:00:00.000Z
+  version: "2.2.0"
+  storageClassName: default
+  apipolicy:
+    apiKeyVerification:
+      enabled: false
+      location: "header"
+    rateLimit:
+      enabled: false
+      identifier: "IP"
+      limit: "6"
+      interval: "pm"
+    quota:
+      identifier: ""
+      limit: ""
+    OASValidation:
+      requestEnabled: false
+      responseEnabled: false
+      allowUnspecifiedHeaders: false
+      allowUnspecifiedQueryParams: false
+      allowUnspecifiedCookies: false
+    CORS:
+      enabled: false
+      allowCredentials: false
+      allowOrigins: "https://allowed-origin.com, https://allowed-origin2.com"
+      handlePreflightRequests:
+        enabled: false
+        allowHeaders: "Accept, X-Requested-With, Content-Type, Access-Control-Request-Method, Access-Control-Request-Headers"
+        allowMethods: "GET, POST"
+        maxAge: 36000
+    template: ""
+  dependentAPIs:
+    # true: declare the TMF634 Resource Catalog dependency, which the Canvas then resolves
+    enabled: false
+  MCPServer:
+    enabled: false
+  # TMF639 v5 alongside v4 on the same data (implement-dual-version-api). false: v4 only
+  # (the documents are still stored in the v5 format).
+  tmf639v5:
+    enabled: true
+security:
+  canvasSystemRole: canvasRole
+mongodb:
+  port: 27017
+  database: tmf
+api:
+  image: tmforumodacanvas/resourceinventoryapi:1.0.0
+  versionLabel: resourceinventoryapi-1.0.0
+  otlp:
+    console:
+      enabled: false
+    protobuffCollector:
+      enabled: true
+      url: http://observability-opentelemetry-collector.monitoring.svc.cluster.local:4318/v1/traces
+apiv5:
+  image: tmforumodacanvas/resourceinventoryapiv5:1.0.0
+  versionLabel: resourceinventoryapiv5-1.0.0
+  otlp:
+    console:
+      enabled: false
+    protobuffCollector:
+      enabled: true
+      url: http://observability-opentelemetry-collector.monitoring.svc.cluster.local:4318/v1/traces
+metrics:
+  image: tmforumodacanvas/resourceinventorymetrics:1.0.0
+  versionLabel: resourceinventorymetrics-1.0.0
+mcp:
+  image: tmforumodacanvas/resourceinventorymcp:1.0.0
+  versionLabel: resourceinventorymcp-1.0.0
+partyrole:
+  image: tmforumodacanvas/partyroleapi:1.0.0
+  versionLabel: partyroleapi-1.0.0
+permissionspec:
+  image: tmforumodacanvas/permissionspecapi:1.0.0
+  versionLabel: permissionspecapi-1.0.0
+  # Set to true to use permissionspec API instead of partyrole API
+  enabled: true
+canvasinfo:
+  host: info.canvas.svc.cluster.local
+  basepath: /
+initialization:
+  image: tmforumodacanvas/resourceinventoryinitialization:1.0.0
+roleinitialization:
+  image: tmforumodacanvas/resourceinventory-roleinitialization:1.0.0

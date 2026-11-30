@@ -199,6 +199,52 @@ images:
       - source/ProductOrderCaptureAndValidation/roleInitializationMicroservice
     republishedFrom: lesterthomas/roleinitialization:0.1
 
+  # ResourceInventory
+  - name: resourceinventoryapi
+    version: 1.0.0
+    context: source/ResourceInventory
+    dockerfile: resourceinventory-v4-dockerfile
+    paths:
+      - source/ResourceInventory/resourceinventory-v4-dockerfile
+      - source/ResourceInventory/resourceInventoryV4Microservice
+      - source/ResourceInventory/shared/tmf639-compat
+  - name: resourceinventoryapiv5
+    version: 1.0.0
+    context: source/ResourceInventory
+    dockerfile: resourceinventory-v5-dockerfile
+    paths:
+      - source/ResourceInventory/resourceinventory-v5-dockerfile
+      - source/ResourceInventory/resourceInventoryV5Microservice
+      - source/ResourceInventory/shared/tmf639-compat
+  - name: resourceinventorymetrics
+    version: 1.0.0
+    context: source/ResourceInventory
+    dockerfile: openMetricsMicroservice-dockerfile
+    paths:
+      - source/ResourceInventory/openMetricsMicroservice-dockerfile
+      - source/ResourceInventory/openMetricsMicroservice
+  - name: resourceinventoryinitialization
+    version: 1.0.0
+    context: source/ResourceInventory
+    dockerfile: resourceinventoryinitialization-dockerfile
+    paths:
+      - source/ResourceInventory/resourceinventoryinitialization-dockerfile
+      - source/ResourceInventory/resourceInventoryInitializationMicroservice
+  - name: resourceinventory-roleinitialization
+    version: 1.0.0
+    context: source/ResourceInventory
+    dockerfile: roleinitialization-dockerfile
+    paths:
+      - source/ResourceInventory/roleinitialization-dockerfile
+      - source/ResourceInventory/roleInitializationMicroservice
+  - name: resourceinventorymcp
+    version: 1.0.0
+    context: source/ResourceInventory
+    dockerfile: resourceinventory-mcp-dockerfile
+    paths:
+      - source/ResourceInventory/resourceinventory-mcp-dockerfile
+      - source/ResourceInventory/resourceInventoryMCPServerMicroservice
+
   # ServiceCatalogManagement
   - name: servicecatalogapi
     version: 1.0.0

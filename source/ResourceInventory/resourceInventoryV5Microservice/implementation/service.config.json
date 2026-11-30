@@ -1,0 +1,28 @@
+{
+  "api": "TMF639",
+  "version": "5.0.0",
+  "specFile": "api/TMF639-Resource_Inventory_Management-v5.0.0.oas.yaml",
+  "apiName": "resourceInventoryManagement",
+  "basePath": "/tmf-api/resourceInventory/v5",
+  "defaultComponentName": "r1-resourceinventory",
+  "compatPackage": "tmf639-compat",
+  "storageSchema": "TMF639-5.0.0",
+  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/91-resourceinventory-tmf639-v4-v5/compatibility-matrix.md",
+  "defaultLifecycleStatus": null,
+  "characteristicValueBase": "Characteristic",
+  "resources": {
+    "Resource": {
+      "key": "resource",
+      "collection": "Resource",
+      "segment": "resource",
+      "lifecycleStatus": false,
+      "lastUpdate": false
+    }
+  },
+  "events": [
+    "ResourceAttributeValueChangeEvent",
+    "ResourceCreateEvent",
+    "ResourceDeleteEvent",
+    "ResourceStateChangeEvent"
+  ]
+}

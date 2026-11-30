@@ -1,0 +1,17 @@
+{{- if .Values.component.tmf639v5.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{.Release.Name}}-resourceinventoryapiv5
+  labels:
+    app: {{.Release.Name}}-{{.Values.component.name}}
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  ports:
+  - port: 8080
+    targetPort: riapiv5
+    name: http-{{.Release.Name}}-resourceinventoryapiv5
+  type: NodePort
+  selector:
+    impl: {{.Release.Name}}-resourceinventoryapiv5
+{{- end }}
