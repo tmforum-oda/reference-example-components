@@ -91,6 +91,28 @@ class Mini(unittest.TestCase):
         self.assertFalse([d for d in classify.defects(spec) if d['kind'] == 'discriminator-mapping-incomplete'],
                          'a _RES wrapper is not a subtype missing from the mapping')
 
+    def test_fvo_subtypes_are_matched_by_the_mapping_values(self):
+        # TMF638 v5: Characteristic_FVO maps @type StringCharacteristic to StringCharacteristic_FVO.
+        # The keys are @type values, so the _FVO subtype is covered by the value, not the key.
+        import flatten
+        ref = lambda n: {'$ref': f'#/components/schemas/{n}'}  # noqa: E731
+        doc = {'openapi': '3.0.1', 'components': {'schemas': {
+            'Characteristic_FVO': {'type': 'object', 'discriminator': {'propertyName': '@type', 'mapping': {
+                'StringCharacteristic': '#/components/schemas/StringCharacteristic_FVO'}}},
+            'StringCharacteristic_FVO': {'allOf': [ref('Characteristic_FVO')]},
+            'BooleanCharacteristic_FVO': {'allOf': [ref('Characteristic_FVO')]}}}}
+        found = [d for d in classify.defects(flatten.Spec(doc)) if d['kind'] == 'discriminator-mapping-incomplete']
+        self.assertEqual([d['missing'] for d in found], [['BooleanCharacteristic_FVO']],
+                         'only the subtype the mapping leaves out is reported')
+
+    def test_sources_never_record_a_local_absolute_path(self):
+        here = os.getcwd()
+        self.assertEqual(classify.portable('https://raw.githubusercontent.com/x/y/abc/a.yaml'),
+                         'https://raw.githubusercontent.com/x/y/abc/a.yaml')
+        self.assertEqual(classify.portable(os.path.join(here, 'source', 'api', 'swagger.yaml')), 'source/api/swagger.yaml')
+        outside = os.path.join(os.path.dirname(here), 'scratch-' + os.path.basename(here), 'v5.oas.yaml')
+        self.assertEqual(classify.portable(outside), 'v5.oas.yaml')
+
     def test_server_url_variable_gives_the_base_path(self):
         # TMF639 v5: servers [{url: '{apiRoot}', variables: {apiRoot: {default: 'https://serverRoot/resourceInventory/v5'}}}]
         import flatten

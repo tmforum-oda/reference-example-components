@@ -27,7 +27,7 @@ python skills/build-tmf-compatibility-matrix/scripts/classify.py <v4 spec> <v5 s
 ```
 
 - `--resources individual,organization`: limit the scope. The default is every resource with CRUD paths in both versions, except import and export jobs.
-- `--v4-url`, `--v5-url`: the pinned URL a file was downloaded from. The matrix records it instead of the local path, so the Sources table points at the published file.
+- `--v4-url`, `--v5-url`: the pinned URL a file was downloaded from. The matrix records it, so the Sources table points at the published file. Without it, a file inside the working folder is recorded by its relative path and any other file by its name only: a committed matrix never holds a local absolute path.
 - `--pair catalog=productCatalog`: pair renamed resources the script didn't pair. It pairs by path, then by a v5 schema that extends the v4 one.
 - `--subtype physicalResource=resource:PhysicalResource`: a v4 endpoint whose resources v5 keeps as a subtype under another path (TMF639 v4 `/physicalResource` is v5 `/resource` with `@type PhysicalResource`). Its rows compare the v4 schema with that v5 subtype, and the v4 endpoint becomes a view of the v5 resource, filtered by `@type`. Ask the user before using it: the other choice is a v4-only endpoint that v5 doesn't see.
 
