@@ -1059,22 +1059,6 @@
  "defects": [
   {
    "kind": "discriminator-mapping-incomplete",
-   "schema": "Catalog_FVO",
-   "missing": [
-    "ProductCatalog_FVO"
-   ],
-   "detail": "Catalog_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "Catalog_MVO",
-   "missing": [
-    "ProductCatalog_MVO"
-   ],
-   "detail": "Catalog_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
    "schema": "CharacteristicValueSpecification",
    "missing": [
     "BooleanArrayCharacteristicValueSpecification",
@@ -1091,19 +1075,9 @@
     "BooleanArrayCharacteristicValueSpecification_FVO",
     "BooleanCharacteristicValueSpecification_FVO",
     "FloatArrayCharacteristicValueSpecification_FVO",
-    "FloatCharacteristicValueSpecification_FVO",
-    "IntegerArrayCharacteristicValueSpecification_FVO",
-    "IntegerCharacteristicValueSpecification_FVO",
-    "MapArrayCharacteristicValueSpecification_FVO",
-    "MapCharacteristicValueSpecification_FVO",
-    "NumberArrayCharacteristicValueSpecification_FVO",
-    "NumberCharacteristicValueSpecification_FVO",
-    "ObjectArrayCharacteristicValueSpecification_FVO",
-    "ObjectCharacteristicValueSpecification_FVO",
-    "StringArrayCharacteristicValueSpecification_FVO",
-    "StringCharacteristicValueSpecification_FVO"
+    "FloatCharacteristicValueSpecification_FVO"
    ],
-   "detail": "CharacteristicValueSpecification_FVO has a discriminator mapping that leaves out 14 subtype(s) that extend it"
+   "detail": "CharacteristicValueSpecification_FVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
   },
   {
    "kind": "discriminator-mapping-incomplete",
@@ -1112,35 +1086,9 @@
     "BooleanArrayCharacteristicValueSpecification_MVO",
     "BooleanCharacteristicValueSpecification_MVO",
     "FloatArrayCharacteristicValueSpecification_MVO",
-    "FloatCharacteristicValueSpecification_MVO",
-    "IntegerArrayCharacteristicValueSpecification_MVO",
-    "IntegerCharacteristicValueSpecification_MVO",
-    "MapArrayCharacteristicValueSpecification_MVO",
-    "MapCharacteristicValueSpecification_MVO",
-    "NumberArrayCharacteristicValueSpecification_MVO",
-    "NumberCharacteristicValueSpecification_MVO",
-    "ObjectArrayCharacteristicValueSpecification_MVO",
-    "ObjectCharacteristicValueSpecification_MVO",
-    "StringArrayCharacteristicValueSpecification_MVO",
-    "StringCharacteristicValueSpecification_MVO"
+    "FloatCharacteristicValueSpecification_MVO"
    ],
-   "detail": "CharacteristicValueSpecification_MVO has a discriminator mapping that leaves out 14 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "ProductOfferingRef_FVO",
-   "missing": [
-    "BundledProductOffering_FVO"
-   ],
-   "detail": "ProductOfferingRef_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "ProductOfferingRef_MVO",
-   "missing": [
-    "BundledProductOffering_MVO"
-   ],
-   "detail": "ProductOfferingRef_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it"
+   "detail": "CharacteristicValueSpecification_MVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
   },
   {
    "kind": "oneOf-not-exclusive",
