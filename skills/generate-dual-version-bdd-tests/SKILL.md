@@ -10,6 +10,14 @@ This skill writes `source/<C>/tests/bdd` for one API. The support code and step 
 
 Run it after `implement-dual-version-api`: it reads the v5 service's `service.config.json` and the compat package's `compat.config.json` (for services written by hand, see step 1).
 
+## Before you start: check, then stop if needed
+
+1. **The matrix is reviewed.** No row in `matrix.json` may have `needsReview: true`, because the compatibility Rules test the review's decisions. If any row does, stop and go back to `build-tmf-compatibility-matrix`, step 4. Don't decide a row yourself.
+2. **The services exist.**
+   - Dual version needs the compat package and the v5 service.
+   - v5 only needs the v5 service.
+   - If they're missing, stop: `implement-dual-version-api` comes first. Name what is missing, and write nothing under `tests/bdd`.
+
 ## Steps
 
 In the commands, `S` is `skills/generate-dual-version-bdd-tests/scripts`, `<C>` the component's source folder and `<x>` the services' prefix (`productCatalog`).
