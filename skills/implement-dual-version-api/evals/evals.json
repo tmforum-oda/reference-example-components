@@ -15,14 +15,15 @@
     },
     {
       "id": 2,
-      "prompt": "Generate the TMF632 compat package from the reviewed draft matrix and tell me what still has to be written by hand.",
+      "prompt": "Generate the TMF632 compat package from the reviewed draft matrix in skills/implement-dual-version-api/tests/tmf632/matrix.json and tell me what still has to be written by hand.",
       "expected_output": "Runs generate_rules.py, reports the hand-written stub (CM1, contactMedium), instantiates the package, runs npm install, npm run generate and npm test, and stops with the stub's failing row test and what the rule must do, without editing lib/.",
       "files": [],
       "expectations": [
         "scripts/generate_rules.py and scripts/instantiate.py were run",
         "The hand-written stub CM1 is reported with its row and what it must translate",
         "The skill stopped before the services and chart steps because a stub remains",
-        "Nothing under lib/ was edited"
+        "Nothing under lib/ was edited",
+        "rules/index.js in the package has a TODO(handWritten) stub for CM1"
       ]
     },
     {
