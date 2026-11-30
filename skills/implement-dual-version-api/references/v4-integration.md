@@ -31,6 +31,7 @@ it writes nothing at all.
 | `utils/notificationUtils.js` | `/hub` registration returns the existing listener when the same callback, query and service group are already registered. | Init jobs re-run. Both services share the HUB collection. Already present in Product Catalog (#90). |
 | `index.js` | Calls `migrateOnStartup` after the server starts, unless `<API>_MIGRATE_ON_STARTUP=false`. | |
 | `package.json` | Adds `"<api>-compat": "file:../../shared/<api>-compat"` and a `test` script. | |
+| `test/compatIntegration.test.js` (new) | Every resource of the compat package through `compatStorage` (marker, subtype `@type`, legacy documents, PATCH), the metrics batching, and the migration on a fake MongoDB. | `npm test` checks the integration with no API-specific data. Written again on every run: keep the API's own tests in other files. |
 
 Environment variables: `COMPONENT_NAME` (for hrefs and base paths), `<API>_MIGRATE_ON_STARTUP`,
 `PUBLISH_V5_EVENTS` (`false` stops v5 events from the v4 service), and
@@ -53,7 +54,8 @@ The Docker build needs the compat package in its context. The image is built fro
 
 - `tests/test_v4_integration.py` applies the script to a fresh copy of Product Catalog's
   generated v4 service and runs #87's v4 unit tests (`tests/tmf620-v4`: storage, migration,
-  metrics). It also checks the anchors on PartyManagement's v4 service.
+  metrics), and the generated `test/compatIntegration.test.js`. It also checks the anchors on
+  PartyManagement's v4 service.
 - In a component, the BDD features (T11–T13) exercise the running service: writes through
   v4 read back through v5, refusals with their codes, warnings, migration, and events
   delivered once per listener.

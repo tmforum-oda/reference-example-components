@@ -14,6 +14,8 @@ notificationUtils.js and one service/<Resource>Service.js per resource). The scr
 3. makes four anchored edits: range filters on dates (mongoUtils), idempotent /hub
    registration (notificationUtils), the startup migration (index.js), and the compat
    dependency and test script (package.json);
+   and writes test/compatIntegration.test.js, which checks the persistence boundary and
+   the startup migration for every resource of the compat package (npm test);
 4. with --dockerfile, writes the v4 Dockerfile (templates/v4-integration/Dockerfile),
    which copies the compat package into the image. Its build context is the folder the
    Dockerfile is in (source/<Component>); the base image of an existing file is kept.
@@ -191,11 +193,12 @@ def apply(service: Path, compat: Path, dry_run=False, dockerfile=None):
         if not (service / f).exists():
             raise AnchorMissing(f'{f} (resource {key})')
         change(f, lambda s, d=r['v4Def']: edit_service(s, d))
-    for f in (TEMPLATE / 'utils').iterdir():
-        text = f.read_text(encoding='utf-8').replace('@@COMPAT_PACKAGE@@', name)
-        p = service / 'utils' / f.name
-        if not p.exists() or p.read_text(encoding='utf-8') != text:
-            changes[p] = text
+    for folder in ('utils', 'test'):
+        for f in (TEMPLATE / folder).iterdir():
+            text = f.read_text(encoding='utf-8').replace('@@COMPAT_PACKAGE@@', name)
+            p = service / folder / f.name
+            if not p.exists() or p.read_text(encoding='utf-8') != text:
+                changes[p] = text
     if dockerfile:
         dockerfile = Path(dockerfile)
         text = dockerfile_text(dockerfile, service, compat, api)
@@ -207,6 +210,7 @@ def apply(service: Path, compat: Path, dry_run=False, dockerfile=None):
             changes[ignore] = text
     if not dry_run:
         for p, text in changes.items():
+            p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text, encoding='utf-8', newline='\n')
     return sorted(os.path.relpath(p, service) for p in changes)
 
