@@ -1,0 +1,73 @@
+swagger: '2.0'
+info: {title: Mini, version: 4.0.0}
+basePath: /tmf-api/mini/v4/
+paths:
+  /thing:
+    get:
+      responses: {'200': {description: ok, schema: {type: array, items: {$ref: '#/definitions/Thing'}}}, '206': {description: partial}}
+    post:
+      parameters: [{in: body, name: thing, schema: {$ref: '#/definitions/Thing_Create'}}]
+      responses: {'201': {description: created, schema: {$ref: '#/definitions/Thing'}}}
+  /thing/{id}:
+    get:
+      responses: {'200': {description: ok, schema: {$ref: '#/definitions/Thing'}}}
+    patch:
+      consumes: [application/merge-patch+json]
+      parameters: [{in: body, name: thing, schema: {$ref: '#/definitions/Thing_Update'}}]
+      responses: {'200': {description: ok, schema: {$ref: '#/definitions/Thing'}}}
+    delete:
+      responses: {'204': {description: deleted}}
+  /widget:
+    get:
+      responses: {'200': {description: ok, schema: {type: array, items: {$ref: '#/definitions/Widget'}}}}
+  /widget/{id}:
+    get:
+      responses: {'200': {description: ok, schema: {$ref: '#/definitions/Widget'}}}
+  /hub:
+    post:
+      responses: {'201': {description: ok}}
+definitions:
+  Thing:
+    type: object
+    properties:
+      id: {type: string}
+      href: {type: string}
+      name: {type: string}
+      legacyCode: {type: string}
+      size: {type: string}
+      ownerId: {type: string}
+      thingPart: {$ref: '#/definitions/ThingPart'}
+      relatedParty: {type: array, items: {$ref: '#/definitions/RelatedParty'}}
+      '@type': {type: string}
+  Thing_Create:
+    type: object
+    required: [name]
+    properties:
+      name: {type: string}
+  Thing_Update:
+    type: object
+    properties:
+      name: {type: string}
+  ThingPart:
+    type: object
+    required: [a]
+    properties:
+      a: {type: string}
+      b: {type: string}
+      c: {type: string}
+  RelatedParty:
+    type: object
+    properties:
+      id: {type: string}
+      name: {type: string}
+      role: {type: string}
+      '@referredType': {type: string}
+  Widget:
+    type: object
+    properties:
+      id: {type: string}
+      name: {type: string}
+  ThingCreateEvent:
+    type: object
+    properties:
+      eventType: {type: string}
