@@ -31,7 +31,7 @@ SKILL = HERE.parent
 REPO = SKILL.parent.parent
 sys.path.insert(0, str(SKILL / "scripts"))
 sys.path.insert(0, str(HERE))
-from apply_chart import apply, RenameReleaseNeeded  # noqa: E402
+from apply_chart import apply, rename_check, RenameReleaseNeeded  # noqa: E402
 from test_v5_service import compat_package, NPM  # noqa: E402
 from test_compat_core import run, source  # noqa: E402
 
@@ -166,6 +166,13 @@ class ProductCatalogChart(unittest.TestCase):
         old = export(BEFORE_RENAME, self.tmp / "old")
         with self.assertRaises(RenameReleaseNeeded):
             apply(old / "charts" / "ProductCatalog", self.compat, V5_URL, dry_run=True)
+
+    def test_rename_check_needs_only_the_chart(self):
+        # Step 2 runs before the compat package exists, so it can't go through apply()
+        old = export(BEFORE_RENAME, self.tmp / "old-check")
+        with self.assertRaises(RenameReleaseNeeded):
+            rename_check(old / "charts" / "ProductCatalog", "TMF620")
+        self.assertTrue(rename_check(self.work / "charts" / "ProductCatalog", "tmf620").endswith("v4"))
 
     @unittest.skipUnless(shutil.which("helm"), "helm is needed")
     def test_diagram_has_a_row_per_version(self):

@@ -501,6 +501,22 @@ def event_rows(m, pairs):
 
 # ---------------------------------------------------------------- spec defects (T3)
 
+def portable(path):
+    """The source as the matrix records it: a URL as given, a file inside the working folder
+    relative to it, anything else by its file name only. A matrix is committed, so it never
+    records a local absolute path (a scratch folder, a user's home folder)."""
+    text = str(path)
+    if re.match(r'https?://', text):
+        return text
+    full = os.path.abspath(text)
+    cwd = os.path.abspath(os.getcwd())
+    try:
+        inside = os.path.commonpath([full, cwd]) == cwd
+    except ValueError:   # another drive on Windows
+        inside = False
+    return os.path.relpath(full, cwd).replace(os.sep, '/') if inside else os.path.basename(full)
+
+
 def defects(spec):
     out = []
     schemas = spec.schemas
@@ -521,7 +537,10 @@ def defects(spec):
                 continue   # a response wrapper (TMF639 Resource_RES), not a subtype
             if any('$ref' in part and part['$ref'].split('/')[-1] == name for part in parts):
                 direct.append(n)
-        missing = sorted(set(direct) - set(mapping))
+        # The mapping's keys are @type values; its values name the schemas. A _FVO/_MVO subtype
+        # (StringCharacteristic_FVO) is covered by its value, not by a key of that name.
+        covered = set(mapping) | {str(v).split('/')[-1] for v in mapping.values()}
+        missing = sorted(set(direct) - covered)
         if missing:
             out.append({'kind': 'discriminator-mapping-incomplete', 'schema': name, 'missing': missing,
                         'detail': f'{name} has a discriminator mapping that leaves out {len(missing)} subtype(s) that extend it'})
@@ -606,8 +625,8 @@ def build(v4src, v5src, api, resources=None, manual=None, subtypes=None):
         'api': api,
         'versions': {'v4': v4.version, 'v5': v5.version},
         'sources': {
-            'v4': {'file': v4src, 'sha256': v4.sha256, 'title': v4.title, 'basePath': v4.base, 'definitions': len(v4.schemas)},
-            'v5': {'file': v5src, 'sha256': v5.sha256, 'title': v5.title, 'basePath': v5.base, 'schemas': len(v5.schemas)},
+            'v4': {'file': portable(v4src), 'sha256': v4.sha256, 'title': v4.title, 'basePath': v4.base, 'definitions': len(v4.schemas)},
+            'v5': {'file': portable(v5src), 'sha256': v5.sha256, 'title': v5.title, 'basePath': v5.base, 'schemas': len(v5.schemas)},
         },
         'storageSchema': f'{api}-{v5.version}',
         'resources': [{'v4': {k: p['v4'][k] for k in ('path', 'schema', 'create', 'update', 'operations')},

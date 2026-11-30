@@ -3,7 +3,7 @@
 reviewed compatibility matrix.
 
     python generate_rules.py matrix.json --out DIR [--v4 SPEC] [--v5 SPEC]
-        [--component-name r1-partymanagement] [--matrix-url URL]
+        --component-name r1-partymanagement [--matrix-url URL]
         [--spec-paths v4=../../x/swagger.yaml,v5=../../y/oas.yaml]
 
 The specifications default to the matrix's sources (pinned URLs); give --v4/--v5 to
@@ -818,7 +818,8 @@ def main(argv=None):
     p.add_argument('--out', required=True)
     p.add_argument('--v4')
     p.add_argument('--v5')
-    p.add_argument('--component-name')
+    p.add_argument('--component-name', required=True,
+                   help='<release>-<component.name in values.yaml>, e.g. r1-partymanagement: the href prefix when COMPONENT_NAME is not set')
     p.add_argument('--matrix-url')
     p.add_argument('--spec-paths', help='v4=PATH,v5=PATH: where the package finds the specs (relative to it)')
     a = p.parse_args(argv)
