@@ -1,0 +1,140 @@
+{
+  "api": "TMF632",
+  "apiName": "party",
+  "versions": {
+    "v4": "4.0.0",
+    "v5": "5.0.0"
+  },
+  "storageSchema": "TMF632-5.0.0",
+  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/92-partymanagement-tmf632-v4-v5/compatibility-matrix.md",
+  "defaultComponentName": "r1-partymanagement",
+  "basePaths": {
+    "v4": "/tmf-api/party/v4",
+    "v5": "/tmf-api/partyManagement/v5"
+  },
+  "specs": {
+    "v4": "../../partyManagementV4Microservice/implementation/api/swagger.yaml",
+    "v5": "../../partyManagementV5Microservice/implementation/api/TMF632-Party_Management-v5.0.0.oas.yaml"
+  },
+  "resources": {
+    "individual": {
+      "v4Def": "Individual",
+      "v5Def": "Individual",
+      "v4Segment": "individual",
+      "v5Segment": "individual",
+      "collection": "Individual"
+    },
+    "organization": {
+      "v4Def": "Organization",
+      "v5Def": "Organization",
+      "v4Segment": "organization",
+      "v5Segment": "organization",
+      "collection": "Organization"
+    }
+  },
+  "renames": {
+    "ExternalIdentifier": {
+      "externalIdentifierType": "externalReferenceType",
+      "id": "name"
+    },
+    "Individual": {
+      "name": "fullName"
+    }
+  },
+  "v4DefForV5": {
+    "Attachment": "AttachmentRefOrValue",
+    "AttachmentRef": "AttachmentRefOrValue",
+    "ExternalIdentifier": "ExternalReference",
+    "RelatedPartyOrPartyRole": "RelatedParty",
+    "Characteristic": "Characteristic",
+    "ContactMedium": "ContactMedium"
+  },
+  "v4DefForSubtypes": {
+    "Characteristic": "Characteristic",
+    "ContactMedium": "ContactMedium"
+  },
+  "characteristicValueBase": "Characteristic",
+  "opaqueV5": [
+    "RelatedPartyOrPartyRole",
+    "PartyOrPartyRole"
+  ],
+  "silentV5Only": {
+    "PartyCreditProfile": [
+      "id"
+    ],
+    "Characteristic": [
+      "id"
+    ]
+  },
+  "internalIds": [
+    "PartyCreditProfile",
+    "Characteristic"
+  ],
+  "matchKeys": {
+    "Characteristic": [
+      "name"
+    ],
+    "RelatedPartyOrPartyRole": [
+      "partyOrPartyRole.id",
+      "role"
+    ]
+  },
+  "hrefKeys": [
+    "href"
+  ],
+  "dropV4": {
+    "Disability": [
+      "@baseType",
+      "@schemaLocation",
+      "@type"
+    ],
+    "LanguageAbility": [
+      "@baseType",
+      "@schemaLocation",
+      "@type"
+    ],
+    "OtherNameIndividual": [
+      "@baseType",
+      "@schemaLocation",
+      "@type"
+    ],
+    "Skill": [
+      "@baseType",
+      "@schemaLocation",
+      "@type"
+    ],
+    "TaxDefinition": [
+      "@referredType"
+    ]
+  },
+  "v4Required": {
+    "Characteristic": [
+      "name",
+      "value"
+    ]
+  },
+  "events": {
+    "v5": [
+      "IndividualAttributeValueChangeEvent",
+      "IndividualCreateEvent",
+      "IndividualDeleteEvent",
+      "IndividualStateChangeEvent",
+      "OrganizationAttributeValueChangeEvent",
+      "OrganizationCreateEvent",
+      "OrganizationDeleteEvent",
+      "OrganizationStateChangeEvent"
+    ]
+  },
+  "codes": {
+    "422-ATTACHMENT-AMBIGUOUS": {
+      "row": "at1"
+    },
+    "422-CHARVALUE-TYPE": {
+      "row": "cv1"
+    },
+    "422-CONTACTMEDIUM-TYPE": {
+      "row": "cm1"
+    }
+  },
+  "v4OnlyHints": []
+}

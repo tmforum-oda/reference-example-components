@@ -1,0 +1,41 @@
+{
+  "api": "TMF632",
+  "version": "5.0.0",
+  "specFile": "api/TMF632-Party_Management-v5.0.0.oas.yaml",
+  "apiName": "party",
+  "basePath": "/tmf-api/partyManagement/v5",
+  "defaultComponentName": "r1-partymanagement",
+  "compatPackage": "tmf632-compat",
+  "storageSchema": "TMF632-5.0.0",
+  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/92-partymanagement-tmf632-v4-v5/compatibility-matrix.md",
+  "defaultLifecycleStatus": null,
+  "characteristicValueBase": "Characteristic",
+  "resources": {
+    "Individual": {
+      "key": "individual",
+      "collection": "Individual",
+      "segment": "individual",
+      "baseType": "Party",
+      "lifecycleStatus": false,
+      "lastUpdate": false
+    },
+    "Organization": {
+      "key": "organization",
+      "collection": "Organization",
+      "segment": "organization",
+      "baseType": "Party",
+      "lifecycleStatus": false,
+      "lastUpdate": false
+    }
+  },
+  "events": [
+    "IndividualAttributeValueChangeEvent",
+    "IndividualCreateEvent",
+    "IndividualDeleteEvent",
+    "IndividualStateChangeEvent",
+    "OrganizationAttributeValueChangeEvent",
+    "OrganizationCreateEvent",
+    "OrganizationDeleteEvent",
+    "OrganizationStateChangeEvent"
+  ]
+}

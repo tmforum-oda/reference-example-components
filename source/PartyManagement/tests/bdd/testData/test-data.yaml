@@ -1,0 +1,108 @@
+# Test data for the TMF632 BDD suite (reviewed): the parties of a fictional operator,
+# Example Telco, and of one of its resellers. Contact details use reserved ranges
+# (example.test, +44 7700 900xxx, +44 20 7946 0xxx), so nothing reaches a real person.
+#
+# Where v4 and v5 differ (compatibility matrix rows CM1, I3/I4/O2/O3, I13, RP1), the
+# entry gives each version its own shape. `name` is the familyName of an Individual
+# and the name of an Organization; the suite appends the run id. See testData/index.js.
+
+organization:
+  example-telco:
+    name: Example Telco Ltd
+    both:
+      tradingName: Example Telco
+      organizationType: company
+      isLegalEntity: true
+      isHeadOffice: true
+      existsDuring: { startDateTime: "2004-04-01T00:00:00Z" }
+    v4:
+      contactMedium:
+        - mediumType: email
+          preferred: true
+          characteristic: { emailAddress: enquiries@example-telco.example.test, contactType: business }
+        - mediumType: postal
+          characteristic: { street1: 1 Exchange Street, city: Leeds, postCode: LS1 4AA, country: GB, contactType: registeredOffice }
+      externalReference:
+        - { name: "04187432", externalReferenceType: companyRegistrationNumber }
+    v5:
+      contactMedium:
+        - { "@type": EmailContactMedium, preferred: true, emailAddress: enquiries@example-telco.example.test, contactType: business }
+        - { "@type": GeographicAddressContactMedium, street1: 1 Exchange Street, city: Leeds, postCode: LS1 4AA, country: GB, contactType: registeredOffice }
+      externalReference:
+        - { "@type": ExternalIdentifier, id: "04187432", externalIdentifierType: companyRegistrationNumber }
+
+  northwind-reseller:
+    name: Northwind Communications Ltd
+    both:
+      tradingName: Northwind
+      organizationType: reseller
+      isLegalEntity: true
+      isHeadOffice: false
+    v4:
+      organizationParentRelationship:
+        relationshipType: resellerOf
+        organization: { id: "{{id:organization/example-telco}}", name: "{{name:organization/example-telco}}", "@referredType": Organization }
+      contactMedium:
+        - mediumType: phone
+          preferred: true
+          characteristic: { phoneNumber: "+44 20 7946 0101", contactType: sales }
+    v5:
+      organizationParentRelationship:
+        "@type": OrganizationParentRelationship
+        relationshipType: resellerOf
+        organization: { "@type": OrganizationRef, id: "{{id:organization/example-telco}}", name: "{{name:organization/example-telco}}", "@referredType": Organization }
+      contactMedium:
+        - { "@type": PhoneContactMedium, preferred: true, phoneNumber: "+44 20 7946 0101", contactType: sales }
+
+individual:
+  alice-customer:
+    name: Jones
+    both:
+      givenName: Alice
+      middleName: Mary
+      gender: female
+      birthDate: "1986-03-14T00:00:00Z"
+      nationality: GB
+      countryOfBirth: GB
+      languageAbility:
+        - { languageCode: en, languageName: English, isFavouriteLanguage: true }
+    v4:
+      fullName: Alice Mary Jones
+      contactMedium:
+        - mediumType: email
+          preferred: true
+          characteristic: { emailAddress: alice.jones@example.test, contactType: home }
+        - mediumType: phone
+          characteristic: { phoneNumber: "+44 7700 900123", contactType: mobile }
+      externalReference:
+        - { name: CUST-100234, externalReferenceType: billingAccountHolder }
+    v5:
+      name: Alice Mary Jones
+      contactMedium:
+        - { "@type": EmailContactMedium, preferred: true, emailAddress: alice.jones@example.test, contactType: home }
+        - { "@type": PhoneContactMedium, phoneNumber: "+44 7700 900123", contactType: mobile }
+      externalReference:
+        - { "@type": ExternalIdentifier, id: CUST-100234, externalIdentifierType: billingAccountHolder }
+
+  bob-reseller-contact:
+    name: Smith
+    both:
+      givenName: Robert
+      preferredGivenName: Bob
+      gender: male
+    v4:
+      fullName: Robert Smith
+      contactMedium:
+        - mediumType: postal
+          preferred: true
+          characteristic: { street1: 22 Mill Lane, city: Harrogate, postCode: HG1 2AB, country: GB, contactType: work }
+      relatedParty:
+        - { id: "{{id:organization/northwind-reseller}}", name: "{{name:organization/northwind-reseller}}", role: employer, "@referredType": Organization }
+    v5:
+      name: Robert Smith
+      contactMedium:
+        - { "@type": GeographicAddressContactMedium, preferred: true, street1: 22 Mill Lane, city: Harrogate, postCode: HG1 2AB, country: GB, contactType: work }
+      relatedParty:
+        - "@type": RelatedPartyOrPartyRole
+          role: employer
+          partyOrPartyRole: { "@type": PartyRef, id: "{{id:organization/northwind-reseller}}", name: "{{name:organization/northwind-reseller}}", "@referredType": Organization }

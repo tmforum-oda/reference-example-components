@@ -1,0 +1,17 @@
+{{- if .Values.component.tmf632v5.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{.Release.Name}}-partymanagementapiv5
+  labels:
+    app: {{.Release.Name}}-{{.Values.component.name}}
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  ports:
+  - port: 8080
+    targetPort: pmapi5
+    name: http-{{.Release.Name}}-partymanagementapiv5
+  type: NodePort
+  selector:
+    impl: {{.Release.Name}}-partymanagementapiv5
+{{- end }}

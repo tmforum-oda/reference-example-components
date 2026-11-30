@@ -41,15 +41,24 @@ images:
 
   # PartyManagement
   - name: partymanagementapi
-    version: 1.0.1
+    version: 1.1.0
     context: source/PartyManagement
-    dockerfile: partymanagement-dockerfile
+    dockerfile: partymanagement-v4-dockerfile
     paths:
-      - source/PartyManagement/partymanagement-dockerfile
-      - source/PartyManagement/partyManagementMicroservice
+      - source/PartyManagement/partymanagement-v4-dockerfile
+      - source/PartyManagement/partyManagementV4Microservice
+      - source/PartyManagement/shared/tmf632-compat
     republishedFrom: lesterthomas/partymanagementapi:0.4
-  - name: partymanagementmetrics
+  - name: partymanagementapiv5
     version: 1.0.0
+    context: source/PartyManagement
+    dockerfile: partymanagement-v5-dockerfile
+    paths:
+      - source/PartyManagement/partymanagement-v5-dockerfile
+      - source/PartyManagement/partyManagementV5Microservice
+      - source/PartyManagement/shared/tmf632-compat
+  - name: partymanagementmetrics
+    version: 1.1.0
     context: source/PartyManagement
     dockerfile: openMetricsMicroservice-dockerfile
     paths:

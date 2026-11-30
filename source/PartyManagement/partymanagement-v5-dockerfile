@@ -1,0 +1,22 @@
+# TMF632 v5 API (implement-dual-version-api). Build context: source/PartyManagement
+FROM node:22-alpine
+
+# The v4 <-> v5 compatibility package, at the same relative path as in the repository
+# (../../shared/tmf632-compat from the service). Runtime files only.
+COPY shared/tmf632-compat/package.json shared/tmf632-compat/index.js shared/tmf632-compat/compat.config.json /app/shared/tmf632-compat/
+COPY shared/tmf632-compat/lib /app/shared/tmf632-compat/lib
+COPY shared/tmf632-compat/rules /app/shared/tmf632-compat/rules
+COPY shared/tmf632-compat/generated /app/shared/tmf632-compat/generated
+
+WORKDIR /app/partyManagementV5Microservice/implementation
+COPY partyManagementV5Microservice/implementation/package*.json ./
+RUN npm ci --omit=dev
+COPY partyManagementV5Microservice/implementation/app.js partyManagementV5Microservice/implementation/index.js partyManagementV5Microservice/implementation/service.config.json ./
+COPY partyManagementV5Microservice/implementation/api ./api
+COPY partyManagementV5Microservice/implementation/handlers ./handlers
+COPY partyManagementV5Microservice/implementation/utils ./utils
+
+ENV NODE_ENV=production
+EXPOSE 8080
+USER node
+CMD ["node", "index.js"]
