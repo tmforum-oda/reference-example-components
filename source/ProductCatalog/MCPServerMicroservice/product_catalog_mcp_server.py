@@ -18,6 +18,7 @@ from pathlib import Path
 # MCP Server imports
 from typing import Any, Dict, List, Optional
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 import uvicorn
 from starlette.applications import Starlette
 from starlette.routing import Mount
@@ -78,7 +79,17 @@ mcp = FastMCP(
 # This section defines the tools for the MCP server to interact with the TM Forum Product Catalog Management API.
 
 
-@mcp.tool()
+# Tool annotations tell MCP clients which tools only read the catalogue and which change or delete
+# shared data, so that clients can ask the user before a write runs.
+READ_ONLY = ToolAnnotations(readOnlyHint=True)
+CREATE = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False
+)
+UPDATE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True)
+DELETE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
+
+
+@mcp.tool(annotations=READ_ONLY)
 async def catalog_get(
     catalog_id: str = None,
     fields: str = None,
@@ -118,7 +129,7 @@ async def catalog_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def catalog_create(catalog_data: dict) -> dict:
     """Create a new catalog in the TM Forum Product Catalog Management API.
 
@@ -150,9 +161,12 @@ async def catalog_create(catalog_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def catalog_update(catalog_id: str, catalog_data: dict) -> dict:
     """Update an existing catalog in the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which catalog to change
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         catalog_id: ID of the catalog to update.
@@ -170,9 +184,12 @@ async def catalog_update(catalog_id: str, catalog_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def catalog_delete(catalog_id: str) -> dict:
     """Delete a catalog from the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which catalog to delete
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         catalog_id: ID of the catalog to delete.
@@ -191,7 +208,7 @@ async def catalog_delete(catalog_id: str) -> dict:
     return {"success": True, "message": f"Catalog {catalog_id} deleted successfully"}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def category_get(
     category_id: str = None,
     fields: str = None,
@@ -235,7 +252,7 @@ async def category_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def category_create(category_data: dict) -> dict:
     """Create a new category in the TM Forum Product Catalog Management API.
 
@@ -267,9 +284,12 @@ async def category_create(category_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def category_update(category_id: str, category_data: dict) -> dict:
     """Update an existing category in the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which category to change
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         category_id: ID of the category to update.
@@ -287,9 +307,12 @@ async def category_update(category_id: str, category_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def category_delete(category_id: str) -> dict:
     """Delete a category from the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which category to delete
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         category_id: ID of the category to delete.
@@ -308,7 +331,7 @@ async def category_delete(category_id: str) -> dict:
     return {"success": True, "message": f"Category {category_id} deleted successfully"}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def product_specification_get(
     product_specification_id: str = None,
     fields: str = None,
@@ -352,7 +375,7 @@ async def product_specification_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def product_specification_create(product_specification_data: dict) -> dict:
     """Create a new product specification in the TM Forum Product Catalog Management API.
 
@@ -502,11 +525,14 @@ async def product_specification_create(product_specification_data: dict) -> dict
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def product_specification_update(
     product_specification_id: str, product_specification_data: dict
 ) -> dict:
     """Update an existing product specification in the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which product specification to change
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         product_specification_id: ID of the product specification to update.
@@ -532,9 +558,12 @@ async def product_specification_update(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def product_specification_delete(product_specification_id: str) -> dict:
     """Delete a product specification from the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which product specification to delete
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         product_specification_id: ID of the product specification to delete.
@@ -560,7 +589,7 @@ async def product_specification_delete(product_specification_id: str) -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def product_offering_get(
     product_offering_id: str = None,
     fields: str = None,
@@ -604,7 +633,7 @@ async def product_offering_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def product_offering_create(product_offering_data: dict) -> dict:
     """Create a new product offering in the TM Forum Product Catalog Management API.
 
@@ -826,11 +855,14 @@ async def product_offering_create(product_offering_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def product_offering_update(
     product_offering_id: str, product_offering_data: dict
 ) -> dict:
     """Update an existing product offering in the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which product offering to change
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         product_offering_id: ID of the product offering to update.
@@ -852,9 +884,12 @@ async def product_offering_update(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def product_offering_delete(product_offering_id: str) -> dict:
     """Delete a product offering from the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which product offering to delete
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         product_offering_id: ID of the product offering to delete.
@@ -878,7 +913,7 @@ async def product_offering_delete(product_offering_id: str) -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def product_offering_price_get(
     product_offering_price_id: str = None,
     fields: str = None,
@@ -922,7 +957,7 @@ async def product_offering_price_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def product_offering_price_create(product_offering_price_data: dict) -> dict:
     """Create a new product offering price in the TM Forum Product Catalog Management API.
 
@@ -1074,11 +1109,14 @@ async def product_offering_price_create(product_offering_price_data: dict) -> di
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def product_offering_price_update(
     product_offering_price_id: str, product_offering_price_data: dict
 ) -> dict:
     """Update an existing product offering price in the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which product offering price to change
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         product_offering_price_id: ID of the product offering price to update.
@@ -1104,9 +1142,12 @@ async def product_offering_price_update(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def product_offering_price_delete(product_offering_price_id: str) -> dict:
     """Delete a product offering price from the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which product offering price to delete
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         product_offering_price_id: ID of the product offering price to delete.
