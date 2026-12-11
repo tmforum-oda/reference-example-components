@@ -212,7 +212,7 @@ The MCP server exposes the following Product Catalog operations as tools:
 - `product_offering_price_update`: Update an existing product offering price
 - `product_offering_price_delete`: Delete a product offering price
 
-Each tool carries MCP annotations: the `*_get` tools are read-only, the `*_delete` tools are destructive, and the `*_create` and `*_update` tools are non-destructive writes. The `*_update` and `*_delete` descriptions tell the agent to ask the user which resource is meant when it is not clear.
+Each tool carries MCP annotations: the `*_get` tools are read-only, the `*_update` and `*_delete` tools are destructive, and the `*_create` tools are non-destructive writes. The `*_update` and `*_delete` descriptions tell the agent to ask the user which resource is meant when it is not clear.
 
 
 ### MCP Resources
