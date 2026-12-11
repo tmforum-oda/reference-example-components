@@ -1,0 +1,123 @@
+openapi: 3.0.1
+info: {title: Mini, version: 5.0.0}
+servers: [{url: 'https://serverRoot/tmf-api/mini/v5/'}]
+paths:
+  /thing:
+    get:
+      responses: {'200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Thing'}}}}}}
+    post:
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Thing_FVO'}}}}
+      responses: {'201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/Thing'}}}}}
+  /thing/{id}:
+    get:
+      responses: {'200': {$ref: '#/components/responses/200Thing'}}
+    patch:
+      requestBody: {content: {application/merge-patch+json: {schema: {$ref: '#/components/schemas/Thing_MVO'}}, application/json-patch+json: {schema: {type: array}}}}
+      responses: {'200': {$ref: '#/components/responses/200Thing'}}
+    delete:
+      responses: {'202': {description: accepted}, '204': {description: deleted}}
+  /specialWidget:
+    get:
+      responses: {'200': {description: ok, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/SpecialWidget'}}}}}}
+  /specialWidget/{id}:
+    get:
+      responses: {'200': {description: ok, content: {application/json: {schema: {$ref: '#/components/schemas/SpecialWidget'}}}}}
+  /hub:
+    post:
+      responses: {'201': {description: ok}}
+components:
+  responses:
+    200Thing:
+      description: ok
+      content: {application/json: {schema: {$ref: '#/components/schemas/Thing'}}}
+  schemas:
+    Extensible:
+      type: object
+      required: ['@type']
+      properties:
+        '@type': {type: string}
+        '@baseType': {type: string}
+        '@schemaLocation': {type: string}
+    Thing:
+      allOf:
+        - $ref: '#/components/schemas/Extensible'
+        - type: object
+          required: [missingAttr]
+          properties:
+            id: {type: string}
+            href: {type: string}
+            name: {type: string}
+            size: {type: integer}
+            owner: {$ref: '#/components/schemas/OwnerRef'}
+            part: {$ref: '#/components/schemas/Part'}
+            externalIdentifier: {type: array, items: {type: string}}
+            relatedParty: {type: array, items: {$ref: '#/components/schemas/RelatedPartyRefOrPartyRoleRef'}}
+    Thing_FVO:
+      allOf:
+        - $ref: '#/components/schemas/Extensible'
+        - type: object
+          required: [name, size]
+          properties:
+            name: {type: string}
+            size: {type: integer}
+    Thing_MVO:
+      type: object
+      properties:
+        name: {type: string}
+    OwnerRef:
+      type: object
+      properties:
+        id: {type: string}
+        href: {type: string}
+    Part:
+      type: object
+      properties:
+        a: {type: string}
+        b: {type: string}
+        c: {type: string}
+        d: {type: string}
+    RelatedPartyRefOrPartyRoleRef:
+      type: object
+      properties:
+        role: {type: string}
+        partyOrPartyRole: {$ref: '#/components/schemas/PartyRefOrPartyRoleRef'}
+    PartyRefOrPartyRoleRef:
+      oneOf:
+        - $ref: '#/components/schemas/PartyRef'
+        - $ref: '#/components/schemas/PartyRoleRef'
+    PartyRef:
+      type: object
+      properties:
+        id: {type: string}
+    PartyRoleRef:
+      type: object
+      properties:
+        id: {type: string}
+        partyId: {type: string}
+        partyName: {type: string}
+    Widget:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+    SpecialWidget:
+      allOf:
+        - $ref: '#/components/schemas/Widget'
+        - type: object
+          properties:
+            colour: {type: string}
+    Value:
+      type: object
+      properties:
+        value: {type: string}
+      discriminator:
+        propertyName: '@type'
+        mapping:
+          Value: '#/components/schemas/Value'
+    StringValue:
+      allOf:
+        - $ref: '#/components/schemas/Value'
+    ThingCreateEvent:
+      type: object
+      properties:
+        eventType: {type: string}

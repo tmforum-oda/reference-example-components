@@ -1,0 +1,37 @@
+{
+  "skill_name": "find-tmf-api-versions",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Is TMF632 Party Management published at v5 yet? Could our PartyManagement component serve v4 and v5 together?",
+      "expected_output": "Runs api_versions.py for TMF632 (or the PartyManagement chart) and reports v4 4.0.0 and v5 5.0.0, and that TMF632 qualifies.",
+      "files": [],
+      "expectations": [
+        "The skill ran scripts/api_versions.py rather than answering from memory",
+        "The answer lists the published v4 and v5 versions of TMF632",
+        "The answer says TMF632 qualifies for v4 and v5 side by side"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Which APIs of the ProductCatalog chart could we make dual-running v4 + v5?",
+      "expected_output": "Runs the script with --chart charts/ProductCatalog. TMF620 qualifies (already done in #87); TMF671 has no v5. TMF672 is not listed as a candidate because it is a security API that the Canvas requires at v5.",
+      "files": [],
+      "expectations": [
+        "The skill used --chart charts/ProductCatalog",
+        "TMF671 is reported as not qualifying because no v5 is published",
+        "TMF672 is not offered as a dual-version candidate"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Can I run TMF672 at v4 and v5 side by side in my component?",
+      "expected_output": "No: the ODA Canvas requires TMF672 at v5, so it is always v5 only.",
+      "files": [],
+      "expectations": [
+        "The answer says TMF672 does not qualify",
+        "The reason given is that the Canvas requires TMF672 at v5"
+      ]
+    }
+  ]
+}

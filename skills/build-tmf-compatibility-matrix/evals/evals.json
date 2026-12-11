@@ -1,0 +1,39 @@
+{
+  "skill_name": "build-tmf-compatibility-matrix",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build the v4 to v5 compatibility matrix for TMF632 Party Management.",
+      "expected_output": "Finds the TMF632 v4.0.0 and v5.0.0 files with find-tmf-api-versions, runs classify.py and render_matrix.py, and presents the v4-only (refuse) rows, the hand-written rows and the spec defects for review, then stops.",
+      "files": [],
+      "expectations": [
+        "The skill ran scripts/classify.py on the official TMF632 v4 and v5 specifications",
+        "compatibility-matrix.md and matrix.json were written",
+        "The v4-only rows are listed for the user to confirm",
+        "The skill stopped for review instead of generating code"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "What changed between TMF620 v4 and v5 for productSpecification characteristics?",
+      "expected_output": "Answers from the generated matrix: productSpecCharacteristicValue renamed to characteristicValueSpecification, productSpecCharRelationship to charSpecRelationship (id/href to parentSpecificationId/Href, charSpecSeq v4-only), polymorphic characteristic values, valueFrom/valueTo string to integer.",
+      "files": [],
+      "expectations": [
+        "The answer is based on running the matrix scripts, not memory",
+        "It mentions the characteristicValueSpecification rename",
+        "It mentions valueFrom/valueTo becoming integers"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Check the TMF638 v5.0.0 OAS for spec problems before we implement it.",
+      "expected_output": "Runs classify.py and lists the defects (incomplete discriminator mappings, oneOf alternatives that don't exclude each other, required attributes not defined) and writes upstream issue drafts without posting them.",
+      "files": [],
+      "expectations": [
+        "Defects are listed by kind and schema",
+        "Upstream issue drafts are written with --drafts",
+        "Nothing is posted upstream"
+      ]
+    }
+  ]
+}
