@@ -1,23 +1,23 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{.Release.Name}}-partymanagementapi
+  name: {{.Release.Name}}-partymanagementapiv4
   labels:
     oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
 spec:
   replicas: 1
   selector:
     matchLabels:
-      impl: {{.Release.Name}}-partymanagementapi
+      impl: {{.Release.Name}}-partymanagementapiv4
   template:
     metadata:
       labels:
         app: {{.Release.Name}}-{{.Values.component.name}}
-        impl: {{.Release.Name}}-partymanagementapi
+        impl: {{.Release.Name}}-partymanagementapiv4
         version: {{.Values.api.versionLabel}}
     spec:
       containers:
-      - name: {{.Release.Name}}-partymanagementapi
+      - name: {{.Release.Name}}-partymanagementapiv4
         image: {{.Values.api.image}}
         env:
         - name: RELEASE_NAME

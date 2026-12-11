@@ -184,6 +184,13 @@ exports.patchOrganization = function(req, res, next) {
     .then(payload => validateRequest(req, 'patchOrganization', payload))
     .then(payload => traverse(req, requestSchema, payload,[],getPayloadType(req)))
     .then(payload => processCommonAttributes(req, resourceType, payload))
+    .then(payload => {
+      // id and href are not patchable. processCommonAttributes mints both when the body
+      // has no id, and $set would then re-key the stored Organization under a new id.
+      delete payload.id;
+      delete payload.href;
+      return payload;
+    })
     .then(payload => processAssignmentRules('patchOrganization', payload))
     .then(payload => {
 
@@ -197,6 +204,9 @@ exports.patchOrganization = function(req, res, next) {
           })
           .then((updated) => {
 
+            if(!updated) {
+              return sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND,"No resource with given id found"));
+            }
             updated = cleanPayloadServiceType(updated);
 
             sendDoc(res, 200, updated);

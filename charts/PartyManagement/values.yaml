@@ -43,8 +43,8 @@ mongodb:
   port: 27017
   database: tmf
 api:
-  image: tmforumodacanvas/partymanagementapi:1.0.0
-  versionLabel: partymanagementapi-1.0.0
+  image: tmforumodacanvas/partymanagementapi:1.0.1
+  versionLabel: partymanagementapi-1.0.1
   otlp:
     console:
       enabled: false
@@ -66,6 +66,6 @@ canvasinfo:
   host: info.canvas.svc.cluster.local
   basepath: /
 initialization:
-  image: tmforumodacanvas/partymanagementinitialization:1.0.0
+  image: tmforumodacanvas/partymanagementinitialization:1.1.0
 roleinitialization:
   image: tmforumodacanvas/partymanagement-roleinitialization:1.0.0
