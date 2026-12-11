@@ -1,0 +1,14 @@
+[project]
+name = "resource-inventory-MCP-Server"
+version = "1.0.0"
+description = "MCP Server for the Resource Inventory Component (TMFC012, TMF639)"
+requires-python = ">=3.13"
+dependencies = [
+    "httpx>=0.28.1",
+    "mcp[cli]>=1.6.0",
+    "python-dotenv>=1.0.0",
+    "uvicorn>=0.28.0",
+]
+
+[tool.setuptools]
+py-modules = ["resource_inventory_api", "resource_inventory_mcp_server"]

@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{.Release.Name}}-resourceinventoryinitialization
+  labels:
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  template:
+    metadata:
+      labels:
+        app: {{.Release.Name}}-resourceinventoryinitialization
+    spec:
+      containers:
+      - name: {{.Release.Name}}-resourceinventoryinitialization
+        image: {{.Values.initialization.image}}
+        env:
+        - name: RELEASE_NAME
+          value: {{.Release.Name}}
+        - name: COMPONENT_NAME
+          value: {{.Release.Name}}-{{.Values.component.name}}
+        - name: TMF639_V4_API_URL
+          value: http://{{.Release.Name}}-resourceinventoryapiv4:8080/{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4
+        imagePullPolicy: Always
+      restartPolicy: OnFailure
+  backoffLimit: 10
