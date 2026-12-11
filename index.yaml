@@ -44,6 +44,16 @@ entries:
   productcatalog:
   - apiVersion: v2
     appVersion: 1.16.0
+    created: "2026-12-11T16:11:38.996261286Z"
+    description: A reference example TMFC001-ProductCatalogManagement ODA Component
+    digest: bfc596d27a4a7f9d14430d00ace8dda57d948ac99837518d6daa7b3203b9bd19
+    name: productcatalog
+    type: application
+    urls:
+    - https://github.com/tmforum-oda/reference-example-components/releases/download/productcatalog-1.5.1/productcatalog-1.5.1.tgz
+    version: 1.5.1
+  - apiVersion: v2
+    appVersion: 1.16.0
     created: "2026-12-08T11:01:18.020086651Z"
     description: A reference example TMFC001-ProductCatalogManagement ODA Component
     digest: 05544ce4ff88c45f07aa2e1b8ae29f603a6a2329c87e3670fefec225287ab173
@@ -547,4 +557,4 @@ entries:
     urls:
     - https://github.com/tmforum-oda/reference-example-components/releases/download/serviceordermanagement-1.0.0/serviceordermanagement-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-08T11:01:18.020355195Z"
+generated: "2026-12-11T16:11:38.996440715Z"
