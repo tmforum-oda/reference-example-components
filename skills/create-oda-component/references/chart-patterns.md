@@ -187,13 +187,16 @@ spec:
       port: 8080
     {{- end }}
 
-    # MCP Server (optional, only when MCPServer.enabled)
+    # MCP Server (optional, only when MCPServer.enabled). The Component v1 CRD requires
+    # `specification` on every exposed API, so the MCP fields go in a specification[]
+    # entry; with them at the root the Component is refused (#90).
     {{- if .Values.component.MCPServer.enabled }}
     - name: {componentname}mcp
-      implementation: {{.Release.Name}}-{componentname}mcp
-      apiType: mcp
-      path: /{{.Release.Name}}-{{.Values.component.name}}/mcp
-      port: 8080
+      specification:
+      - implementation: {{.Release.Name}}-{componentname}mcp
+        apiType: mcp
+        path: /{{.Release.Name}}-{{.Values.component.name}}/mcp
+        port: 8080
     {{- end }}
 
     dependentAPIs:
