@@ -1,0 +1,57 @@
+# Example Telco's parties (TMF632): the operator, a small-business customer and the
+# people who deal with them. Reviewed from the draft generate_features.py wrote: the
+# names, the attributes both versions share, and the related parties in each
+# version's shape (v4 RelatedParty, v5 RelatedPartyOrPartyRole with a PartyRef).
+# Individuals are named by familyName (bdd.config.json nameAttr): the run id goes there.
+
+organization:
+  example-telco:
+    name: Example Telco Ltd
+    both:
+      tradingName: Example Telco
+      isLegalEntity: true
+      isHeadOffice: true
+      organizationType: company
+      nameType: Ltd
+  harbour-cafe:
+    name: Harbour Cafe Partnership
+    both:
+      tradingName: The Harbour Cafe
+      isLegalEntity: true
+      isHeadOffice: false
+      organizationType: partnership
+
+individual:
+  alex-morgan:
+    name: Morgan
+    both:
+      givenName: Alex
+      title: Ms
+      gender: female
+      birthDate: "1988-04-12T00:00:00Z"
+      nationality: GB
+      maritalStatus: married
+    v4:
+      relatedParty:
+        - { id: "{{id:organization/harbour-cafe}}", name: "{{name:organization/harbour-cafe}}", role: owner, "@referredType": Organization }
+    v5:
+      relatedParty:
+        - "@type": RelatedPartyOrPartyRole
+          role: owner
+          partyOrPartyRole: { "@type": PartyRef, id: "{{id:organization/harbour-cafe}}", name: "{{name:organization/harbour-cafe}}", "@referredType": Organization }
+  sam-patel:
+    name: Patel
+    both:
+      givenName: Sam
+      middleName: Jay
+      title: Mr
+      gender: male
+      nationality: GB
+    v4:
+      relatedParty:
+        - { id: "{{id:organization/example-telco}}", name: "{{name:organization/example-telco}}", role: employer, "@referredType": Organization }
+    v5:
+      relatedParty:
+        - "@type": RelatedPartyOrPartyRole
+          role: employer
+          partyOrPartyRole: { "@type": PartyRef, id: "{{id:organization/example-telco}}", name: "{{name:organization/example-telco}}", "@referredType": Organization }
