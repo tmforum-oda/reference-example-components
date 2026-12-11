@@ -43,9 +43,12 @@ Clients connecting to the MCP Server can discover the tools, resources and examp
 Tools are the most important feature of the MCP server. They are what gives the client Agent *agency* to perform operations. You create a tool for every API operation you want the client to be able to use. There is an example of the `catalog_delete` tool.:
 
 ```python
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def catalog_delete(catalog_id: str) -> dict:
     """Delete a catalog from the TM Forum Product Catalog Management API.
+
+    This changes shared catalogue data. If the user has not clearly identified which catalog to delete
+    (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         catalog_id: ID of the catalog to delete.
@@ -63,6 +66,8 @@ async def catalog_delete(catalog_id: str) -> dict:
         }
     return {"success": True, "message": f"Catalog {catalog_id} deleted successfully"}
 ```
+
+The `annotations` argument tells the client what kind of tool this is, so it can ask the user before a tool that changes data runs. `DELETE` is a `ToolAnnotations` with `destructiveHint=True` and `idempotentHint=True`. The `*_get` tools use `readOnlyHint=True`. The `*_update` tools are also `destructiveHint=True` and `idempotentHint=True`, because a PATCH replaces list attributes whole and can remove existing values. The `*_create` tools use `destructiveHint=False` and `idempotentHint=False`. This needs `mcp` 1.8.0 or later.
 
 A more complex example is the `category_get` tool that describes how to get by id, or to get only certain fields. It also allows the client to use pagination and finally to filter to only return certain records.
 
@@ -206,6 +211,8 @@ The MCP server exposes the following Product Catalog operations as tools:
 - `product_offering_price_create`: Create a new product offering price
 - `product_offering_price_update`: Update an existing product offering price
 - `product_offering_price_delete`: Delete a product offering price
+
+Each tool carries MCP annotations: the `*_get` tools are read-only, the `*_update` and `*_delete` tools are destructive, and the `*_create` tools are non-destructive writes. The `*_update` and `*_delete` descriptions tell the agent to ask the user which resource is meant when it is not clear.
 
 
 ### MCP Resources

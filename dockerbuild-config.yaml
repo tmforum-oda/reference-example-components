@@ -100,7 +100,7 @@ images:
       - source/ProductCatalog/openMetricsMicroservice
     republishedFrom: lesterthomas/openmetrics:1.0
   - name: productcatalogmcp
-    version: 1.1.0
+    version: 1.1.1
     context: source/ProductCatalog
     dockerfile: prodcat-mcp-dockerfile
     paths:
