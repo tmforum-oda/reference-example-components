@@ -67,7 +67,7 @@ async def catalog_delete(catalog_id: str) -> dict:
     return {"success": True, "message": f"Catalog {catalog_id} deleted successfully"}
 ```
 
-The `annotations` argument tells the client what kind of tool this is, so it can ask the user before a tool that changes data runs. `DELETE` is a `ToolAnnotations` with `destructiveHint=True` and `idempotentHint=True`. The `*_get` tools use `readOnlyHint=True`, and the `*_create` and `*_update` tools use `destructiveHint=False`, with `idempotentHint=True` on update only. This needs `mcp` 1.8.0 or later.
+The `annotations` argument tells the client what kind of tool this is, so it can ask the user before a tool that changes data runs. `DELETE` is a `ToolAnnotations` with `destructiveHint=True` and `idempotentHint=True`. The `*_get` tools use `readOnlyHint=True`. The `*_update` tools are also `destructiveHint=True` and `idempotentHint=True`, because a PATCH replaces list attributes whole and can remove existing values. The `*_create` tools use `destructiveHint=False` and `idempotentHint=False`. This needs `mcp` 1.8.0 or later.
 
 A more complex example is the `category_get` tool that describes how to get by id, or to get only certain fields. It also allows the client to use pagination and finally to filter to only return certain records.
 

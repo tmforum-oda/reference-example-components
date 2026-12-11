@@ -85,7 +85,7 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True)
 CREATE = ToolAnnotations(
     readOnlyHint=False, destructiveHint=False, idempotentHint=False
 )
-UPDATE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True)
+UPDATE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
 DELETE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
 
 
