@@ -10,6 +10,7 @@ import sys
 
 from typing import Any, Dict, List, Optional
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 import uvicorn
 from starlette.applications import Starlette
 from starlette.routing import Mount
@@ -39,12 +40,24 @@ mcp = FastMCP(
     port=int(os.environ.get("MCP_PORT", 8000)),
 )
 
+# Tool annotations tell MCP clients which tools only read service orders and which change or delete
+# them, so that clients can ask the user before a write runs.
+READ_ONLY = ToolAnnotations(readOnlyHint=True)
+CREATE = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False
+)
+UPDATE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
+DELETE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
+
+# A cancel request can stop an order that is already being delivered, so it is not a plain create.
+CANCEL = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False)
+
 # ---------------------------------------------------------------------------
 # ServiceOrder tools
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def service_order_get(
     service_order_id: str = None,
     fields: str = None,
@@ -80,7 +93,7 @@ async def service_order_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def service_order_create(service_order_data: dict) -> dict:
     """Create a new service order in the TM Forum Service Ordering Management API (TMF641).
 
@@ -101,9 +114,12 @@ async def service_order_create(service_order_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def service_order_update(service_order_id: str, service_order_data: dict) -> dict:
     """Update an existing service order in the TM Forum Service Ordering Management API (TMF641).
+
+    This changes shared service order data. If the user has not clearly identified which service order
+    to change (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         service_order_id: ID of the service order to update.
@@ -119,9 +135,12 @@ async def service_order_update(service_order_id: str, service_order_data: dict) 
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def service_order_delete(service_order_id: str) -> dict:
     """Delete a service order from the TM Forum Service Ordering Management API (TMF641).
+
+    This changes shared service order data. If the user has not clearly identified which service order
+    to delete (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         service_order_id: ID of the service order to delete.
@@ -147,7 +166,7 @@ async def service_order_delete(service_order_id: str) -> dict:
 # ---------------------------------------------------------------------------
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def cancel_service_order_get(
     cancel_order_id: str = None,
     fields: str = None,
@@ -182,9 +201,12 @@ async def cancel_service_order_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CANCEL)
 async def cancel_service_order_create(cancel_order_data: dict) -> dict:
     """Create a cancel service order request in the TM Forum Service Ordering Management API (TMF641).
+
+    This can cancel a service order that is already in progress. If the user has not clearly identified
+    which service order to cancel (by ID or name), ask the user to clarify before calling this tool. Do not choose one yourself.
 
     Args:
         cancel_order_data: Dictionary containing the cancellation request per TMF641 spec.

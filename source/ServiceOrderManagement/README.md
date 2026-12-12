@@ -51,7 +51,7 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 |-------|------------|
 | `tmforumodacanvas/serviceorderapi:1.0.0` | `serviceordermanagement-dockerfile` |
 | `tmforumodacanvas/serviceordermanagementmetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
-| `tmforumodacanvas/serviceordermanagementmcp:1.0.0` | `serviceordermanagement-mcp-dockerfile` |
+| `tmforumodacanvas/serviceordermanagementmcp:1.0.1` | `serviceordermanagement-mcp-dockerfile` |
 | `tmforumodacanvas/serviceordermanagementinitialization:1.0.0` | `serviceordermanagementinitialization-dockerfile` |
 | `tmforumodacanvas/serviceordermanagement-roleinitialization:1.0.0` | `roleinitialization-dockerfile` |
 
