@@ -11,6 +11,7 @@ import argparse
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 import uvicorn
 from starlette.applications import Starlette
 from starlette.routing import Mount
@@ -51,7 +52,17 @@ mcp = FastMCP(
 
 # ---- ServiceCatalog tools ----
 
-@mcp.tool()
+# Tool annotations tell MCP clients which tools only read the catalogue and which change or delete
+# shared service catalogue data, so that clients can ask the user before a write runs.
+READ_ONLY = ToolAnnotations(readOnlyHint=True)
+CREATE = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False
+)
+UPDATE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
+DELETE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
+
+
+@mcp.tool(annotations=READ_ONLY)
 async def service_catalog_get(
     catalog_id: str = None,
     fields: str = None,
@@ -76,7 +87,7 @@ async def service_catalog_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def service_catalog_create(catalog_data: dict) -> dict:
     """Create a new ServiceCatalog in the TMF633 Service Catalog Management API.
 
@@ -91,9 +102,13 @@ async def service_catalog_create(catalog_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def service_catalog_update(catalog_id: str, catalog_data: dict) -> dict:
     """Update an existing ServiceCatalog (PATCH) in the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service catalog to change (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         catalog_id: ID of the service catalog to update.
@@ -107,9 +122,13 @@ async def service_catalog_update(catalog_id: str, catalog_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def service_catalog_delete(catalog_id: str) -> dict:
     """Delete a ServiceCatalog from the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service catalog to delete (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         catalog_id: ID of the service catalog to delete.
@@ -124,7 +143,7 @@ async def service_catalog_delete(catalog_id: str) -> dict:
 
 # ---- ServiceCategory tools ----
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def service_category_get(
     category_id: str = None,
     fields: str = None,
@@ -149,7 +168,7 @@ async def service_category_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def service_category_create(category_data: dict) -> dict:
     """Create a new ServiceCategory in the TMF633 API.
 
@@ -164,9 +183,13 @@ async def service_category_create(category_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def service_category_update(category_id: str, category_data: dict) -> dict:
     """Update a ServiceCategory (PATCH) in the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service category to change (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         category_id: ID of the service category to update.
@@ -180,9 +203,13 @@ async def service_category_update(category_id: str, category_data: dict) -> dict
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def service_category_delete(category_id: str) -> dict:
     """Delete a ServiceCategory from the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service category to delete (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         category_id: ID of the service category to delete.
@@ -197,7 +224,7 @@ async def service_category_delete(category_id: str) -> dict:
 
 # ---- ServiceCandidate tools ----
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def service_candidate_get(
     candidate_id: str = None,
     fields: str = None,
@@ -222,7 +249,7 @@ async def service_candidate_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def service_candidate_create(candidate_data: dict) -> dict:
     """Create a new ServiceCandidate in the TMF633 API.
 
@@ -237,9 +264,13 @@ async def service_candidate_create(candidate_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def service_candidate_update(candidate_id: str, candidate_data: dict) -> dict:
     """Update a ServiceCandidate (PATCH) in the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service candidate to change (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         candidate_id: ID of the service candidate to update.
@@ -253,9 +284,13 @@ async def service_candidate_update(candidate_id: str, candidate_data: dict) -> d
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def service_candidate_delete(candidate_id: str) -> dict:
     """Delete a ServiceCandidate from the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service candidate to delete (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         candidate_id: ID of the service candidate to delete.
@@ -270,7 +305,7 @@ async def service_candidate_delete(candidate_id: str) -> dict:
 
 # ---- ServiceSpecification tools ----
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 async def service_specification_get(
     spec_id: str = None,
     fields: str = None,
@@ -295,7 +330,7 @@ async def service_specification_get(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=CREATE)
 async def service_specification_create(spec_data: dict) -> dict:
     """Create a new ServiceSpecification in the TMF633 API.
 
@@ -310,9 +345,13 @@ async def service_specification_create(spec_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=UPDATE)
 async def service_specification_update(spec_id: str, spec_data: dict) -> dict:
     """Update a ServiceSpecification (PATCH) in the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service specification to change (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         spec_id: ID of the service specification to update.
@@ -326,9 +365,13 @@ async def service_specification_update(spec_id: str, spec_data: dict) -> dict:
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=DELETE)
 async def service_specification_delete(spec_id: str) -> dict:
     """Delete a ServiceSpecification from the TMF633 API.
+
+    This changes shared service catalogue data. If the user has not clearly identified
+    which service specification to delete (by ID or name), ask the user to clarify before calling this
+    tool. Do not choose one yourself.
 
     Args:
         spec_id: ID of the service specification to delete.
