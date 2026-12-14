@@ -451,6 +451,16 @@ entries:
   servicecatalogmanagement:
   - apiVersion: v2
     appVersion: 1.0.0
+    created: "2026-12-14T22:54:41.459167836Z"
+    description: A reference example TMFC006-ServiceCatalogManagement ODA Component
+    digest: b43f8415b6bc3c7adee582383b6c277c7d13f46f06fecf3a69e57461bf91a789
+    name: servicecatalogmanagement
+    type: application
+    urls:
+    - https://github.com/tmforum-oda/reference-example-components/releases/download/servicecatalogmanagement-1.0.4/servicecatalogmanagement-1.0.4.tgz
+    version: 1.0.4
+  - apiVersion: v2
+    appVersion: 1.0.0
     created: "2026-10-16T16:06:49.019303775Z"
     description: A reference example TMFC006-ServiceCatalogManagement ODA Component
     digest: 33bf710ceda82e4f058803e1869358db7e7fda1cc3ce1d2835c9cbabffa8854f
@@ -529,6 +539,16 @@ entries:
   serviceordermanagement:
   - apiVersion: v2
     appVersion: 1.0.0
+    created: "2026-12-14T22:54:41.69304624Z"
+    description: A reference example TMFC007-ServiceOrderManagement ODA Component
+    digest: b091dea706bea6623ef072cb7fd5a7ffd2b271766ac5ab2c0e39b04aaae37b33
+    name: serviceordermanagement
+    type: application
+    urls:
+    - https://github.com/tmforum-oda/reference-example-components/releases/download/serviceordermanagement-1.0.3/serviceordermanagement-1.0.3.tgz
+    version: 1.0.3
+  - apiVersion: v2
+    appVersion: 1.0.0
     created: "2026-10-16T16:06:49.397961203Z"
     description: A reference example TMFC007-ServiceOrderManagement ODA Component
     digest: d78befaf0fae23f32082ab93ad89652fa5bf94c6deeeb4acfafcea2d330b1cd9
@@ -557,4 +577,4 @@ entries:
     urls:
     - https://github.com/tmforum-oda/reference-example-components/releases/download/serviceordermanagement-1.0.0/serviceordermanagement-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-11T16:11:38.996440715Z"
+generated: "2026-12-14T22:54:41.693118303Z"
