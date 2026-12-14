@@ -242,7 +242,7 @@ images:
       - source/ServiceCatalogManagement/openMetricsMicroservice
     republishedFrom: lesterthomas/servicecatalogmetrics:0.1
   - name: servicecatalogmcp
-    version: 1.0.0
+    version: 1.0.1
     context: source/ServiceCatalogManagement
     dockerfile: svcatmcp-dockerfile
     paths:
@@ -318,7 +318,7 @@ images:
       - source/ServiceOrderManagement/openMetricsMicroservice
     republishedFrom: lesterthomas/serviceordermanagementmetrics:0.1
   - name: serviceordermanagementmcp
-    version: 1.0.0
+    version: 1.0.1
     context: source/ServiceOrderManagement
     dockerfile: serviceordermanagement-mcp-dockerfile
     paths:

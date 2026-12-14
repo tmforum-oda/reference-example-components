@@ -41,10 +41,11 @@ spec:
 
     {{- if .Values.component.MCPServer.enabled }}
     - name: serviceordermanagementmcp
-      implementation: {{.Release.Name}}-serviceordermanagementmcp
-      apiType: mcp
-      path: /{{.Release.Name}}-{{.Values.component.name}}/mcp
-      port: 8000
+      specification:
+      - implementation: {{.Release.Name}}-serviceordermanagementmcp
+        apiType: mcp
+        path: /{{.Release.Name}}-{{.Values.component.name}}/mcp
+        port: 8000
     {{- end }}
 
     dependentAPIs:

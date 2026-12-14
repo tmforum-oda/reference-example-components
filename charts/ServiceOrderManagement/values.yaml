@@ -67,8 +67,8 @@ permissionspec:
   enabled: true
 
 mcp:
-  image: tmforumodacanvas/serviceordermanagementmcp:1.0.0
-  versionLabel: serviceordermanagementmcp-1.0.0
+  image: tmforumodacanvas/serviceordermanagementmcp:1.0.1
+  versionLabel: serviceordermanagementmcp-1.0.1
 
 canvasinfo:
   host: info.canvas.svc.cluster.local

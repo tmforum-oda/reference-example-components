@@ -81,8 +81,8 @@ metrics:
   image: tmforumodacanvas/servicecatalogmetrics:1.0.0
 
 mcp:
-  image: tmforumodacanvas/servicecatalogmcp:1.0.0
-  versionLabel: servicecatalogmcp-1.0.0
+  image: tmforumodacanvas/servicecatalogmcp:1.0.1
+  versionLabel: servicecatalogmcp-1.0.1
 
 partyrole:
   image: tmforumodacanvas/partyroleapi:1.0.0

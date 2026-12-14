@@ -37,7 +37,7 @@ The microservices interact as follows:
 
 6. **roleInitializationMicroservice** runs once as a Kubernetes Job on startup. It POSTs an initial `canvasRole` to either the TMF672 PermissionSpecificationSet API or the TMF669 PartyRole API depending on the `USE_PERMISSION_SPEC` environment variable.
 
-7. **MCPServerMicroservice** (optional) is a Python/FastMCP server that wraps the TMF633 Service Catalog API. It exposes tools for AI agents to perform CRUD operations on Service Catalog resources.
+7. **MCPServerMicroservice** (optional) is a Python/FastMCP server that wraps the TMF633 Service Catalog API. It exposes tools for AI agents to perform CRUD operations on Service Catalog resources. Each tool carries MCP annotations: the `*_get` tools are read-only, the `*_update` and `*_delete` tools are destructive, and the `*_create` tools are non-destructive writes. The `*_update` and `*_delete` descriptions tell the agent to ask the user which resource is meant when it is not clear. This needs `mcp` 1.8.0 or later and below 2.
 
 8. **MongoDB** is a shared document store used by all API microservices.
 
@@ -107,7 +107,7 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 | `tmforumodacanvas/servicequalityapi:1.0.0` | `svcqualapi-dockerfile` |
 | `tmforumodacanvas/processflowapi:1.0.0` | `procflowapi-dockerfile` |
 | `tmforumodacanvas/servicecatalogmetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
-| `tmforumodacanvas/servicecatalogmcp:1.0.0` | `svcatmcp-dockerfile` |
+| `tmforumodacanvas/servicecatalogmcp:1.0.1` | `svcatmcp-dockerfile` |
 | `tmforumodacanvas/servicecataloginitialization:1.0.0` | `svcatinit-dockerfile` |
 | `tmforumodacanvas/servicecatalogmanagement-roleinitialization:1.0.0` | `roleinit-dockerfile` |
 
