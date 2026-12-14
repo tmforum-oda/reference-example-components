@@ -1,0 +1,40 @@
+{{- if .Values.component.MCPServer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{.Release.Name}}-resourceinventorymcp
+  labels:
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      impl: {{.Release.Name}}-resourceinventorymcp
+  template:
+    metadata:
+      labels:
+        app: {{.Release.Name}}-{{.Values.component.name}}
+        impl: {{.Release.Name}}-resourceinventorymcp
+        version: {{.Values.mcp.versionLabel}}
+    spec:
+      containers:
+      - name: {{.Release.Name}}-resourceinventorymcp
+        image: {{.Values.mcp.image}}
+        env:
+        - name: RELEASE_NAME
+          value: {{.Release.Name}}
+        - name: COMPONENT_NAME
+          value: {{.Release.Name}}-{{.Values.component.name}}        
+        # /resource, which both versions serve: v5 when it is on, else v4
+        - name: TMF639_API_URL
+          {{- if .Values.component.tmf639v5.enabled }}
+          value: http://{{.Release.Name}}-resourceinventoryapiv5:8080/{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventory/v5
+          {{- else }}
+          value: http://{{.Release.Name}}-resourceinventoryapiv4:8080/{{.Release.Name}}-{{.Values.component.name}}/tmf-api/resourceInventoryManagement/v4
+          {{- end }}
+        imagePullPolicy: Always
+        ports:
+        - name: {{.Release.Name}}-rimcp
+          containerPort: 8080
+{{- end }}
+

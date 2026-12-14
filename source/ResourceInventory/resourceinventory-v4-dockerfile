@@ -1,0 +1,13 @@
+FROM node:16
+# TMF639 v4 <-> v5 compatibility package (implement-dual-version-api), at the same relative
+# path as in the repository (../../shared/tmf639-compat from the service). Runtime files only.
+COPY shared/tmf639-compat/package.json shared/tmf639-compat/index.js shared/tmf639-compat/compat.config.json /app/shared/tmf639-compat/
+COPY shared/tmf639-compat/lib /app/shared/tmf639-compat/lib
+COPY shared/tmf639-compat/rules /app/shared/tmf639-compat/rules
+COPY shared/tmf639-compat/generated /app/shared/tmf639-compat/generated
+WORKDIR /app/resourceInventoryV4Microservice/implementation
+COPY resourceInventoryV4Microservice/implementation/package*.json ./
+RUN npm install
+COPY resourceInventoryV4Microservice/implementation ./
+EXPOSE 8080
+CMD ["node", "index.js"]
