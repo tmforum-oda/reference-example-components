@@ -1,12 +1,16 @@
 # MCP Server implementation on top of TM Forum Product Catalog component.
-# This script sets up a FastMCP server that interacts with the Product Catalog API to handle queries and responses.
+# This script sets up an MCPServer (MCP Python SDK 2.x) that interacts with the Product Catalog API
+# to handle queries and responses.
 #
-# The server uses Streamable HTTP transport as recommended by MCP specification 2025-06-18.
-# Streamable HTTP consolidates bidirectional communication into a single /mcp endpoint,
-# improving security, reliability, and operability in cloud/serverless environments.
+# The server implements MCP 2026-07-28 over stateless Streamable HTTP: no sessions and no
+# initialize handshake, a single /mcp endpoint, and clients discover the server with server/discover.
+# Every POST must carry the MCP-Protocol-Version header, and the Origin header is validated.
 #
 # Port can be specified:
 # - --port=8000 or MCP_PORT=8000 (default port is 8000)
+#
+# Allowed browser origins (comma-separated) can be added with MCP_ALLOWED_ORIGINS. Requests without
+# an Origin header and requests from localhost, 127.0.0.1 and [::1] are always accepted.
 
 # logging and system imports
 import logging
@@ -17,12 +21,18 @@ from pathlib import Path
 
 # MCP Server imports
 from typing import Any, Dict, List, Optional
-from mcp.server.fastmcp import FastMCP
+import re
+from mcp.server.caching import CacheHint
+from mcp.server.mcpserver import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 import uvicorn
 from starlette.applications import Starlette
+from starlette.datastructures import Headers
+from starlette.responses import JSONResponse
 from starlette.routing import Mount
 from starlette.middleware.cors import CORSMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 
 # Import API functionality
@@ -66,13 +76,77 @@ logger.info("Product Catalog MCP Server")
 # ---------------------------------------------------------------------------------------------
 # MCP server code
 
-# Initialize FastMCP server with configuration from environment or defaults
-# Host and port are configured in the constructor
-mcp = FastMCP(
+# tools/list is the same for every caller, so clients may cache it and share the cached copy.
+TOOLS_LIST_TTL_MS = 300_000
+
+# Initialize the MCP server. Host and port are passed when the server runs (see __main__).
+mcp = MCPServer(
     name="product_catalog",
-    host=os.environ.get("MCP_HOST", "0.0.0.0"),
-    port=int(os.environ.get("MCP_PORT", 8000)),
+    cache_hints={"tools/list": CacheHint(ttl_ms=TOOLS_LIST_TTL_MS, scope="public")},
 )
+
+# ---------------------------------------------------------------------------------------------
+# HTTP request guard
+
+LOOPBACK_ORIGIN_PATTERN = r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$"
+
+
+def get_allowed_origins() -> List[str]:
+    """Return the extra browser origins allowed by the MCP_ALLOWED_ORIGINS environment variable."""
+    return [
+        origin.strip().rstrip("/")
+        for origin in os.environ.get("MCP_ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
+    ]
+
+
+def is_origin_allowed(origin: str, allowed_origins: List[str]) -> bool:
+    """Check an Origin header value against the loopback origins and the configured origins."""
+    return bool(re.match(LOOPBACK_ORIGIN_PATTERN, origin)) or origin.rstrip("/") in allowed_origins
+
+
+class McpRequestGuard:
+    """ASGI middleware enforcing the MCP 2026-07-28 transport rules before the SDK sees a request.
+
+    - A request with an Origin header that is not allowed gets HTTP 403.
+    - A POST to the MCP endpoint without the MCP-Protocol-Version header gets HTTP 400.
+    The SDK validates the Mcp-Method and Mcp-Name headers against the request body.
+    """
+
+    def __init__(self, app: ASGIApp, mcp_path: str, allowed_origins: List[str]):
+        self.app = app
+        self.mcp_path = mcp_path
+        self.allowed_origins = allowed_origins
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            headers = Headers(scope=scope)
+            origin = headers.get("origin")
+            if origin is not None and not is_origin_allowed(origin, self.allowed_origins):
+                logger.warning(f"Rejected request with disallowed Origin: {origin}")
+                response = JSONResponse(
+                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Origin not allowed"}},
+                    status_code=403,
+                )
+                await response(scope, receive, send)
+                return
+            if (
+                scope["method"] == "POST"
+                and scope["path"].rstrip("/") == self.mcp_path
+                and "mcp-protocol-version" not in headers
+            ):
+                response = JSONResponse(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {"code": -32600, "message": "Missing MCP-Protocol-Version header"},
+                    },
+                    status_code=400,
+                )
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
 
 # ---------------------------------------------------------------------------------------------
 # MCP tools
@@ -2923,8 +2997,13 @@ if __name__ == "__main__":
     logger.info(f"MCP endpoint will be available at: http://{args.host}:{args.port}{mcp_path}")
 
     try:
-        # Create the MCP Starlette sub-app (serves at /mcp by default)
-        mcp_sub_app = mcp.streamable_http_app()
+        # Create the MCP Starlette sub-app (serves at /mcp by default). Stateless: no
+        # Mcp-Session-Id and no initialize handshake. The SDK's Host/Origin check is off
+        # because it only knows fixed Host values; McpRequestGuard validates Origin instead.
+        mcp_sub_app = mcp.streamable_http_app(
+            stateless_http=True,
+            transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+        )
 
         # Mount the MCP sub-app under the component name prefix so it serves
         # at /<component_name>/mcp, matching the ingress path.
@@ -2948,12 +3027,18 @@ if __name__ == "__main__":
         else:
             app = mcp_sub_app
 
+        # Enforce the transport rules (Origin and MCP-Protocol-Version) ahead of the SDK.
+        app.add_middleware(
+            McpRequestGuard, mcp_path=mcp_path, allowed_origins=get_allowed_origins()
+        )
+
         # Add CORS middleware so browser-based clients (e.g. MCP Inspector) can connect.
         # The browser sends an OPTIONS preflight request that must be answered with
         # appropriate CORS headers, otherwise the connection fails.
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=["*"],
+            allow_origins=get_allowed_origins(),
+            allow_origin_regex=LOOPBACK_ORIGIN_PATTERN,
             allow_credentials=False,
             allow_methods=["*"],
             allow_headers=["*"],

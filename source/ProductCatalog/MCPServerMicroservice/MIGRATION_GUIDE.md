@@ -2,7 +2,42 @@
 
 ## Overview
 
-This document describes the upgrade of the ProductCatalog MCP Server from the legacy HTTP+SSE transport to the modern Streamable HTTP transport, as specified in the Model Context Protocol specification 2025-06-18.
+This document describes the upgrade of the ProductCatalog MCP Server from the legacy HTTP+SSE transport to the modern Streamable HTTP transport, as specified in the Model Context Protocol specification 2025-06-18. It was then upgraded to MCP 2026-07-28 with MCP Python SDK 2.x, described in the next section.
+
+## Upgrade to MCP 2026-07-28 and MCP Python SDK 2.x
+
+The server now runs on `mcp>=2.3.0,<3`. Behaviour of the tools, resources and prompts is unchanged.
+
+### Protocol changes
+
+- **Stateless Streamable HTTP.** There are no sessions and no `initialize` handshake. The server never sets `Mcp-Session-Id`. Clients call `server/discover` instead.
+- **Required headers.** Every POST must carry `MCP-Protocol-Version`; a request without it gets HTTP 400. `Mcp-Method` and, for `tools/call`, `prompts/get` and `resources/read`, `Mcp-Name` must match the request body, or the request gets HTTP 400.
+- **Origin validation.** A request whose `Origin` header is not allowed gets HTTP 403. Requests without an `Origin` header and requests from `localhost`, `127.0.0.1` and `[::1]` are always allowed. Add other browser origins, comma-separated, with `MCP_ALLOWED_ORIGINS`. CORS uses the same list, where it used to allow `*`.
+- **Cache hints.** `tools/list` returns `ttlMs` (300000) and `cacheScope` (`public`).
+
+### Breaking changes in the SDK that affect this code
+
+| MCP Python SDK 1.x | MCP Python SDK 2.x |
+|---|---|
+| `from mcp.server.fastmcp import FastMCP` | `from mcp.server.mcpserver import MCPServer` |
+| `FastMCP(name=..., host=..., port=...)` | `MCPServer(name=...)`. Host and port are no longer constructor parameters: pass them to `run()`, or bind them with `uvicorn.run()` as `__main__` does |
+| `FastMCP.streamable_http_app()` served sessions | `streamable_http_app(stateless_http=True, transport_security=...)` |
+| `MCP_*` settings read by the SDK | Not read. This server reads `MCP_HOST` and `MCP_PORT` itself |
+| Client: `streamablehttp_client` + `ClientSession` + `initialize()` | `Client(url)`, which probes `server/discover` |
+| Client: `result.isError`, `server_info`-style camelCase fields such as `serverInfo` | snake_case attributes: `is_error`, `structured_content`, `server_info` |
+| `httpx` pulled in by `mcp` | `mcp` uses `httpx2`. `httpx` stays a direct dependency of `product_catalog_api.py` |
+| SDK DNS rebinding check defaulted to the 127.0.0.1 hosts when mounted | Switched off with `TransportSecuritySettings(enable_dns_rebinding_protection=False)`, because the allowed Host values are not fixed in Kubernetes. `McpRequestGuard` validates `Origin` instead |
+
+The SDK's own sub-app lifespan is still propagated to the outer Starlette app when `COMPONENT_NAME` is set.
+
+### Tests
+
+`test_mcp_integration.py` uses the 2.x `Client`. `test_streamable_http.py` sends raw stateless requests. Both run with `pytest -m mcp --url http://localhost:8000/mcp` and still run as scripts.
+
+```bash
+uv sync
+uv run pytest -m "baseline or mcp"
+```
 
 ## What Changed
 
@@ -91,7 +126,7 @@ python3 test_mcp_integration.py --url http://localhost:8000/mcp
 
 Expected output:
 ```
-Test Results: 5/5 passed
+Test Results: 7/7 passed
 ✓ All tests passed!
 ```
 
@@ -145,20 +180,16 @@ Add to VS Code settings:
 ### Python MCP Client
 
 ```python
-from mcp import ClientSession
-from mcp.client.streamable_http import streamable_http_client
+from mcp import Client
 
-async with streamable_http_client("http://localhost:8000/mcp") as (read, write, get_session_id):
-    async with ClientSession(read, write) as session:
-        await session.initialize()
-        
-        # List available tools
-        tools = await session.list_tools()
-        print(f"Available tools: {len(tools.tools)}")
-        
-        # Call a tool
-        result = await session.call_tool("catalog_get", arguments={})
-        print(result)
+async with Client("http://localhost:8000/mcp") as client:
+    # List available tools
+    tools = await client.list_tools()
+    print(f"Available tools: {len(tools.tools)}")
+
+    # Call a tool
+    result = await client.call_tool("catalog_get", arguments={})
+    print(result)
 ```
 
 ## Available MCP Features
