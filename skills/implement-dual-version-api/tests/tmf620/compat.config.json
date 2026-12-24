@@ -1,0 +1,200 @@
+{
+  "api": "TMF620",
+  "apiName": "productCatalogManagement",
+  "versions": {
+    "v4": "4.0.0",
+    "v5": "5.0.0"
+  },
+  "storageSchema": "TMF620-5.0.0",
+  "matrixUrl": "https://github.com/tmforum-oda/reference-example-components/blob/master/specs/87-productcatalog-tmf620-v4-v5/compatibility-matrix.md",
+  "defaultComponentName": "r1-productcatalogmanagement",
+  "basePaths": {
+    "v4": "/tmf-api/productCatalogManagement/v4",
+    "v5": "/tmf-api/productCatalogManagement/v5"
+  },
+  "specs": {
+    "v4": "../../productCatalogV4Microservice/implementation/api/swagger.yaml",
+    "v5": "../../productCatalogV5Microservice/implementation/api/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml"
+  },
+  "resources": {
+    "catalog": {
+      "v4Def": "Catalog",
+      "v5Def": "ProductCatalog",
+      "v4Segment": "catalog",
+      "v5Segment": "productCatalog",
+      "collection": "Catalog"
+    },
+    "category": {
+      "v4Def": "Category",
+      "v5Def": "Category",
+      "v4Segment": "category",
+      "v5Segment": "category",
+      "collection": "Category"
+    },
+    "productOffering": {
+      "v4Def": "ProductOffering",
+      "v5Def": "ProductOffering",
+      "v4Segment": "productOffering",
+      "v5Segment": "productOffering",
+      "collection": "ProductOffering"
+    },
+    "productOfferingPrice": {
+      "v4Def": "ProductOfferingPrice",
+      "v5Def": "ProductOfferingPrice",
+      "v4Segment": "productOfferingPrice",
+      "v5Segment": "productOfferingPrice",
+      "collection": "ProductOfferingPrice"
+    },
+    "productSpecification": {
+      "v4Def": "ProductSpecification",
+      "v5Def": "ProductSpecification",
+      "v4Segment": "productSpecification",
+      "v5Segment": "productSpecification",
+      "collection": "ProductSpecification"
+    }
+  },
+  "renames": {
+    "CharacteristicSpecification": {
+      "characteristicValueSpecification": "productSpecCharacteristicValue",
+      "charSpecRelationship": "productSpecCharRelationship"
+    },
+    "CharacteristicSpecificationRelationship": {
+      "parentSpecificationId": "id",
+      "parentSpecificationHref": "href"
+    },
+    "Category": {
+      "parent": "parentId"
+    }
+  },
+  "v4DefForV5": {
+    "ProductCatalog": "Catalog",
+    "CharacteristicSpecification": "ProductSpecificationCharacteristic",
+    "CharacteristicSpecificationRelationship": "ProductSpecificationCharacteristicRelationship",
+    "CharacteristicValueSpecification": "ProductSpecificationCharacteristicValue",
+    "AttachmentRefOrValue": "AttachmentRefOrValue",
+    "Attachment": "AttachmentRefOrValue",
+    "AttachmentRef": "AttachmentRefOrValue",
+    "ProductOfferingPriceRefOrValue": "ProductOfferingPriceRef",
+    "ProductOfferingPriceRef": "ProductOfferingPriceRef"
+  },
+  "v4DefForSubtypes": {
+    "CharacteristicValueSpecification": "ProductSpecificationCharacteristicValue"
+  },
+  "characteristicValueBase": "CharacteristicValueSpecification",
+  "opaqueV5": [
+    "RelatedPartyRefOrPartyRoleRef",
+    "PartyRefOrPartyRoleRef"
+  ],
+  "silentV5Only": {
+    "CharacteristicSpecification": [
+      "id"
+    ],
+    "ProductSpecificationCharacteristicValueUse": [
+      "id"
+    ]
+  },
+  "internalIds": [
+    "CharacteristicSpecification",
+    "ProductSpecificationCharacteristicValueUse"
+  ],
+  "matchKeys": {
+    "CharacteristicSpecification": [
+      "name"
+    ],
+    "ProductSpecificationCharacteristicValueUse": [
+      "name"
+    ],
+    "CharacteristicSpecificationRelationship": [
+      "parentSpecificationId",
+      "name"
+    ],
+    "CharacteristicValueSpecification": [
+      "value",
+      "unitOfMeasure",
+      "valueFrom",
+      "valueTo"
+    ],
+    "RelatedPartyRefOrPartyRoleRef": [
+      "partyOrPartyRole.id",
+      "role"
+    ]
+  },
+  "hrefKeys": [
+    "href",
+    "parentSpecificationHref"
+  ],
+  "defaultLifecycleStatus": "In design",
+  "events": {
+    "v5": [
+      "CategoryAttributeValueChangeEvent",
+      "CategoryCreateEvent",
+      "CategoryDeleteEvent",
+      "CategoryStateChangeEvent",
+      "ExportJobCreateEvent",
+      "ExportJobStateChangeEvent",
+      "ImportJobCreateEvent",
+      "ImportJobStateChangeEvent",
+      "ProductCatalogAttributeValueChangeEvent",
+      "ProductCatalogCreateEvent",
+      "ProductCatalogDeleteEvent",
+      "ProductCatalogStateChangeEvent",
+      "ProductOfferingAttributeValueChangeEvent",
+      "ProductOfferingCreateEvent",
+      "ProductOfferingDeleteEvent",
+      "ProductOfferingPriceAttributeValueChangeEvent",
+      "ProductOfferingPriceCreateEvent",
+      "ProductOfferingPriceDeleteEvent",
+      "ProductOfferingPriceStateChangeEvent",
+      "ProductOfferingStateChangeEvent",
+      "ProductSpecificationAttributeValueChangeEvent",
+      "ProductSpecificationCreateEvent",
+      "ProductSpecificationDeleteEvent",
+      "ProductSpecificationStateChangeEvent"
+    ]
+  },
+  "codes": {
+    "400-FILTER-VALUE": {
+      "row": "s3"
+    },
+    "400-V4ONLY-FILTER": {
+      "row": "filters-and-fields-v4--v5-storage-paths"
+    },
+    "409-UNMATCHED": {
+      "row": "o1"
+    },
+    "422-ATTACHMENT-AMBIGUOUS": {
+      "row": "s8"
+    },
+    "422-CHARVALUE-TYPE": {
+      "row": "s2"
+    },
+    "422-RANGE-NOT-INTEGER": {
+      "row": "s3"
+    },
+    "422-V4ONLY-ATTR": {
+      "row": "p1"
+    }
+  },
+  "v4OnlyHints": [
+    [
+      "(^|\\.)constraint(\\[\\d+\\])?$",
+      "v5 ProductOfferingPrice has no constraint; model the rule as a policy (PolicyRef) through the v5 API"
+    ],
+    [
+      "charSpecSeq$",
+      "v5 has no sequence number on characteristic relationships; order the relationship array instead"
+    ],
+    [
+      "targetServiceSchema$",
+      "v5 ServiceSpecificationRef has no targetServiceSchema; reference the service specification only"
+    ],
+    [
+      "targetProductSchema\\.@baseType$",
+      "v5 TargetProductSchema has only @type and @schemaLocation"
+    ],
+    [
+      "bundledProductOffering(\\[\\d+\\])?\\.lifecycleStatus$",
+      "v5 bundled offering references have no lifecycleStatus; it is an attribute of the bundled offering itself"
+    ]
+  ]
+}

@@ -1,0 +1,17 @@
+{{- if .Values.component.@@SWITCH@@.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{.Release.Name}}-@@V5_NAME@@
+  labels:
+    app: {{.Release.Name}}-{{.Values.component.name}}
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  ports:
+  - port: 8080
+    targetPort: @@PORT_NAME@@
+    name: http-{{.Release.Name}}-@@V5_NAME@@
+  type: NodePort
+  selector:
+    impl: {{.Release.Name}}-@@V5_NAME@@
+{{- end }}

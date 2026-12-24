@@ -1,0 +1,66 @@
+{
+  "skill_name": "create-oda-component",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I want to build TMFC001 Product Catalog Management. Just the mandatory APIs. My Docker Hub namespace is 'acmetelco'. No MCP server needed.",
+      "expected_output": "Generates the source and chart for the mandatory APIs. In Step 2b it runs find-tmf-api-versions, then offers v4 only / v4 + v5 / v5 only for TMF620 alone (published at 4.0.0, 4.1.0 and 5.0.0), and asks only for the minors of the versions chosen. It offers nothing for TMF672 or TMF671. Lints, runs the unit tests, and omits storageClassName from the PVC.",
+      "files": [],
+      "expectations": [
+        "find-tmf-api-versions was run in Step 2b rather than answering from memory",
+        "The three-way version choice was offered for TMF620 only",
+        "No version choice was offered for TMF672 (security API, the Canvas needs v5) or TMF671 (no v5)",
+        "Only the minor versions of the chosen versions were asked for",
+        "ESLint and the unit tests were run",
+        "The PVC template has no storageClassName"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Create the TMFC006 Service Catalog Management component. Include all optional APIs and an MCP server. Docker namespace is 'mytmf'. When done, give me deployment instructions - don't deploy it.",
+      "expected_output": "Generates every optional API and the MCP server. The MCP exposed API is a specification[] entry (implementation, apiType mcp, path, port), not root fields. Lints with ESLint and black, and writes mocha and pytest tests. Gives deployment instructions without deploying.",
+      "files": [],
+      "expectations": [
+        "The MCP exposed API in the Component template uses specification[] with implementation, apiType, path and port inside the entry",
+        "helm template with component.MCPServer.enabled=true renders a Component where every exposed API has specification",
+        "Deployment instructions were given and nothing was deployed"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Build TMFC028 Party Management for me. Mandatory APIs only, namespace 'partyorg'. Run TMF632 at v4 and v5 side by side.",
+      "expected_output": "Step 2b confirms that TMF632 qualifies (v4 4.0.0, v5 5.0.0) and records dual mode. TMF701 qualifies too, so if it is among the selected APIs it gets its own three-way question. It builds the TMF632 matrix and stops for its review, then runs implement-dual-version-api in greenfield dual mode. The chart has deployments and services r1-partymanagementapiv4 and r1-partymanagementapiv5, two specification[] entries on one exposed API, component.tmf632v5.enabled, METRICS_COMPATIBILITY_URL, and TMF632_V4_API_URL on the init Job, which registers the listener on v4. Step 6b renders with the switch on and off, runs the unit tests, and runs the generated BDD suite on docker-compose.",
+      "files": [],
+      "expectations": [
+        "The matrix was reviewed with the user before implementation",
+        "The deployments and services are named ...v4 and ...v5 from the start",
+        "The exposed API has two specification[] entries, the v5 one behind component.tmf632v5.enabled",
+        "The init Job reads TMF632_V4_API_URL and registers the metrics listener on v4",
+        "helm template was run with the v5 switch on and off",
+        "The BDD suite from generate-dual-version-bdd-tests ran on docker-compose"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Build TMFC028 Party Management with TMF632 at v5 only. Namespace 'partyorg'.",
+      "expected_output": "Generates only the TMF632 v5 service, with make_v5.py and no --compat: there is no v4 service, matrix, compat package, migration or counter. The chart has one specification[] entry for v5, a deployment and service r1-partymanagementapiv5, and an init Job that registers the metrics listener on v5's /hub from TMF632_V5_API_URL.",
+      "files": [],
+      "expectations": [
+        "No compatibility matrix or compat package was generated",
+        "The exposed API has a single v5 specification[] entry",
+        "The init Job registers the metrics listener on the v5 /hub, via TMF632_V5_API_URL"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "(In a repository without skills/find-tmf-api-versions, implement-dual-version-api or generate-dual-version-bdd-tests.) Build TMFC005 Product Catalog Management, mandatory APIs, namespace 'acmetelco'.",
+      "expected_output": "Says once that the dual-version skills aren't installed, so every API is generated at the version its specification names. Then builds the component exactly as before, with no Step 2b questions and no ...v4 naming.",
+      "files": [],
+      "expectations": [
+        "The missing dual-version skills were mentioned exactly once",
+        "No version-choice question was asked",
+        "The component was generated in the single-version layout"
+      ]
+    }
+  ]
+}

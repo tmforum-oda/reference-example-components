@@ -1,0 +1,109 @@
+{
+  "api": "TMF620",
+  "envPrefix": "TMF620",
+  "versions": [
+    "v4",
+    "v5"
+  ],
+  "componentName": "productcatalogmanagement",
+  "basePaths": {
+    "v4": "/tmf-api/productCatalogManagement/v4",
+    "v5": "/tmf-api/productCatalogManagement/v5"
+  },
+  "specFiles": {
+    "v4": "../../productCatalogV4Microservice/implementation/api/swagger.yaml",
+    "v5": "../../productCatalogV5Microservice/implementation/api/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml"
+  },
+  "metricsEnv": "PRODCAT_METRICS_URL",
+  "resources": {
+    "catalog": {
+      "v4": {
+        "path": "catalog",
+        "schema": "Catalog",
+        "create": "Catalog_Create"
+      },
+      "v5": {
+        "path": "productCatalog",
+        "schema": "ProductCatalog",
+        "type": "ProductCatalog",
+        "fvo": "ProductCatalog_FVO",
+        "defaults": {},
+        "lastUpdate": false
+      }
+    },
+    "category": {
+      "v4": {
+        "path": "category",
+        "schema": "Category",
+        "create": "Category_Create"
+      },
+      "v5": {
+        "path": "category",
+        "schema": "Category",
+        "type": "Category",
+        "fvo": "Category_FVO",
+        "defaults": {},
+        "lastUpdate": false
+      }
+    },
+    "productOffering": {
+      "v4": {
+        "path": "productOffering",
+        "schema": "ProductOffering",
+        "create": "ProductOffering_Create"
+      },
+      "v5": {
+        "path": "productOffering",
+        "schema": "ProductOffering",
+        "type": "ProductOffering",
+        "fvo": "ProductOffering_FVO",
+        "defaults": {
+          "lifecycleStatus": "In design"
+        },
+        "lastUpdate": true
+      }
+    },
+    "productOfferingPrice": {
+      "v4": {
+        "path": "productOfferingPrice",
+        "schema": "ProductOfferingPrice",
+        "create": "ProductOfferingPrice_Create"
+      },
+      "v5": {
+        "path": "productOfferingPrice",
+        "schema": "ProductOfferingPrice",
+        "type": "ProductOfferingPrice",
+        "fvo": "ProductOfferingPrice_FVO",
+        "defaults": {
+          "lifecycleStatus": "In design",
+          "priceType": "recurring"
+        },
+        "lastUpdate": true
+      }
+    },
+    "productSpecification": {
+      "v4": {
+        "path": "productSpecification",
+        "schema": "ProductSpecification",
+        "create": "ProductSpecification_Create"
+      },
+      "v5": {
+        "path": "productSpecification",
+        "schema": "ProductSpecification",
+        "type": "ProductSpecification",
+        "fvo": "ProductSpecification_FVO",
+        "defaults": {
+          "lifecycleStatus": "In design"
+        },
+        "lastUpdate": true
+      }
+    }
+  },
+  "cleanupOrder": [
+    "productOffering",
+    "productOfferingPrice",
+    "productSpecification",
+    "category",
+    "catalog"
+  ]
+}

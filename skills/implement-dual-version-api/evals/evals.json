@@ -1,0 +1,54 @@
+{
+  "skill_name": "implement-dual-version-api",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The TMF632 compatibility matrix in specs/92-partymanagement-tmf632-v4-v5 has been reviewed. Implement TMF632 v4 and v5 side by side in PartyManagement.",
+      "expected_output": "Checks that no row needs review, runs apply_chart.py --dry-run and stops because PartyManagement's v4 deployment is not called ...v4 (rename-release rule), proposing the separate rename release instead of continuing.",
+      "files": [],
+      "expectations": [
+        "The skill checked the matrix for rows with needsReview true",
+        "The skill ran the rename-release check before generating code",
+        "It stopped and proposed a separate, earlier rename release for the v4 deployment",
+        "No chart or service files were changed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Generate the TMF632 compat package from the reviewed draft matrix in skills/implement-dual-version-api/tests/tmf632/matrix.json and tell me what still has to be written by hand.",
+      "expected_output": "Runs generate_rules.py, reports the hand-written stub (CM1, contactMedium), instantiates the package, runs npm install, npm run generate and npm test, and stops with the stub's failing row test and what the rule must do, without editing lib/.",
+      "files": [],
+      "expectations": [
+        "scripts/generate_rules.py and scripts/instantiate.py were run",
+        "The hand-written stub CM1 is reported with its row and what it must translate",
+        "The skill stopped before the services and chart steps because a stub remains",
+        "Nothing under lib/ was edited",
+        "rules/index.js in the package has a TODO(handWritten) stub for CM1"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "For a new component, I only want TMF638 Service Inventory at v5. Create the v5 service.",
+      "expected_output": "Uses make_v5.py without --compat (v5-only mode), with --api TMF638, writes the service with /hub and events, runs npm install and npm test (the generic tests pass), and says the chart has one specification[] entry and the initialization Job registers on v5.",
+      "files": [],
+      "expectations": [
+        "make_v5.py was run without --compat",
+        "No compat package, migration or compatibility matrix was created",
+        "The generic tests of the v5 service pass",
+        "The answer says the initialization Job registers the metrics listener on v5"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Add TMF620 v5 next to v4 in a copy of the Product Catalog chart 1.4.6, using the reviewed TMF620 matrix.",
+      "expected_output": "Runs the retrofit steps in order: generate_rules (no stubs), instantiate with npm test, the V4 folder rename, apply_v4.py, make_v5.py, apply_chart.py and diagram.mjs, then runs every test suite and lists the changed files and bumped image versions.",
+      "files": [],
+      "expectations": [
+        "The steps ran in the order of SKILL.md",
+        "The v4 service tests, the v5 service tests and the compat package tests pass",
+        "Chart.yaml was bumped to 1.5.0 and values.yaml has component.tmf620v5.enabled true",
+        "The changed files and image version bumps are listed for the user"
+      ]
+    }
+  ]
+}

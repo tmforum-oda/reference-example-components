@@ -95,15 +95,16 @@ api:
       url: http://observability-opentelemetry-collector.monitoring.svc.cluster.local:4318/v1/traces
 
 metrics:
-  image: lesterthomas/openmetrics:1.0    # reuse existing image
+  image: {dockerhub-namespace}/{componentnamelower}metrics:1.0.0
+  versionLabel: {componentnamelower}metrics-1.0.0
 
 partyrole:
-  image: lesterthomas/partyroleapi:1.1   # reuse existing image
-  versionLabel: partyroleapi-1.1
+  image: tmforumodacanvas/partyroleapi:1.0.0   # shared image
+  versionLabel: partyroleapi-1.0.0
 
 permissionspec:
-  image: lesterthomas/permissionspecapi:0.20   # reuse existing image
-  versionLabel: permissionspecapi-0.20
+  image: tmforumodacanvas/permissionspecapi:1.0.0   # shared image
+  versionLabel: permissionspecapi-1.0.0
   enabled: true                          # default: use permissionspec over partyrole
 
 # Add one section per additional optional API:
@@ -186,13 +187,16 @@ spec:
       port: 8080
     {{- end }}
 
-    # MCP Server (optional, only when MCPServer.enabled)
+    # MCP Server (optional, only when MCPServer.enabled). The Component v1 CRD requires
+    # `specification` on every exposed API, so the MCP fields go in a specification[]
+    # entry; with them at the root the Component is refused (#90).
     {{- if .Values.component.MCPServer.enabled }}
     - name: {componentname}mcp
-      implementation: {{.Release.Name}}-{componentname}mcp
-      apiType: mcp
-      path: /{{.Release.Name}}-{{.Values.component.name}}/mcp
-      port: 8080
+      specification:
+      - implementation: {{.Release.Name}}-{componentname}mcp
+        apiType: mcp
+        path: /{{.Release.Name}}-{{.Values.component.name}}/mcp
+        port: 8080
     {{- end }}
 
     dependentAPIs:
@@ -451,7 +455,7 @@ spec:
     spec:
       containers:
       - name: {{.Release.Name}}-roleinitialization
-        image: lesterthomas/roleinitialization:0.6
+        image: {{.Values.roleinitialization.image}}
         env:
         - name: RELEASE_NAME
           value: {{.Release.Name}}
