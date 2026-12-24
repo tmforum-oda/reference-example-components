@@ -13,7 +13,7 @@ The server now runs on `mcp>=2.3.0,<3`. Behaviour of the tools, resources and pr
 - **Stateless Streamable HTTP.** There are no sessions and no `initialize` handshake. The server never sets `Mcp-Session-Id`. Clients call `server/discover` instead.
 - **Required headers.** Every POST must carry `MCP-Protocol-Version`; a request without it gets HTTP 400. `Mcp-Method` and, for `tools/call`, `prompts/get` and `resources/read`, `Mcp-Name` must match the request body, or the request gets HTTP 400.
 - **Origin validation.** A request whose `Origin` header is not allowed gets HTTP 403. Requests without an `Origin` header and requests from `localhost`, `127.0.0.1` and `[::1]` are always allowed. Add other browser origins, comma-separated, with `MCP_ALLOWED_ORIGINS`. CORS uses the same list, where it used to allow `*`.
-- **Cache hints.** `tools/list` returns `ttlMs` (300000) and `cacheScope` (`public`).
+- **Cache hints.** `tools/list` returns `ttlMs` (300000) and `cacheScope` (`private`).
 
 ### Breaking changes in the SDK that affect this code
 
