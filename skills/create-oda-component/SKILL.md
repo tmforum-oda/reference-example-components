@@ -113,6 +113,12 @@ Components in this repository publish their images to the **`tmforumodacanvas`**
 
 This is used in `dockerbuild-config.yaml` and `values.yaml`.
 
+`dockerbuild-config.yaml` has **one `organization` for every image**, and the workflow publishes only there. Never change it for one component, and never give a single image entry its own namespace.
+- **In this repository**, `values.yaml` must pull from `tmforumodacanvas`, even if the user names another namespace. Otherwise the chart pulls images that CI never publishes.
+  - Tell the user this, and use `tmforumodacanvas`.
+  - If they still want their own namespace (for a private fork or a local test), they build and push those images themselves (`python scripts/images.py build {image}`, then `docker tag` and `docker push`). Set only `values.yaml` to their namespace, and say in the summary that the workflow won't publish them.
+- **In another repository** with a `dockerbuild-config.yaml`, its `organization` is the namespace: use it, or ask.
+
 ---
 
 ## Step 4 — Generate Source Code

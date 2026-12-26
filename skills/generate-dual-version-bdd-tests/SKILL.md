@@ -8,7 +8,15 @@ description: >
 
 This skill writes `source/<C>/tests/bdd` for one API. The support code and step definitions come from `templates/bdd`, the same for every API; the features are generated from the API's specifications and its reviewed `matrix.json`; what only a person can know (default values, realistic test data, the scenarios of rows the generator can't write) is drafted and then reviewed with the user.
 
-Run it after `implement-dual-version-api`: it reads the v5 service's `service.config.json` and the compat package's `compat.config.json`.
+Run it after `implement-dual-version-api`: it reads the v5 service's `service.config.json` and the compat package's `compat.config.json` (for services written by hand, see step 1).
+
+## Before you start: check, then stop if needed
+
+1. **The matrix is reviewed.** No row in `matrix.json` may have `needsReview: true`, because the compatibility Rules test the review's decisions. If any row does, stop and go back to `build-tmf-compatibility-matrix`, step 4. Don't decide a row yourself.
+2. **The services exist.**
+   - Dual version needs the compat package and the v5 service.
+   - v5 only needs the v5 service.
+   - If they're missing, stop: `implement-dual-version-api` comes first. Name what is missing, and write nothing under `tests/bdd`.
 
 ## Steps
 
@@ -21,6 +29,16 @@ In the commands, `S` is `skills/generate-dual-version-bdd-tests/scripts`, `<C>` 
    ```
 
    Leave out `--compat` for a v5-only API. Add `--metrics-env` if the component already has a variable for the metrics URL (`PRODCAT_METRICS_URL` for Product Catalog).
+
+   **Services written by hand** (Product Catalog's TMF620, #87) don't have these two files.
+   - **No `service.config.json`:** add `--v5-spec <the v5 OAS the service runs>`, and `--api TMFxxx` for a v5-only API.
+   - **No `compat.config.json`:** generate one from the reviewed matrix into a folder at the compat package's depth, so its relative spec paths resolve. Then give that folder as `--compat`:
+
+     ```powershell
+     python skills/implement-dual-version-api/scripts/generate_rules.py <spec folder>/matrix.json --out source/<C>/shared/bdd-compat-config --component-name r1-<component.name> --spec-paths v4=../../<x>V4Microservice/implementation/api/swagger.yaml,v5=../../<x>V5Microservice/implementation/api/<v5 file>
+     ```
+
+     Only `compat.config.json` is read. Delete the folder once `bdd.config.json` is reviewed.
 
    The script lists what it could not be sure of under `review` in `bdd.config.json`:
    - a required v5 attribute with no known default (TMF620's `priceType`);

@@ -7,6 +7,7 @@
                           [--dockerbuild dockerbuild-config.yaml --v5-service-dir <x>V5Microservice
                            --v5-dockerfile <x>-v5-dockerfile]
                           [--changelog "TMFxxx v5 alongside v4 ..."] [--dry-run]
+    python apply_chart.py --chart charts/<Component> --rename-check TMFxxx   # step 2, before any generation
 
 What it changes (references/chart-changes.md):
 
@@ -357,6 +358,24 @@ def edit_dockerbuild(s, v4_image, metrics_image, compat_rel, v5_name, v5_dockerf
 
 # ---------------------------------------------------------------- main
 
+def rename_check(chart, api):
+    """Step 2: does the exposed API's v4 implementation already follow rule 7 (...v4)?
+    Needs only the chart, so it runs before the compat package exists. Raises
+    RenameReleaseNeeded, or returns the implementation."""
+    tpls = templates_of(Path(chart))
+    comp = next((p for p, s in tpls.items() if re.search(r"^kind: Component\s*$", s, re.M)), None)
+    if not comp:
+        raise AnchorMissing("templates: no kind: Component")
+    lines = tpls[comp].split("\n")
+    start, end, _, name = exposed_block(lines, api.upper())
+    impls = re.findall(r"^\s+-?\s*implementation: (\S+)\s*$", "\n".join(lines[start:end]), re.M)
+    if not impls:
+        raise AnchorMissing(f"component template: {name} has no implementation:")
+    if not any(re.search(r"v4$", i) for i in impls):
+        raise RenameReleaseNeeded(impls[0])
+    return next(i for i in impls if re.search(r"v4$", i))
+
+
 def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service_dir=None,
           v5_dockerfile=None, changelog=None, dry_run=False, v4_renames=None, greenfield=False):
     chart, compat = Path(chart), Path(compat)
@@ -464,8 +483,11 @@ def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--chart", required=True)
-    ap.add_argument("--compat", required=True, help="the compat package (made by instantiate.py, npm installed and generated)")
-    ap.add_argument("--v5-spec-url", required=True, help="the v5 OAS URL for the specification[] entry")
+    ap.add_argument("--compat", help="the compat package (made by instantiate.py, npm installed and generated)")
+    ap.add_argument("--v5-spec-url", help="the v5 OAS URL for the specification[] entry")
+    ap.add_argument("--rename-check", metavar="TMFXXX",
+                    help="only check rule 7 for this API's exposed API (step 2): exit 2 if its v4 implementation "
+                         "isn't ...v4. Needs only --chart, so it runs before the compat package exists")
     ap.add_argument("--metrics", help="the metrics microservice folder")
     ap.add_argument("--dockerbuild", help="dockerbuild-config.yaml")
     ap.add_argument("--v5-service-dir", help="the v5 service folder, relative to the component source folder")
@@ -477,6 +499,19 @@ def main(argv=None):
                     help="a new component (create-oda-component): no chart or image version bumps, no changelog line")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.rename_check:
+        try:
+            print(f"rule 7 holds: the v4 implementation is {rename_check(a.chart, a.rename_check)}")
+            return 0
+        except RenameReleaseNeeded as e:
+            print(f"rename release needed: the v4 implementation is {e}, not ...v4 "
+                  "(references/chart-changes.md, spec §3 rule 7).", file=sys.stderr)
+            return 2
+        except AnchorMissing as e:
+            print(f"rename check: anchor not found: {e}", file=sys.stderr)
+            return 1
+    if not (a.compat and a.v5_spec_url):
+        ap.error("--compat and --v5-spec-url are required (except with --rename-check)")
     try:
         changed = apply(a.chart, a.compat, a.v5_spec_url, a.metrics, a.dockerbuild, a.v5_service_dir, a.v5_dockerfile, a.changelog, a.dry_run,
                         dict(r.split("=", 1) for r in a.v4_rename), a.greenfield)

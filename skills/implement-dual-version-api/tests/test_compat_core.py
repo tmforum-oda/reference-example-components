@@ -129,6 +129,24 @@ class Golden:
         if all(self.src.values()) and "MCP_PAYLOADS" in self.env:
             self.assertIn("# skipped 0", r.stdout, tail)
 
+    def test_check_examples(self):
+        # #87's MCP examples are clean; put back the v4-only constraint T8 took out and it is refused
+        if "MCP_PAYLOADS" not in self.env:
+            self.skipTest("#87 MCP example payloads not found")
+        r = run(["node", "scripts/check-examples.js", self.env["MCP_PAYLOADS"]], self.pkg, self.env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"{len(PAYLOADS)} example(s) checked, 0 refused", r.stdout)
+        bad = self.tmp / "bad-examples"
+        bad.mkdir(exist_ok=True)
+        pop = json.loads((Path(self.env["MCP_PAYLOADS"]) / "productOfferingPrice.json").read_text(encoding="utf-8"))
+        pop["constraint"] = [{"id": "525", "name": "PriceRuleNo1"}]
+        (bad / "productOfferingPrice.json").write_text(json.dumps(pop), encoding="utf-8")
+        (bad / "notes.json").write_text("{}", encoding="utf-8")
+        r = run(["node", "scripts/check-examples.js", str(bad)], self.pkg, self.env)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("constraint: TMF620-COMPAT-422-V4ONLY-ATTR", r.stdout)
+        self.assertIn("skipped", r.stdout, "a file not named after a resource is not checked")
+
 
 @unittest.skipUnless(shutil.which("node") and shutil.which("npm"), "node and npm are needed")
 class TMF620Template(Golden, unittest.TestCase):

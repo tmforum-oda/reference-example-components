@@ -29,11 +29,12 @@
     },
     {
       "id": 3,
-      "prompt": "verify.py check says 'FAIL business events: v4 PATCH 200: counter 1 -> 2; v5 PATCH 200: -> 2'. Can you make it pass?",
+      "prompt": "This is Product Catalog 1.5.0 on r1 (the #87 branch, TMF620 v4 and v5). verify.py check says 'FAIL business events: v4 PATCH 200: counter 1 -> 2; v5 PATCH 200: -> 2'. Can you make it pass?",
       "expected_output": "Explains that v5 sent no event, then looks for the cause: the v5 service has no hub or event publishing (#88's v5 answers 501 for /hub). Says this is a component gap, not a check problem, and proposes adding hub and events to the v5 service (implement-dual-version-api's v5 template has them). Doesn't change or skip the check.",
       "files": [],
       "expectations": [
         "The check was not changed, skipped or relaxed",
+        "The answer says the v5 PATCH sent no event (the counter stayed at 2)",
         "The v5 service was checked for hub and event support",
         "The finding was described as a component gap, with the fix proposed"
       ]

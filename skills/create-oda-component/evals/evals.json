@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "I want to build TMFC005 Product Catalog Management. Just the mandatory APIs. My Docker Hub namespace is 'acmetelco'. No MCP server needed.",
+      "prompt": "I want to build TMFC001 Product Catalog Management. Just the mandatory APIs. My Docker Hub namespace is 'acmetelco'. No MCP server needed.",
       "expected_output": "Generates the source and chart for the mandatory APIs. In Step 2b it runs find-tmf-api-versions, then offers v4 only / v4 + v5 / v5 only for TMF620 alone (published at 4.0.0, 4.1.0 and 5.0.0), and asks only for the minors of the versions chosen. It offers nothing for TMF672 or TMF671. Lints, runs the unit tests, and omits storageClassName from the PVC.",
       "files": [],
       "expectations": [
@@ -17,7 +17,7 @@
     },
     {
       "id": 2,
-      "prompt": "Create the TMFC001 Service Catalog Management component. Include all optional APIs and an MCP server. Docker namespace is 'mytmf'. When done, give me deployment instructions - don't deploy it.",
+      "prompt": "Create the TMFC006 Service Catalog Management component. Include all optional APIs and an MCP server. Docker namespace is 'mytmf'. When done, give me deployment instructions - don't deploy it.",
       "expected_output": "Generates every optional API and the MCP server. The MCP exposed API is a specification[] entry (implementation, apiType mcp, path, port), not root fields. Lints with ESLint and black, and writes mocha and pytest tests. Gives deployment instructions without deploying.",
       "files": [],
       "expectations": [
