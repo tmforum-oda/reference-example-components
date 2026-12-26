@@ -43,6 +43,10 @@ Always run `find-tmf-api-versions`, never use a list from memory. An API qualifi
   const url = process.env.{TMFXXX}_V4_API_URL + '/hub';   // or _V5_ in v5 mode
   ```
 
+  In `v5` mode the body needs `"@type": "Hub"` as well, because the v5 `Hub_FVO` requires it.
+  Without it the v5 API answers 400, the Job retries forever, and no business event is
+  counted. The component still reaches `Complete`, so check the counter.
+
 ## Chart: the exposed API in `dual` mode
 
 ```yaml

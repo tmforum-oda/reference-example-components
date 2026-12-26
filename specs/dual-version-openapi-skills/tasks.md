@@ -357,9 +357,21 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
       - The business-event PATCH changes the suite's name attribute instead of `description`, which TMF632's Individual doesn't have.
       - `ctk.py` runs the newer Cypress CTKs too (config in `/ctk`, reports in `/reports`). `report.py` describes the seed that was used, and doesn't count hooks as steps.
 
-### T19. Greenfield pilot
+### T19. Greenfield pilot ✅ done
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
 - **Done:** spec §7, criterion 4.
+- **Result (2026-11-29):** TMFC012 Resource Inventory with TMF639 ([its tasks](../00-resourceinventory-tmf639-v4-v5/tasks.md)).
+  - **v4 + v5:** on `feature/resourceinventory-tmf639-v4-v5`, not pushed. On docker-desktop, `ri1-resourceinventory` reached `Complete` with two TMF639 ExposedAPIs. Its BDD suite passes on docker-compose and through the gateway: 176/176 scenarios.
+  - **v5 only** (scratch): `ri5-resourceinventory` reached `Complete` with one v5 ExposedAPI. CRUD works through the gateway, and the business-event counter went up (0 → 3).
+  - **Not run:** the TMF639 CTKs, which wait for the go-ahead to pull the images.
+  - **Skill changes the pilot showed** (`d2524b8`, `cb850ec`):
+    - **Subtypes:** a v4 endpoint that is a v5 `@type` under another path (`--subtype`).
+    - **Enums:** named enum schemas are compared, and renamed values are mapped (the `enumMap` rule, with generated BDD scenarios).
+    - **References:** `relatedEntityWrapper` handles a v4 object that becomes a v5 list.
+    - **Spec parsing:** `_RES` wrappers and server URL variables.
+    - **v4:** PUT.
+    - **`apply_chart --greenfield`**.
+    - **create-oda-component:** Step 2b asks how to map a folded v4 endpoint. The v5-only init Job sends `"@type": "Hub"`; without it the component still reaches `Complete` but counts no events.
 
 ### T20. Golden test and evals
 - Run the full skill chain on TMF620 and compare with #87 (spec §6).
