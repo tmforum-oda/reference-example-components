@@ -13,6 +13,7 @@
 
 // testData/ is drafted per API and reviewed; loaded on first use, so the support
 // code (and its unit tests) work before it exists
+const { nameAttr } = require('./config');
 let testData;
 const data = new Proxy({}, { get: (_, k) => (testData = testData || require('../testData'))[k] });
 
@@ -32,7 +33,7 @@ function lookup(world, alias) {
 function remember(world, version, kind, alias, res, sent) {
   if (res.status === 201 && res.body && res.body.id) {
     world.track(version, kind, res.body.id);
-    named(world)[alias] = { kind, id: res.body.id, name: res.body.name, version, sent, created: res.body };
+    named(world)[alias] = { kind, id: res.body.id, name: res.body[nameAttr(kind)], version, sent, created: res.body };
   }
 }
 

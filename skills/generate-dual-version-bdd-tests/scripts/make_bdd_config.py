@@ -143,8 +143,11 @@ def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics
         "basePaths": dict(cc["basePaths"]) if cc else {"v5": sc["basePath"]},
         "specFiles": {"v5": rel(v5_file)},
     }
+    v4_defs = {}
     if cc:
         cfg["specFiles"] = {"v4": rel(compat / cc["specs"]["v4"]), "v5": rel(v5_file)}
+        v4_spec = load_spec(compat / cc["specs"]["v4"])
+        v4_defs = v4_spec.get("definitions") or (v4_spec.get("components") or {}).get("schemas") or {}
     if metrics_env:
         cfg["metricsEnv"] = metrics_env
     review = []
@@ -157,6 +160,8 @@ def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics
         if cc:
             c = cc["resources"][key]
             r["v4"] = {"path": c["v4Segment"], "schema": c["v4Def"]}
+            if f"{c['v4Def']}_Create" in v4_defs:
+                r["v4"]["create"] = f"{c['v4Def']}_Create"
         props = properties(spec, v5def)
         fvo = f"{v5def}_FVO" if f"{v5def}_FVO" in schemas(spec) else None
         req = required(spec, fvo) if fvo else set()
@@ -167,6 +172,10 @@ def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics
             defaults[p] = value
             if reason:
                 review.append(f"resources.{key}.v5.defaults.{p}: {reason}")
+        if "name" not in fprops:
+            strings = sorted(p for p in req if (fprops.get(p) or {}).get("type") == "string" and p != "@type")
+            r["nameAttr"] = strings[0] if strings else "id"
+            review.append(f"resources.{key}.nameAttr: {v5def} has no name; the suite names it by {r['nameAttr']}")
         v5 = {"path": sc["resources"][v5def]["segment"], "schema": v5def, "type": v5def}
         if fvo:
             v5["fvo"] = fvo

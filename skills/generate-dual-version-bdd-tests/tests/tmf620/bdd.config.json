@@ -19,7 +19,8 @@
     "catalog": {
       "v4": {
         "path": "catalog",
-        "schema": "Catalog"
+        "schema": "Catalog",
+        "create": "Catalog_Create"
       },
       "v5": {
         "path": "productCatalog",
@@ -33,7 +34,8 @@
     "category": {
       "v4": {
         "path": "category",
-        "schema": "Category"
+        "schema": "Category",
+        "create": "Category_Create"
       },
       "v5": {
         "path": "category",
@@ -47,7 +49,8 @@
     "productOffering": {
       "v4": {
         "path": "productOffering",
-        "schema": "ProductOffering"
+        "schema": "ProductOffering",
+        "create": "ProductOffering_Create"
       },
       "v5": {
         "path": "productOffering",
@@ -63,7 +66,8 @@
     "productOfferingPrice": {
       "v4": {
         "path": "productOfferingPrice",
-        "schema": "ProductOfferingPrice"
+        "schema": "ProductOfferingPrice",
+        "create": "ProductOfferingPrice_Create"
       },
       "v5": {
         "path": "productOfferingPrice",
@@ -80,7 +84,8 @@
     "productSpecification": {
       "v4": {
         "path": "productSpecification",
-        "schema": "ProductSpecification"
+        "schema": "ProductSpecification",
+        "create": "ProductSpecification_Create"
       },
       "v5": {
         "path": "productSpecification",

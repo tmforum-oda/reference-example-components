@@ -20,6 +20,11 @@ for (const v of VERSIONS) {
 // Deletion order for cleanup: things that refer to others go first.
 const CLEANUP_ORDER = SUITE.cleanupOrder || RESOURCES.slice().reverse();
 
+// The attribute a resource is named by (the test run id goes there; lists filter on it)
+function nameAttr(resource) {
+  return (SUITE.resources[resource] && SUITE.resources[resource].nameAttr) || 'name';
+}
+
 function stripTrailingSlash(url) {
   return url.replace(/\/+$/, '');
 }
@@ -67,4 +72,4 @@ function resourceUrl(config, version, resource, id) {
   return `${config.baseUrls[version]}/${segment}${id ? '/' + encodeURIComponent(id) : ''}`;
 }
 
-module.exports = { SUITE, API, ENV, VERSIONS, RESOURCES, RESOURCE_PATHS, CLEANUP_ORDER, loadConfig, resourceUrl, isLocalHost };
+module.exports = { SUITE, API, ENV, VERSIONS, RESOURCES, RESOURCE_PATHS, CLEANUP_ORDER, nameAttr, loadConfig, resourceUrl, isLocalHost };

@@ -168,7 +168,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - For TMF620, the draft differs from #87 only in the two values it flagged: `priceType` and the cleanup order (a `productOffering`/`category` cycle). The reviewed config is `tests/tmf620/bdd.config.json`.
   - The instance passes #87's 22 support unit tests plus 10 generic ones (32/32). TMF632 v5 only passes the generic tests (`tests/test_support_layer.py`: 7/7).
 
-### T12. Feature generator
+### T12. Feature generator ✅ done
 - Generates, from `matrix.json` and the OAS:
   - F000 connectivity;
   - CRUD per resource, in both versions;
@@ -178,6 +178,17 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - It drafts domain test data and the per-version builders for review.
 - It checks that every lossy row has a scenario.
 - **Done:** for TMF620, the generated features cover the same rows as #87's F001–F008. They pass 348/348, or as many scenarios as are generated, on the #88 compose stack.
+- **Result:**
+  - `scripts/generate_features.py` writes F000 connectivity, CRUD and lifecycle per resource, cross-version, compatibility and end-to-end features. Values are sampled from the two specs (`scripts/samples.py`), and warning paths are turned into v4 names with the compat renames.
+  - The step definitions are generic templates.
+  - The first run drafts `testData/test-data.yaml` for review, together with its loader and unit test.
+  - `test/features.test.js` checks every create body in the features against its version's create schema.
+  - The coverage check gives every lossy row a `Rule`. For TMF620 that's 39 rows: 31 get full scenarios and 8 get `@SkipTest` skeletons with a `TODO(review)`: G8, G9, RP1, AT1, CV1, C1, O6 and O7.
+  - #87 hand-wrote the scenarios for the rows behind RP1, AT1, CV1, O6 and O7 (party roles, attachments, characteristic values, embedded prices). Those stay a review step.
+  - On the #88 compose stack, with #87's test data, 260 of the 262 generated scenarios pass.
+    - The 2 failures (O8, P6) are a real #88 defect: v4 accepts a `productOfferingTerm[].duration.amount` of 1.5, which v5 stores as an integer. The skills' compat package refuses it with `422-TYPE`.
+    - The first run also found that #88's v4 stores a characteristic relationship `href` that isn't a URI, after which v5 answers a read with a 500.
+  - Golden tests: `tests/test_features.py`, with the live run under `BDD_LIVE=1` (only O8 and P6 may fail). Together with T11's tests, 14 of 14 pass.
 
 ### T13. `generate-dual-version-bdd-tests` skill
 - `SKILL.md`, the review step for test data, and evals.

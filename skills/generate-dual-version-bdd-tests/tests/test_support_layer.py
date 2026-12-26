@@ -29,7 +29,7 @@ sys.path.insert(0, str(IMPL / "tests"))
 from make_bdd_config import make_config  # noqa: E402
 from instantiate_bdd import instantiate, NotReviewed  # noqa: E402
 from make_v5 import make  # noqa: E402
-from test_compat_core import source  # noqa: E402
+from test_compat_core import source, run as run_node  # noqa: E402,F401
 from test_v5_service import NPM, node_tests  # noqa: E402
 
 NODE = shutil.which("node") and shutil.which("npm")

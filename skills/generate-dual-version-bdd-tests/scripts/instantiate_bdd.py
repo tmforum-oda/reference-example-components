@@ -26,8 +26,8 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL / "templates" / "bdd"
 # Files instantiate owns; everything else in the suite folder is left as it is
-OWNED = ["clients", "support", "features/step-definition/Hooks.js", "cucumber.js", "package.json",
-         "docker-compose.yaml", "scripts/run-local.js", "test/generic.test.js", ".gitignore"]
+OWNED = ["clients", "support", "features/step-definition", "cucumber.js", "package.json",
+         "docker-compose.yaml", "scripts/run-local.js", "test/generic.test.js", "test/features.test.js", ".gitignore"]
 
 
 class NotReviewed(Exception):
