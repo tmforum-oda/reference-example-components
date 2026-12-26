@@ -319,6 +319,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - `helm lint` and `helm template` pass, with and without MCP.
   - Rerun on that chart, the planner reports "no rename release needed".
   - Still to do: the 1.0.3 → 1.0.4 upgrade check on the local Canvas (ExposedAPI UID kept, one listener), then the matrix.
+
 ### T19. Greenfield pilot
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
 - **Done:** spec §7, criterion 4.
