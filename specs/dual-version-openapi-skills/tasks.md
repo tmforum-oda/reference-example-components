@@ -318,7 +318,14 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
     - README "Upgrading to chart 1.0.4" section and the regenerated diagram (verified).
   - `helm lint` and `helm template` pass, with and without MCP.
   - Rerun on that chart, the planner reports "no rename release needed".
-  - Still to do: the 1.0.3 → 1.0.4 upgrade check on the local Canvas (ExposedAPI UID kept, one listener), then the matrix.
+  - **Local Canvas upgrade check** (docker-desktop, a new release `pm1` beside `r1`): installed the published chart 1.0.3, with published images and the post-renderer; created one Individual through v4 (counter 1); then upgraded to 1.0.4 with `partymanagementapi:1.0.1-local` and `partymanagementinitialization:1.1.0-local` (revision 2).
+    - All 3 ExposedAPI UIDs were kept (`…-party-management-v4` is `7a77e735…`, before and after), and the Component is `Complete`.
+    - `pm1-partymanagementapi` was replaced by `pm1-partymanagementapiv4`, and the old deployment, service and Job are gone. The Job `pm1-partymgmtinit` ran and completed.
+    - Still one metrics listener (the same id, `a2bbd22e…`). The v4 API logged `listener already registered for callback http://pm1-partymanagement-sm:4000/listener`.
+    - The seeded Individual reads back (200). A create after the upgrade took the counter from 1 to 2, so each event is counted once.
+    - `--reuse-values` renders for 1.0.4, because the chart adds no new values.
+  - **Found (already in the published image, not caused by the rename):** `PATCH /individual/{id}` answers `500 Internal database error` (`patchIndividual: TypeError: Cannot convert undefined or null to object`). It does the same on the published `partymanagementapi:1.0.0`, reproduced with a local Mongo. This needs fixing before the v5 work relies on v4 PATCH (the BDD cross-version update scenarios).
+  - `pm1` is still installed. Next: the TMF632 matrix.
 
 ### T19. Greenfield pilot
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
