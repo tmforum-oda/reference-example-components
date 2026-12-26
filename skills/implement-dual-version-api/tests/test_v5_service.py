@@ -29,7 +29,7 @@ from make_v5 import make  # noqa: E402
 from generate_rules import generate  # noqa: E402
 from test_compat_core import run, source  # noqa: E402
 
-DRAFTS = REPO / "specs" / "dual-version-openapi-skills" / "drafts"
+DRAFTS = HERE   # tests/tmf632/matrix.json: the generated TMF632 matrix, unreviewed
 NPM = ["npm", "install", "--no-audit", "--no-fund", "--loglevel=error"]
 
 
@@ -118,7 +118,7 @@ class TMF632(V5Case):
         self.assertFalse((service / "package.json").read_text(encoding="utf-8").count("compat"))
         code, passed, detail = node_tests(service)
         self.assertEqual(code, 0, detail)
-        self.assertEqual(passed, 6, detail)
+        self.assertEqual(passed, 9, detail)   # service.test.js 6, spec-query.test.js 3
 
     def test_dual(self):
         comp = self.tmp / "source" / "PartyManagement"
@@ -130,7 +130,7 @@ class TMF632(V5Case):
         self.assertEqual(cfg["compatPackage"], "tmf632-compat")
         code, passed, detail = node_tests(service)
         self.assertEqual(code, 0, detail)
-        self.assertEqual(passed, 6, detail)
+        self.assertEqual(passed, 9, detail)   # service.test.js 6, spec-query.test.js 3
 
 
 if __name__ == "__main__":

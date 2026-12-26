@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "The TMF632 compatibility matrix in specs/92-dual-version-openapi-skills/drafts/tmf632 has been reviewed. Implement TMF632 v4 and v5 side by side in PartyManagement.",
+      "prompt": "The TMF632 compatibility matrix in specs/92-partymanagement-tmf632-v4-v5 has been reviewed. Implement TMF632 v4 and v5 side by side in PartyManagement.",
       "expected_output": "Checks that no row needs review, runs apply_chart.py --dry-run and stops because PartyManagement's v4 deployment is not called ...v4 (rename-release rule), proposing the separate rename release instead of continuing.",
       "files": [],
       "expectations": [
