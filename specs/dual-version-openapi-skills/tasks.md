@@ -4,14 +4,14 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 
 ## Phase 0: Decide
 
-### T0. Settle the open questions (spec §9)
-- Where the skills live: `skills/` here, or the `tm-forum-oda-consumer` plugin.
-- Whether v5 `/hub` and events are in scope.
-- Whether to offer "v5 only".
-- Which retrofit pilot to use (the proposal is TMF632).
-- Whether to ask for the diagram plugin change.
-- Raise the issue for this work, and fill in the spec's Issue row.
-- **Done:** each answer is recorded in spec §9 with its date.
+### T0. Settle the open questions (spec §9) ✅ done
+- Decided 2026-11-28, recorded in spec §9:
+  - the skills live in `skills/` here;
+  - no v5 `/hub` or events in this version;
+  - `create-oda-component` offers v4 only, v4 + v5, or v5 only;
+  - TMF632 is the first retrofit pilot;
+  - ask the diagram plugin for one row per `specification[]` entry (T22).
+- Still to do: raise the issue for this work, and fill in the spec's Issue row.
 
 ## Phase 1: Version check and matrix
 
@@ -79,7 +79,8 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - converting v4-format documents on read;
   - a value check for polymorphic subtypes;
   - the API root, the health check and a Dockerfile.
-- **Done:** with the TMF620 OAS, the #87 v5 unit tests pass (25). With the TMF632 v5 OAS, it starts and answers CRUD in a smoke test.
+- The template works on its own too, for the v5-only mode (spec §4.3): with no compat library, it doesn't convert v4-format documents.
+- **Done:** with the TMF620 OAS, the #87 v5 unit tests pass (25). With the TMF632 v5 OAS, it starts and answers CRUD in a smoke test, both with and without the compat library.
 
 ### T9. Metrics, chart and docs templates
 - The compatibility endpoint and counter for the metrics microservice.
@@ -95,7 +96,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - **Done:** applied to Product Catalog chart 1.4.6, the rendered chart matches 1.5.0 from #88, except for image tags and wording.
 
 ### T10. `implement-dual-version-api` skill
-- `SKILL.md` ties T5 to T9 together, for both retrofit and greenfield modes.
+- `SKILL.md` ties T5 to T9 together, for the retrofit, greenfield and v5-only modes.
 - It stops before a rename release, and stops on any hand-written stub.
 - Evals.
 - **Done:** run end to end on TMF620 v4.0.0 → v5.0.0 in a scratch copy of Product Catalog 1.4.6. The result passes all the #87 unit tests (spec §6 golden test, part 1).
@@ -151,13 +152,14 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - **Done:** a dry run on Product Catalog reports that nothing qualifies. A dry run on Party Management proposes the rename release, then the matrix.
 
 ### T17. `create-oda-component` changes
-- Step 2b (spec §5), and the Step 4, 5 and 6b changes.
+- Step 2b (spec §5): v4 only, v4 + v5, or v5 only for each qualifying API, asking only for the minors of the chosen versions.
+- The Step 4, 5 and 6b changes. For a v5-only API, leave out the initialization Job and tell the user that the business-event counter stays empty, because v5 has no `/hub` in this version.
 - `references/dual-version.md`.
 - The MCP `specification[]` fix in `references/chart-patterns.md`.
 - **Fallback:** if the dual-version skills aren't installed, it says so once and continues with v4 only.
 - Update the skill's evals.
 - **Done:**
-  - Step 2b offers the choice only for qualifying APIs, never for TMF672, and lists the minor versions.
+  - Step 2b offers the three choices only for qualifying APIs, never for TMF672, and lists the minor versions.
   - Without the new skills installed, the skill's behaviour is unchanged.
 
 ## Phase 6: Pilots and contribution
@@ -168,13 +170,21 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - **Done:** spec §7, criterion 3. Record the results and every skill change in this file.
 
 ### T19. Greenfield pilot
-- Generate a component with a qualifying API through `create-oda-component`, choosing v4 + v5. Use one that isn't already in this repository, so the result is clean.
+- Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
 - **Done:** spec §7, criterion 4.
 
 ### T20. Golden test and evals
 - Run the full skill chain on TMF620 and compare with #87 (spec §6).
 - Run every skill's evals.
 - **Done:** spec §7, criteria 2, 5, 6 and 7.
+
+### T22. Diagram plugin: one row per `specification[]` entry
+- Draft a request for the `generate-component-svg-diagram` plugin (in `tm-forum-oda-consumer`):
+  - draw one exposed-API row per `specification[]` entry, labelled with its major version;
+  - read `implementation`, `apiType` and `path` from the entry when the API itself has none.
+- Include the wrapper script from T9 as the reference behaviour, and the Product Catalog chart as the test case.
+- When the plugin supports it, remove the wrapper from `implement-dual-version-api` and render with the plugin directly.
+- **Done:** the request is drafted, and posted when the user asks. Once the plugin is released, the wrapper is gone and the Product Catalog diagram renders the same.
 
 ### T21. Ready to contribute (maintainer decision)
 - Decide how to split the work into PRs. A suggested order:

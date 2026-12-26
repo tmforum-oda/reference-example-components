@@ -5,7 +5,7 @@
 | Issue | not raised yet |
 | Builds on | #87 / PR #88: TMF620 v4 and v5 on one v5-format store in the Product Catalog component (`specs/87-productcatalog-tmf620-v4-v5/`) |
 | Where the skills go | `skills/` in this repository, next to `skills/create-oda-component` |
-| Status | Draft for review |
+| Status | Draft; open questions decided 2026-11-28 (§9) |
 | Tasks | [tasks.md](tasks.md) |
 
 ## 1. Goal
@@ -27,6 +27,8 @@ The skills work in two modes:
 
 - **Retrofit:** add v5 to an API that an existing component already serves at v4, such as the components in this repository.
 - **Greenfield:** called from `create-oda-component` while it generates a new component, so the reference implementation serves v4 and v5 from the start.
+
+`create-oda-component` can also generate a qualifying API at **v5 only**. That uses the v5 service template from these skills, with no translation, migration or matrix (§5).
 
 ## 2. Which APIs qualify
 
@@ -77,7 +79,7 @@ These were settled in #87, and the skills apply them by default. The reason for 
 8. **Internal URLs come from env vars that the chart sets** (`TMFxxx_V4_API_URL`), so a later rename only needs a chart change.
 9. **The compatibility counter** is `<component>_tmfxxx_compatibility_total{code,kind,resource,operation}`.
 10. **Chart switch:** `component.tmfxxxv5.enabled` (default `true`). With it off, the component exposes v4 only, and data is still stored in the v5 format.
-11. **Out of scope by default**, as in #87: `/hub` and events on v5, import and export jobs, and moving federation or the MCP server to v5. Each is a later option (§9).
+11. **Out of scope in this first version**, as in #87: `/hub` and events on v5 (decided, §9), import and export jobs, and moving federation or the MCP server to v5. Each is later work.
 
 ## 4. The skills
 
@@ -172,6 +174,7 @@ There are six skills. Each is a folder under `skills/`, with a `SKILL.md`, `refe
 - **Images:** `dockerbuild-config.yaml` entries and Dockerfiles, with every changed image's version bumped.
 - **Retrofit only:** if the v4 deployment or the initialization Job needs renaming (§3, rule 7), the skill stops and proposes the separate rename release first.
 - **Greenfield:** the migration is still generated. On an empty database it does nothing, and it keeps the two modes the same.
+- **v5-only mode** (greenfield only, for `create-oda-component`): generates just the v5 service, its deployment and service `<release>-<api>v5`, and one `specification[]` entry. There is no translation library, migration, compatibility counter or matrix.
 
 ### 4.4 `generate-dual-version-bdd-tests`
 
@@ -238,20 +241,25 @@ The changes are small, so that the skill keeps working on its own if the dual-ve
 
 - **New Step 2b, "API versions"**, after the API selection in Step 2:
   1. For each selected core exposed API, run `find-tmf-api-versions`.
-  2. Offer the v4 + v5 choice **only for APIs that qualify**. For every other API, the current behaviour stays: a single version.
+  2. Offer a choice of versions **only for APIs that qualify**. For every other API, the current behaviour stays: a single version.
   3. Never offer it for TMF672, which stays v5 as today. Say why in one line.
   4. For each qualifying API, ask:
 
      > "TMF622 Product Ordering is published at v4.0.0 and v5.0.0. Which do you want?
      > - v4 only (as today)
      > - v4 and v5 side by side, over one store in the v5 format (recommended)
+     > - v5 only
      >
      > Which minor versions? v4: 4.0.0 · v5: 5.0.0"
 
-     When there are several minors, it lists them all, for example TMF620's 4.0.0 and 4.1.0.
-- **Step 4:** for each API chosen as v4 + v5, generate the v4 service as today, named `<api>V4Microservice`, then call `build-tmf-compatibility-matrix` (with its review gate) and `implement-dual-version-api` in greenfield mode.
-- **Step 5:** names deployments and services `…v4` and `…v5` from the start, so no rename release is ever needed later. Each dual API gets two `specification[]` entries.
-- **New optional Step 6b:** offers `generate-dual-version-bdd-tests`. Step 9's summary lists what was generated per version.
+     It asks only for the minors of the versions chosen. When there are several minors, it lists them all, for example TMF620's 4.0.0 and 4.1.0.
+- **Step 4**, for each API:
+  - **v4 only:** as today.
+  - **v4 + v5:** generate the v4 service as today, named `<api>V4Microservice`, then call `build-tmf-compatibility-matrix` (with its review gate) and `implement-dual-version-api` in greenfield mode.
+  - **v5 only:** call `implement-dual-version-api` in v5-only mode (§4.3), named `<api>V5Microservice`.
+- **Events with v5 only:** the generated v5 service has no `/hub` in this version (§9). The component's initialization Job, which registers the metrics microservice on `/hub`, is left out for a v5-only API, so its business-event counter stays empty. The skill tells the user this when they choose v5 only, and Step 8's chart README says so.
+- **Step 5:** names deployments and services `…v4` and `…v5` from the start, so no rename release is ever needed later. A dual API gets two `specification[]` entries, and a v5-only API gets one.
+- **New optional Step 6b:** for v4 + v5 APIs, offers `generate-dual-version-bdd-tests`. Step 9's summary lists what was generated per version.
 - **`references/`:** gains a short `dual-version.md` that points to the new skills and lists the decisions in §3.
 
 **Fix found along the way:** the MCP exposed API pattern in `references/chart-patterns.md` puts `implementation` and `apiType` at the top level, with no `specification[]`, which the Canvas refuses. PR #90 fixed the same problem in Product Catalog. The pattern needs the same fix.
@@ -286,8 +294,9 @@ The changes are small, so that the skill keeps working on its own if the dual-ve
    - The upgrade from the previous published chart keeps the ExposedAPI UIDs and the seed data.
    - The v4 CTK passes.
 4. **Greenfield pilot:**
-   - `create-oda-component`, on a component with a qualifying API, offers the v4 + v5 choice only for that API. It doesn't offer it for TMF672, or for an API with no v5.
-   - The generated component reaches `Complete` on the local Canvas, with two ExposedAPIs, and its BDD suite passes.
+   - `create-oda-component`, on a component with a qualifying API, offers v4 only, v4 + v5 and v5 only for that API. It doesn't offer them for TMF672, or for an API with no v5.
+   - With v4 + v5, the generated component reaches `Complete` on the local Canvas, with two ExposedAPIs, and its BDD suite passes.
+   - With v5 only, the component reaches `Complete` with one v5 ExposedAPI, and CRUD works through the gateway.
 5. **Product Catalog:** run on Product Catalog, the skills report that no further API qualifies, and why.
 6. **Standalone:** `create-oda-component` without the new skills installed behaves exactly as today.
 7. **Skill evals:** each skill has evals in the `skills/skill-creator` format, covering when it triggers and its main outputs, and they pass.
@@ -299,10 +308,10 @@ The changes are small, so that the skill keeps working on its own if the dual-ve
 - **CTK coverage.** v5 CTKs are not published for every API, and a reviewer found the TMF620 v5 CTK's default payload doesn't match the contract (PR #88). The verify skill records what it could and couldn't run.
 - **Large APIs.** TMF622 and TMF637 have bigger resource trees than TMF620, so the matrix may run to many more rows. The review gate and the per-row unit tests keep that manageable.
 
-## 9. Open questions
+## 9. Decisions (2026-11-28)
 
-1. **Where do the skills live long term?** In `skills/` here, next to `create-oda-component`, or in the `tm-forum-oda-consumer` plugin, which has a related `implement-oda-component` skill and the TMF knowledge corpus? This spec assumes `skills/` here.
-2. **Should v5 `/hub` and events be in scope** for generated v5 services, or stay a later option as in #87?
-3. **Should `create-oda-component` also offer "v5 only"** for qualifying APIs? That needs no dual-version skills, but it is a different v5 service template.
-4. **Which retrofit pilot should come first?** This spec proposes TMF632 (Party Management), which is small and has two resources. TMF637 or TMF638 would exercise more rule kinds.
-5. **Should the diagram plugin get one row per `specification[]` entry upstream,** so the wrapper script can be dropped?
+1. **Where the skills live:** in `skills/` in this repository, next to `create-oda-component`, for now.
+2. **v5 `/hub` and events:** not in this first version. Generated v5 services have no `/hub` and publish no events, as in #87. Events stay on v4.
+3. **"v5 only":** yes. `create-oda-component` offers three choices for each qualifying API: v4 only, v4 + v5 side by side, or v5 only (§5).
+4. **First retrofit pilot:** TMF632 Party Management.
+5. **Diagram plugin:** yes. Ask the `generate-component-svg-diagram` plugin to draw one exposed-API row per `specification[]` entry, and to read `implementation`, `apiType` and `path` from the entry. The wrapper script stays in the implementation skill until the plugin supports this, and is removed then (T22).
