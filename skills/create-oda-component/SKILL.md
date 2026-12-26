@@ -102,6 +102,8 @@ Then ask **only for the minors of the chosen versions**, defaulting to the one i
 
 Record each choice as `mode: v4 | dual | v5` with its minors. Steps 4, 5 and 6b use it.
 
+**Before you settle on `dual`, compare the resources of the two versions.** v5 sometimes folds several v4 endpoints into one. For example, TMF639 v4 `/physicalResource` and `/logicalResource` are v5 `/resource` with `@type` `PhysicalResource` or `LogicalResource`. When a v4 endpoint has no v5 endpoint of its own, tell the user and ask how to map it. The usual answer is "map to the v5 endpoint by `@type`": pass `--subtype <v4 path>=<v5 path>:<v5 @type>` to `build-tmf-compatibility-matrix`. Otherwise the matrix pairs the endpoint with nothing, and the v4 service serves data that v5 can't see.
+
 ---
 
 ## Step 3 — Gather Docker Registry Info

@@ -124,16 +124,18 @@ def edit_package(s, name, rel):
     return json.dumps(pkg, indent=2) + '\n'
 
 
-SERVICE_REQUIRE = "const {createResource, patchResource, deleteResource} = require('../utils/resourceOperations');\n"
+SERVICE_REQUIRE = "const {createResource, patchResource, updateResource, deleteResource} = require('../utils/resourceOperations');\n"
 
 
 def edit_service(s, v4def):
-    """Point create, patch and delete of one resource at resourceOperations."""
+    """Point create, patch, update (PUT, where the API has it) and delete of one resource at resourceOperations."""
     if 'resourceOperations' in s:
         return s
-    for op, fn in (('create', 'createResource'), ('patch', 'patchResource'), ('delete', 'deleteResource')):
+    for op, fn in (('create', 'createResource'), ('patch', 'patchResource'), ('update', 'updateResource'), ('delete', 'deleteResource')):
         opid = f'{op}{v4def}'
         start = re.search(r'exports\.' + opid + r' = (?:async )?function\(req, res, next\) \{\n', s)
+        if not start and op == 'update':
+            continue   # PUT is optional (TMF639 v4 has it for logicalResource only)
         if not start:
             raise AnchorMissing(f'{v4def}Service.js: exports.{opid}')
         end = s.find('\n};\n', start.end())

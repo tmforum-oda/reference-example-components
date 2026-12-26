@@ -63,7 +63,10 @@ class Spec:
         elif 'openapi' in doc:
             self.kind, self.schemas = 'v5', (doc.get('components') or {}).get('schemas', {})
             servers = doc.get('servers') or [{}]
-            self.base = re.sub(r'^https?://[^/]+', '', servers[0].get('url', ''))
+            url = servers[0].get('url', '')
+            for k, v in (servers[0].get('variables') or {}).items():   # TMF639 v5: url '{apiRoot}', the path in its default
+                url = url.replace('{' + k + '}', str(v.get('default', '')))
+            self.base = re.sub(r'^https?://[^/]+', '', url)
         else:
             raise ValueError(f'{source}: neither Swagger 2.0 nor OpenAPI 3')
         self.title = (doc.get('info') or {}).get('title', '')
@@ -214,7 +217,14 @@ def describe(spec, prop):
     if not isinstance(prop, dict):
         return {'kind': 'prim', 'type': 'any'}
     if '$ref' in prop:
-        return {'kind': 'ref', 'schema': refname(prop['$ref'])}
+        name = refname(prop['$ref'])
+        target = spec.schemas.get(name) or {}
+        if target.get('type') in ('string', 'integer', 'number', 'boolean') and not target.get('properties') and not target.get('allOf'):
+            # a named primitive, usually an enum (TMF639 ResourceOperationalStateType): compare its values
+            d = describe(spec, target)
+            d['schema'] = name
+            return d
+        return {'kind': 'ref', 'schema': name}
     if 'oneOf' in prop or 'anyOf' in prop:
         members = [refname(x['$ref']) if '$ref' in x else x.get('type', 'any') for x in prop.get('oneOf', prop.get('anyOf'))]
         return {'kind': 'oneOf', 'members': members}

@@ -79,6 +79,17 @@ class ProductCatalogV4(unittest.TestCase):
             r = run(["node", "-e", f"require('{m}')"], self.service)
             self.assertEqual(r.returncode, 0, f"{m}: {r.stderr[-800:]}")
 
+    def test_put_is_a_patch_that_clears_what_the_body_leaves_out(self):
+        # TMF639 v4 PUT /logicalResource/{id}: attributes v4 shows and the body omits are removed;
+        # the id, href and @type stay; attributes only v5 sees are kept by the patch itself
+        js = ("const {replaceAsPatch} = require('./utils/resourceOperations');"
+              "const p = replaceAsPatch({id: 'a', href: '/a', '@type': 'Catalog', name: 'old', description: 'd', lifecycleStatus: 'x'},"
+              " {name: 'new', id: 'other'});"
+              "console.log(JSON.stringify(p));")
+        r = run(["node", "-e", js], self.service)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        self.assertEqual(json.loads(r.stdout.strip().splitlines()[-1]), {"name": "new", "description": None, "lifecycleStatus": None})
+
     def test_87_v4_unit_tests_pass(self):
         files = sorted(str(f.relative_to(self.service)) for f in (self.service / "test").glob("*.test.js"))
         r = run(["node", "--test", *files], self.service)

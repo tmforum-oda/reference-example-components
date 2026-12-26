@@ -30,6 +30,8 @@ With dual running, the deployments and services are `<release>-<api>v4` and `<re
 
 In a **greenfield** component (`create-oda-component`), name everything `…v4` and `…v5` from the start, so you never need one.
 
+Run `apply_chart.py` there with `--greenfield`. The chart and every image stay at their first version (no Chart.yaml bump, no changelog line), and the README section leaves out what only an upgrade needs: the migration of existing v4 data and the `--reuse-values` warning.
+
 ## What the script changes
 
 | File | Change |

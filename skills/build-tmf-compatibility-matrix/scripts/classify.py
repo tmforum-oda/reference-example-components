@@ -63,6 +63,21 @@ def shape(d):
 
 # ---------------------------------------------------------------- common v5 patterns
 
+def value_map(e4, e5, threshold=0.6):
+    """Enum values renamed between versions, by similarity (TMF639: enable -> enabled,
+    shutdown -> shuttingDown). Each v5 value is used once."""
+    from difflib import SequenceMatcher
+    only4, only5 = sorted(map(str, e4 - e5)), sorted(map(str, e5 - e4))
+    sim = lambda a, b: SequenceMatcher(None, a.lower(), b.lower()).ratio()
+    pairs = sorted(((sim(a, b), a, b) for a in only4 for b in only5), reverse=True)
+    out, used = {}, set()
+    for s, a, b in pairs:
+        if s >= threshold and a not in out and b not in used:
+            out[a] = b
+            used.add(b)
+    return out
+
+
 def wrapper_inner(d4, d5):
     """v5 'related entity' wrapper: v4 is a flat ref with `role`, v5 is {role, <inner>} where
     <inner> carries the id (RelatedPlaceRefOrValue.place, RelatedEntityRefOrValue.entity, ...)."""
@@ -360,10 +375,17 @@ class Matrix:
             self.formats.append((p4, d4.get('format'), d5.get('format')))
         e4, e5 = set(d4.get('enum') or []), set(d5.get('enum') or [])
         if (e4 or e5) and e4 != e5:
-            self.add(group, kind='enum-change', resource=res, v4Path=p4, v5Path=p5,
-                     v4=', '.join(sorted(map(str, e4))) or 'any', v5=', '.join(sorted(map(str, e5))) or 'any',
-                     toV5='Refuse values v5 does not allow', toV4='Warn on values v4 does not allow',
-                     code=self.code('422-ENUM'), warning='W-ENUM', needsReview=True)
+            vmap = value_map(e4, e5) if e4 and e5 else {}
+            renamed = ', '.join(f'`{a}` → `{b}`' for a, b in sorted(vmap.items()))
+            row = self.add(group, kind='enum-change', resource=res, v4Path=p4, v5Path=p5,
+                           v4=', '.join(sorted(map(str, e4))) or 'any', v5=', '.join(sorted(map(str, e5))) or 'any',
+                           toV5=(f'Map {renamed}; refuse other values v5 does not allow' if vmap else 'Refuse values v5 does not allow'),
+                           toV4=(f'Map back; leave out other values v4 does not allow, with a warning' if vmap
+                                 else 'Leave out values v4 does not allow, with a warning'),
+                           code=self.code('422-ENUM'), warning='W-ENUM', needsReview=True,
+                           notes='renamed values found by similarity' if vmap else None)
+            if vmap:
+                row['valueMap'] = dict(sorted(vmap.items()))
 
     def add_pattern(self, pattern, res, p4, p5, d4, d5):
         info = PATTERN_TEXT[pattern]
@@ -371,6 +393,7 @@ class Matrix:
         if existing:
             existing['resources'] = sorted(set(existing['resources']) | {res})
             existing['v5Path'] = ', '.join(sorted(set(existing['v5Path'].split(', ')) | {p5}))
+            existing['v4Path'] = ', '.join(sorted(set(existing['v4Path'].split(', ')) | {p4}))
             return
         row = self.add(info['group'], kind='common-pattern', pattern=pattern, resource=None, resources=[res],
                        v4Path=p4, v5Path=p5, v4=shape(d4), v5=shape(d5), title=info['title'],

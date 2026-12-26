@@ -167,37 +167,93 @@ function relatedParty({ attr = 'relatedParty', v4Schema = 'RelatedParty', wrappe
 }
 
 // ---------------------------------------------------------------------------
-// common.relatedEntityWrapper (RW): v4 flat ref with `role` is v5 {role, <inner>: ref}
+// common.relatedEntityWrapper (RW): v4 flat ref with `role` is v5 {role, <inner>: ref}.
+// The reference keys move into <inner>; everything else (role, TMF639 resourceRelationship's
+// relationshipType and characteristics) stays on the wrapper.
+// one: v4 has a single object where v5 has a list (TMF639 place). v4 reads the first entry;
+// further entries are left out with W-V5ONLY-ATTR, and a v4 PATCH of the attribute is refused
+// (409, as for any entry v4 can't show) so that it can't delete them.
 
-function relatedEntityWrapper({ attr, wrapper, inner, refType, v4Schema }) {
+function relatedEntityWrapper({ attr, wrapper, inner, refType, v4Schema, one = false }) {
   const KEYS = ['id', 'href', 'name', '@referredType', '@schemaLocation', '@baseType'];
+  const wrap = r => {
+    if (!r || typeof r !== 'object' || r[inner]) return r;
+    const t = r['@type'];
+    const ref = { '@type': t && t !== wrapper && t !== v4Schema ? t : refType };
+    KEYS.forEach(k => { if (r[k] !== undefined) ref[k] = r[k]; });
+    const w = { '@type': wrapper, [inner]: ref };
+    Object.keys(r).forEach(k => { if (KEYS.indexOf(k) < 0 && k !== '@type') w[k] = r[k]; });
+    return w;
+  };
+  const flatten = r => {
+    if (!r || typeof r !== 'object' || !r[inner]) return r;
+    const flat = {};
+    KEYS.forEach(k => { if (r[inner][k] !== undefined) flat[k] = r[inner][k]; });
+    Object.keys(r).forEach(k => { if (k !== inner && k !== '@type') flat[k] = r[k]; });
+    return flat;
+  };
   return {
     kind: 'common-pattern', pattern: 'common.relatedEntityWrapper',
     toV5(doc) {
-      const list = doc[attr];
-      if (!Array.isArray(list)) return;
-      doc[attr] = list.map(r => {
-        if (!r || typeof r !== 'object' || r[inner]) return r;
-        const ref = { '@type': r['@type'] && r['@type'] !== wrapper ? r['@type'] : refType };
-        KEYS.forEach(k => { if (r[k] !== undefined) ref[k] = r[k]; });
-        const w = { '@type': wrapper, [inner]: ref };
-        if (r.role !== undefined) w.role = r.role;
-        return w;
-      });
+      const v = doc[attr];
+      if (one && v && typeof v === 'object' && !Array.isArray(v)) doc[attr] = [wrap(v)];
+      else if (Array.isArray(v)) doc[attr] = v.map(wrap);
     },
-    toV4(doc) {
-      const list = doc[attr];
-      if (!Array.isArray(list)) return;
-      doc[attr] = list.map(r => {
-        if (!r || typeof r !== 'object' || !r[inner]) return r;
-        const flat = {};
-        KEYS.forEach(k => { if (r[inner][k] !== undefined) flat[k] = r[inner][k]; });
-        if (r.role !== undefined) flat.role = r.role;
-        return flat;
-      });
+    toV4(doc, rc) {
+      const v = doc[attr];
+      if (!Array.isArray(v)) return;
+      const flat = v.map(flatten);
+      if (!one) { doc[attr] = flat; return; }
+      if (!flat.length) { delete doc[attr]; return; }
+      doc[attr] = flat[0];
+      for (let i = 1; i < flat.length; i++) {
+        rc.out.warnings.push({ code: 'W-V5ONLY-ATTR', path: `${attr}[${i}]`, detail: `${rc.api} v4 has one ${attr}` });
+      }
+      if (flat.length > 1) rc.out.omitted.push(attr);
     },
     mapSegment({ seg, v4Name }) {
       return v4Schema && v4Name === v4Schema && KEYS.indexOf(seg) >= 0 ? [inner, seg] : undefined;
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// enum-change: the allowed values changed. `map` renames v4 values to v5 ones (TMF639
+// operationalState enable -> enabled); any other v4 value v5 doesn't allow is refused, and
+// a stored value v4 doesn't allow is left out of v4 reads with W-ENUM. v4 filters are mapped.
+
+function enumMap({ at = '', attr, map = {}, v4Values = [], v5Values = [] }) {
+  const back = {};
+  Object.keys(map).forEach(k => { back[map[k]] = k; });
+  const join = (path, a) => (path ? `${path}.${a}` : a);
+  return {
+    kind: 'enum-change',
+    codes: { '422-ENUM': { reason: 'Value the v5 API does not allow' } },
+    toV5(doc, rc) {
+      forEachAt(doc, at, (node, path) => {
+        const v = node[attr];
+        if (v === undefined || v === null) return;
+        if (map[v] !== undefined) node[attr] = map[v];
+        else if (v5Values.length && v5Values.indexOf(v) < 0) {
+          rc.out.problems.push({ code: rc.code('422-ENUM'), path: join(path, attr), detail: `${rc.api} v5 does not allow ${JSON.stringify(v)}`,
+                                 hint: `use one of ${v4Values.filter(x => map[x] !== undefined || v5Values.indexOf(x) >= 0).join(', ')}` });
+        }
+      });
+    },
+    toV4(doc, rc) {
+      forEachAt(doc, at, (node, path) => {
+        const v = node[attr];
+        if (v === undefined || v === null) return;
+        if (back[v] !== undefined) node[attr] = back[v];
+        else if (v4Values.length && v4Values.indexOf(v) < 0) {
+          rc.out.warnings.push({ code: 'W-ENUM', path: join(path, attr), detail: `${rc.api} v4 does not allow ${JSON.stringify(v)}` });
+          delete node[attr];
+        }
+      });
+    },
+    filterValue(a, value) {   // a: the filter's dotted v4 path
+      const full = (at ? at.replace(/\[\]/g, '') + '.' : '') + attr;
+      return a === full && typeof value === 'string' && map[value] !== undefined ? map[value] : value;
     }
   };
 }
@@ -433,6 +489,6 @@ function handWritten({ row, kind, todo, v4Path, v5Path }) {
 }
 
 module.exports = {
-  handWritten, rootType, rename, ensureId, idToRef, relatedParty, relatedEntityWrapper,
+  handWritten, rootType, rename, ensureId, idToRef, relatedParty, relatedEntityWrapper, enumMap,
   attachment, contactMedium, characteristicValues, embeddedRefs, typeChange, forEachAt, CONTACT_MEDIUM_TYPES
 };

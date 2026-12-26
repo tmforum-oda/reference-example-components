@@ -203,3 +203,24 @@ class TMF632DualFeatures(unittest.TestCase):
         out = r.stdout + r.stderr
         self.assertEqual(r.returncode, 0, out[-3000:])
         self.assertNotIn("undefined", out)
+
+
+class EnumChange(unittest.TestCase):
+    """enum-change rows (found in T19, TMF639 administrativeState shutdown -> shuttingDown)."""
+
+    def test_scenarios_for_mapped_and_unmapped_values(self):
+        from types import SimpleNamespace
+        from generate_features import Compat
+        s = SimpleNamespace(api="TMF999", cc={}, matrix={"rows": []}, cfg={"resources": {"thing": {}}}, name_attr=lambda r: "name")
+        row = {"id": "T4", "kind": "enum-change", "resource": "thing", "v4Path": "state", "v5Path": "state",
+               "v4": "locked, retired, shutdown", "v5": "archived, locked, shuttingDown",
+               "valueMap": {"shutdown": "shuttingDown"}, "code": "TMF999-COMPAT-422-ENUM"}
+        text = "\n".join(Compat(s).enum_change(row))
+        self.assertIn("a v4 state 'shutdown' is stored as the v5 'shuttingDown'", text)
+        self.assertIn("| state | shutdown |", text, "the v4 filter uses the v4 value")
+        self.assertIn("a v5 state 'shuttingDown' is read through v4 as 'shutdown'", text)
+        self.assertIn("a v4 state 'retired' has no v5 value", text)
+        self.assertIn("'TMF999-COMPAT-422-ENUM'", text)
+        self.assertIn("a v5 state 'archived' has no v4 value", text)
+        self.assertIn("'W-ENUM' for 'state'", text)
+        self.assertNotIn("'locked'", text, "a value both versions allow needs no scenario")

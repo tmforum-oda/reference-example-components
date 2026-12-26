@@ -87,6 +87,8 @@ Run the steps from the repository root. In the commands:
    python S/apply_chart.py --chart charts/<C> --compat source/<C>/shared/<api>-compat --v5-spec-url <v5 OAS URL> --metrics source/<C>/openMetricsMicroservice --dockerbuild dockerbuild-config.yaml --v5-service-dir <x>V5Microservice --v5-dockerfile <x>-v5-dockerfile --v4-rename <x>Microservice=<x>V4Microservice --v4-rename <x>-dockerfile=<x>-v4-dockerfile
    ```
 
+   In greenfield dual, add `--greenfield` and leave out `--v4-rename`: the chart and images keep their first version. The chart README must exist first, so the script can insert its section.
+
    Then make the README edits that stay by hand (listed in the reference page), and run `npm test` in the metrics microservice.
 
 7. **Redraw the architecture diagram**, with one row per version:

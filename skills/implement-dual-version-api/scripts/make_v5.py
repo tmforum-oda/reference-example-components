@@ -110,7 +110,10 @@ def api_name_of(spec):
     """productCatalogManagement: from the servers URL (.../productCatalogManagement/v5/),
     else the title in camel case (Product Inventory -> productInventory)."""
     for s in spec.get("servers") or []:
-        m = re.search(r"/([A-Za-z]+)/v\d+/?$", s.get("url", ""))
+        url = s.get("url", "")
+        for k, v in (s.get("variables") or {}).items():   # TMF639: url '{apiRoot}', the path in its default
+            url = url.replace("{" + k + "}", str(v.get("default", "")))
+        m = re.search(r"/([A-Za-z]+)/v\d+/?$", url)
         if m:
             return m.group(1)
     words = re.findall(r"[A-Za-z]+", re.sub(r"^\s*TMF\d+\s*", "", spec["info"]["title"]))

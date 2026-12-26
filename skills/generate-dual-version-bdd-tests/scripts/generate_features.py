@@ -706,6 +706,58 @@ class Compat:
       And the response attribute '{p4}' is '{{{{id:{t}}}}}'
       And the response has no attribute '{p5}'"""]
 
+    def enum_change(self, row):
+        """A renamed enum value: each version reads and filters in its own values, and
+        a value only one version allows is refused (v4 write) or left out (v4 read)."""
+        s, r, rid = self.s, row["resource"], row["id"]
+        p4, p5 = row.get("v4Path"), row.get("v5Path")
+        vals = lambda v: [] if v in (None, "", "any") else [x.strip() for x in v.split(",")]  # noqa: E731
+        vmap, e4, e5 = row.get("valueMap") or {}, vals(row.get("v4")), vals(row.get("v5"))
+        if not (vmap and is_path(p4) and p4 == p5 and "." not in p4 and "[]" not in p4):
+            raise NotSampled("only a renamed top-level attribute with a value map is sampled")
+        a, out = p4, []
+        alias = lambda what: f"{rid.lower()} {what}"  # noqa: E731
+        for v4v, v5v in sorted(vmap.items()):
+            out.append(f"""    Scenario: {rid} - a v4 {a} '{v4v}' is stored as the v5 '{v5v}', and read back as '{v4v}'
+      When the 'v4' client creates the '{r}' '{alias(v4v)}' with:
+{doc({a: v4v})}
+      Then the response status is 201
+      And the response attribute '{a}' is '{v4v}'
+      When the 'v5' client retrieves the '{alias(v4v)}'
+      Then the response matches the {s.api} 'v5' specification
+      And the response attribute '{a}' is '{v5v}'
+      When the 'v4' client lists '{r}' resources with:
+        | {s.name_attr(r)} | {{{{name:{alias(v4v)}}}}} |
+        | {a} | {v4v} |
+      Then the list holds only '{alias(v4v)}'""")
+            out.append(f"""    Scenario: {rid} - a v5 {a} '{v5v}' is read through v4 as '{v4v}'
+      When the 'v5' client creates the '{r}' '{alias(v5v)}' with:
+{doc(self.complete_for_v4({a: v5v}, r))}
+      Then the response status is 201
+      When the 'v4' client retrieves the '{alias(v5v)}'
+      Then the response matches the {s.api} 'v4' specification
+      And the response attribute '{a}' is '{v4v}'
+      And the response has no compatibility warnings""")
+        for v in [x for x in e4 if x not in vmap and x not in e5]:
+            code = self.code(row.get("code") or "422-ENUM")
+            out.append(f"""    Scenario: {rid} - a v4 {a} '{v}' has no v5 value, so it is refused and nothing is stored
+      When the 'v4' client creates the '{r}' '{alias('refused')}' with:
+{doc({a: v})}
+      Then the response status is 422
+      And the response error code is '{code}'
+      And the response message mentions '{a}'
+      And nothing was stored under the name that was sent{self.counter(code, r, 'create')}""")
+        for v in [x for x in e5 if x not in vmap.values() and x not in e4]:
+            out.append(f"""    Scenario: {rid} - a v5 {a} '{v}' has no v4 value, so v4 leaves it out with a warning
+      When the 'v5' client creates the '{r}' '{alias(v)}' with:
+{doc(self.complete_for_v4({a: v}, r))}
+      Then the response status is 201
+      When the 'v4' client retrieves the '{alias(v)}'
+      Then the response matches the {s.api} 'v4' specification
+      And the response has the compatibility warning 'W-ENUM' for '{a}'
+      And the response has no attribute '{a}'""" + self.counter("W-ENUM", r, "read"))
+        return out
+
     def skeleton(self, row, why):
         bits = [f"toV5: {row.get('toV5')}", f"toV4: {row.get('toV4')}"]
         if row.get("code"):
@@ -723,7 +775,7 @@ class Compat:
         kind = row.get("kind")
         handler = {"v4-only-attr": self.v4_only, "v4-only-drop": self.v4_only_drop, "v5-only-attr": self.v5_only,
                    "v4-required": self.v4_required, "type-change": self.type_change,
-                   "rename": self.rename, "id-to-ref": self.id_to_ref}.get(kind)
+                   "rename": self.rename, "id-to-ref": self.id_to_ref, "enum-change": self.enum_change}.get(kind)
         try:
             if not handler:
                 raise NotSampled(f"the generator has no scenarios for {kind} rows")

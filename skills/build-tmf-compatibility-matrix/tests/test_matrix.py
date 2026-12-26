@@ -91,6 +91,21 @@ class Mini(unittest.TestCase):
         self.assertFalse([d for d in classify.defects(spec) if d['kind'] == 'discriminator-mapping-incomplete'],
                          'a _RES wrapper is not a subtype missing from the mapping')
 
+    def test_server_url_variable_gives_the_base_path(self):
+        # TMF639 v5: servers [{url: '{apiRoot}', variables: {apiRoot: {default: 'https://serverRoot/resourceInventory/v5'}}}]
+        import flatten
+        spec = flatten.Spec({'openapi': '3.0.1', 'servers': [{'url': '{apiRoot}', 'variables': {
+            'apiRoot': {'default': 'https://serverRoot/resourceInventory/v5'}}}], 'components': {'schemas': {}}})
+        self.assertEqual(spec.base, '/resourceInventory/v5')
+
+    def test_a_pattern_row_lists_every_v4_path(self):
+        m = classify.Matrix('TMF999', None, None)
+        d = {'kind': 'ref', 'schema': 'X'}
+        m.add_pattern('common.relatedEntityWrapper', 'thing', 'place', 'place', d, d)
+        m.add_pattern('common.relatedEntityWrapper', 'thing', 'relationship', 'relationship', d, d)
+        self.assertEqual(len(m.rows), 1)
+        self.assertEqual((m.rows[0]['v4Path'], m.rows[0]['v5Path']), ('place, relationship', 'place, relationship'))
+
     def test_rule_kinds(self):
         self.assertTrue(find(self.rows, 'v4-only-attr', v4='legacyCode'))
         self.assertTrue(find(self.rows, 'v5-only-attr', v5='externalIdentifier'))

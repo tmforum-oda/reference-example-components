@@ -217,7 +217,7 @@ def bump_image(lines, key):
     return new
 
 
-def edit_values(s, api, switch, v4key, v5key, metrics_key):
+def edit_values(s, api, switch, v4key, v5key, metrics_key, greenfield=False):
     if re.search(rf"^  {switch}:\s*$", s, re.M):
         return s, None
     lines = s.split("\n")
@@ -225,9 +225,11 @@ def edit_values(s, api, switch, v4key, v5key, metrics_key):
     lines[ce:ce] = [f"  # {api} v5 alongside v4 on the same data ({MARK}). false: v4 only",
                     "  # (the documents are still stored in the v5 format).",
                     f"  {switch}:", "    enabled: true"]
-    v4new = bump_image(lines, v4key)
-    if metrics_key:
-        bump_image(lines, metrics_key)
+    v4new = None
+    if not greenfield:   # a new component's images stay at their first version
+        v4new = bump_image(lines, v4key)
+        if metrics_key:
+            bump_image(lines, metrics_key)
     s4, e4 = top_block(lines, v4key)
     v5 = []
     for l in lines[s4:e4]:
@@ -312,7 +314,7 @@ def metrics_files(metrics, compat, api):
     return out
 
 
-def edit_dockerbuild(s, v4_image, metrics_image, compat_rel, v5_name, v5_dockerfile, v5_service, context, v4_renames=None):
+def edit_dockerbuild(s, v4_image, metrics_image, compat_rel, v5_name, v5_dockerfile, v5_service, context, v4_renames=None, greenfield=False):
     if re.search(rf"^  - name: {re.escape(v5_name)}\s*$", s, re.M):
         return s
     lines = s.split("\n")
@@ -327,6 +329,8 @@ def edit_dockerbuild(s, v4_image, metrics_image, compat_rel, v5_name, v5_dockerf
         raise AnchorMissing(f"dockerbuild-config.yaml: image {name}")
 
     def bump(name):
+        if greenfield:
+            return
         i, e = entry(name)
         for j in range(i, e):
             m = re.match(r"^(    version: )(\d+\.\d+\.\d+)\s*$", lines[j])
@@ -354,7 +358,7 @@ def edit_dockerbuild(s, v4_image, metrics_image, compat_rel, v5_name, v5_dockerf
 # ---------------------------------------------------------------- main
 
 def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service_dir=None,
-          v5_dockerfile=None, changelog=None, dry_run=False, v4_renames=None):
+          v5_dockerfile=None, changelog=None, dry_run=False, v4_renames=None, greenfield=False):
     chart, compat = Path(chart), Path(compat)
     cc = json.loads((compat / "compat.config.json").read_text(encoding="utf-8"))
     api, api_lower = cc["api"], cc["api"].lower()
@@ -407,9 +411,10 @@ def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service
     if metrics_dep:
         mk = re.search(r"image: \{\{\s*\.Values\.(\w+)\.image\s*\}\}", metrics_dep)
         metrics_key = mk.group(1) if mk else None
-    new_vals, _ = edit_values(vals, api, switch, v4key, v5key, metrics_key)
+    new_vals, _ = edit_values(vals, api, switch, v4key, v5key, metrics_key, greenfield)
     if new_vals != vals:
         changes[vals_p] = new_vals
+    if new_vals != vals and not greenfield:   # greenfield: the chart's first version
         chart_p = chart / "Chart.yaml"
         new_chart, version = edit_chart_yaml(chart_p.read_text(encoding="utf-8"), changelog)
         changes[chart_p] = new_chart
@@ -422,6 +427,9 @@ def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service
             "COMPONENT": comp_name.group(1) if comp_name else "<component>", "V4_PATH": cc["basePaths"]["v4"].rstrip("/"),
             "V5_PATH": cc["basePaths"]["v5"].rstrip("/"), "V4_NAME": v4name, "V5_NAME": v5name,
             "MATRIX_URL": cc.get("matrixUrl") or "compatibility-matrix.md", "SWITCH": switch, "V5_VALUES": v5key})
+        if greenfield:   # a new component has no v4 data to migrate and no earlier chart
+            section = re.sub(r"^\* \*\*Existing v4 data\*\*.*?\n(?=\n|\* )", "", section, flags=re.M | re.S)
+            section = re.sub(r"\nWhen upgrading from an earlier chart.*?\n(?=\n|\Z)", "", section, flags=re.S)
         text = readme_p.read_text(encoding="utf-8")
         new = edit_readme(text, section)
         if new != text:
@@ -443,7 +451,7 @@ def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service
         context = os.path.relpath(compat.parent.parent, root).replace(os.sep, "/")
         compat_rel = os.path.relpath(compat, root).replace(os.sep, "/")
         text = dockerbuild.read_text(encoding="utf-8")
-        new = edit_dockerbuild(text, v4_image, metrics_image, compat_rel, f"{v4_image}v5", v5_dockerfile, v5_service_dir, context, v4_renames)
+        new = edit_dockerbuild(text, v4_image, metrics_image, compat_rel, f"{v4_image}v5", v5_dockerfile, v5_service_dir, context, v4_renames, greenfield)
         if new != text:
             changes[dockerbuild] = new
 
@@ -465,11 +473,13 @@ def main(argv=None):
     ap.add_argument("--changelog", help="the Chart.yaml changelog line")
     ap.add_argument("--v4-rename", action="append", default=[], metavar="OLD=NEW",
                     help="a v4 folder or Dockerfile renamed for rule 7, e.g. productCatalogMicroservice=productCatalogV4Microservice (repeatable)")
+    ap.add_argument("--greenfield", action="store_true",
+                    help="a new component (create-oda-component): no chart or image version bumps, no changelog line")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     try:
         changed = apply(a.chart, a.compat, a.v5_spec_url, a.metrics, a.dockerbuild, a.v5_service_dir, a.v5_dockerfile, a.changelog, a.dry_run,
-                        dict(r.split("=", 1) for r in a.v4_rename))
+                        dict(r.split("=", 1) for r in a.v4_rename), a.greenfield)
     except RenameReleaseNeeded as e:
         print(f"not applied: the v4 implementation is {e}, not ...v4. Make the rename release first "
               "(references/chart-changes.md, spec §3 rule 7), then run this again.", file=sys.stderr)

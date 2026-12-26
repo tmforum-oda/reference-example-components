@@ -66,7 +66,20 @@ async function createResource(req, res, operationId) {
   events.publish({ resource, change: 'create', doc });
 }
 
-async function patchResource(req, res, operationId) {
+// PUT (TMF639 v4 updateLogicalResource): a v4 client replaces what it can see. It is
+// applied as a merge patch of the body plus null for every attribute the v4 view has and
+// the body leaves out, so attributes only v5 can see are kept (spec §3, rule 4).
+function replaceAsPatch(view, body) {
+  const patch = Object.assign({}, body);
+  for (const k of Object.keys(view)) {
+    if (!(k in patch) && ['id', 'href', '@type', '@baseType', '@schemaLocation'].indexOf(k) < 0) patch[k] = null;
+  }
+  delete patch.id;
+  delete patch.href;
+  return patch;
+}
+
+async function patchResource(req, res, operationId, replace) {
   const resourceType = getResponseType(req);
   const resource = storage.resourceOf(resourceType);
   const requestSchema = getPayloadSchema(req);
@@ -97,6 +110,7 @@ async function patchResource(req, res, operationId) {
     return sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, "No resource with given id"));
   }
 
+  if (replace) payload = replaceAsPatch(storage.toV4View(resource, stored).doc, payload);
   const patched = storage.patchStorage(resource, stored, payload);
   if (patched.problems.length) {
     return storage.sendProblems(res, patched.problems, resource, id, 'patch');
@@ -144,4 +158,8 @@ async function deleteResource(req, res, operationId) {
   if (storage.isV5(stored)) events.publish({ resource, change: 'delete', doc: stored });
 }
 
-module.exports = { createResource, patchResource, deleteResource };
+async function updateResource(req, res, operationId) {
+  return patchResource(req, res, operationId, true);
+}
+
+module.exports = { createResource, patchResource, updateResource, deleteResource, replaceAsPatch };

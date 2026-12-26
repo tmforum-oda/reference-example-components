@@ -28,7 +28,7 @@ from flatten import Spec, load, refname  # noqa: E402
 
 CV_KEYS = ['value', 'unitOfMeasure', 'valueFrom', 'valueTo']
 NO_RULE = {'type-required', 'href', 'format-change', 'create-stricter', 'patch-formats', 'status-codes',
-           'paging-status', 'event', 'v4-only-attr', 'v4-only-drop', 'v5-only-attr', 'enum-change', 'v4-required'}
+           'paging-status', 'event', 'v4-only-attr', 'v4-only-drop', 'v5-only-attr', 'v4-required'}
 
 
 # ---------------------------------------------------------------- spec lookups
@@ -162,6 +162,44 @@ class Generator:
             out[k].update(subtypeOf=base, v5Type=r['v5Type'], collection=out[base]['collection'])
         return out
 
+    def v4_subtype_has(self, v5schema, attr):
+        """True when a stored `v5schema` is read as a v4 subtype resource whose v4 schema
+        has `attr`. The match is exact, as in the compat package's keyFor."""
+        return any(r.get('v5Type') == v5schema and attr in props(self.v4, r['v4']['schema']) for r in self.res.values())
+
+    def wrapper_paths(self, row):
+        """(v4 path, v5 path) of each attribute of a related-entity wrapper row: the same
+        name in both versions (TMF639 place, resourceRelationship), else by position."""
+        p4s, p5s = paths(row['v4Path']), paths(row['v5Path'])
+        out = []
+        for i, p5 in enumerate(p5s):
+            name = leaf(p5).removesuffix('[]')
+            p4 = next((p for p in p4s if leaf(p).removesuffix('[]') == name), p4s[i] if i < len(p4s) else p4s[0])
+            out.append((p4, p5))
+        return out
+
+    def wrapper_of(self, res, p4, p5):
+        """The v5 wrapper of a related-entity row at p5: its schema, inner attribute and ref type,
+        the v4 schema, and whether v4 has one object where v5 has a list (TMF639 place)."""
+        o5 = schema_at(self.v5, self.v5def(res), parent(p5)) if parent(p5) else self.v5def(res)
+        o4 = schema_at(self.v4, self.v4def(res), parent(p4)) if parent(p4) else self.v4def(res)
+        d5 = props(self.v5, o5).get(leaf(p5).removesuffix('[]')) if o5 else None
+        d4 = props(self.v4, o4).get(leaf(p4).removesuffix('[]')) if o4 else None
+        if not (d4 and d5):
+            return None
+        wrapper = schema_at(self.v5, self.v5def(res), p5)
+        # the inner attribute: one reference (TMF639 ResourceRelationship.resource, not its
+        # resourceRelationshipCharacteristic list, whose entries also have an id)
+        cands = [(k, d) for k, d in props(self.v5, wrapper).items() if prop_refs(self.v5, d) and k != 'role'
+                 and 'id' in props(self.v5, prop_refs(self.v5, d)[0])] if wrapper else []
+        cands.sort(key=lambda kd: (kd[1].get('type') == 'array', not any(x.endswith('Ref') for x in prop_refs(self.v5, kd[1]))))
+        inner = [k for k, _ in cands]
+        if not (wrapper and inner):
+            return None
+        refs = prop_refs(self.v5, props(self.v5, wrapper)[inner[0]])
+        return {'wrapper': wrapper, 'inner': inner[0], 'ref': next((x for x in refs if x.endswith('Ref')), refs[0]),
+                'v4': schema_at(self.v4, self.v4def(res), p4), 'one': d5.get('type') == 'array' and d4.get('type') != 'array'}
+
     def rows(self, kind=None, pattern=None):
         return [r for r in self.m['rows'] if (kind is None or r['kind'] == kind) and (pattern is None or r.get('pattern') == pattern)]
 
@@ -246,6 +284,16 @@ class Generator:
                 if inner:
                     opaque += [x for x in prop_refs(self.v5, props(self.v5, wrapper)[inner[0]])[:1] if x not in opaque]
                     match[wrapper] = [f'{inner[0]}.id', 'role']
+        for r in self.rows(pattern='common.relatedEntityWrapper'):
+            # the rule moves the reference in and out of the wrapper: the walk leaves both alone
+            for res in self.resources_of(r):
+                for p4, p5 in self.wrapper_paths(r):
+                    w = self.wrapper_of(res, p4, p5)
+                    if not w:
+                        continue
+                    opaque += [x for x in (w['wrapper'], w['ref']) if x not in opaque]
+                    keys = props(self.v5, w['wrapper'])
+                    match[w['wrapper']] = [f"{w['inner']}.id"] + [k for k in ('role', 'relationshipType') if k in keys][:1]
         for r in self.rows(pattern='common.characteristicValue'):
             for p5, res in ((p5, res) for p5 in paths(r['v5Path']) for res in self.res_for_path(r, p5)):
                 base = schema_at(self.v5, self.v5def(res), p5)
@@ -390,17 +438,13 @@ class Generator:
                 self.add(res, r['id'], 'r.relatedParty()', share=True)
         for r in self.rows(pattern='common.relatedEntityWrapper'):
             for res in self.resources_of(r):
-                p5 = paths(r['v5Path'])[0]
-                wrapper = schema_at(self.v5, self.v5def(res), p5)
-                inner = [k for k, d in props(self.v5, wrapper).items() if prop_refs(self.v5, d) and k != 'role'] if wrapper else []
-                if not (wrapper and inner):
-                    self.stub(res, r, 'wrapper schema not found')
-                    continue
-                refs = prop_refs(self.v5, props(self.v5, wrapper)[inner[0]])
-                ref = next((x for x in refs if x.endswith('Ref')), refs[0])
-                v4schema = schema_at(self.v4, self.v4def(res), paths(r['v4Path'])[0])
-                self.add(res, r['id'], f"r.relatedEntityWrapper({{ attr: {js(leaf(p5).removesuffix('[]'))}, wrapper: {js(wrapper)}, "
-                                       f"inner: {js(inner[0])}, refType: {js(ref)}, v4Schema: {js(v4schema)} }})")
+                for p4, p5 in self.wrapper_paths(r):
+                    w = self.wrapper_of(res, p4, p5)
+                    if not w:
+                        self.stub(res, r, f'wrapper schema not found at {p5}')
+                        continue
+                    args = f"attr: {js(leaf(p5).removesuffix('[]'))}, wrapper: {js(w['wrapper'])}, inner: {js(w['inner'])}, refType: {js(w['ref'])}, v4Schema: {js(w['v4'])}"
+                    self.add(res, r['id'], f"r.relatedEntityWrapper({{ {args}{', one: true' if w['one'] else ''} }})")
         for r in self.rows('id-to-ref'):
             ref = r['v5'].strip('[]')
             target = next((k for k, x in self.res.items() if x['v5']['schema'] + 'Ref' == ref), None)
@@ -444,13 +488,20 @@ class Generator:
         for r in self.rows(pattern='common.contactMedium'):
             for res, p4, arr in self.sites(r):
                 self.add(res, r['id'], f"r.contactMedium({{ at: {js(p4 + ('[]' if arr else ''))} }})", share=True)
+        for r in self.rows('enum-change'):
+            if not r.get('resource'):
+                continue
+            vals = lambda s: [] if s in (None, '', 'any') else [x.strip() for x in s.split(',')]
+            args = {'at': at_of(parent(r['v4Path']), parent(r['v5Path'])), 'attr': leaf(r['v4Path']),
+                    'map': r.get('valueMap') or {}, 'v4Values': vals(r['v4']), 'v5Values': vals(r['v5'])}
+            self.add(r['resource'], r['id'], f"r.enumMap({obj(args)})")
         for r in self.rows('type-change'):
             if r in range_rows:
                 continue
             at = at_of(parent(r['v4Path']), parent(r['v5Path']))
             self.add(r['resource'], r['id'], f"r.typeChange({{ at: {js(at)}, attr: {js(leaf(r['v5Path']))}, v4: {js(r['v4'])}, v5: {js(r['v5'])} }})")
         for r in self.m['rows']:
-            covered = r['kind'] in NO_RULE or r['kind'] in ('resource-rename', 'id-to-ref', 'rename', 'type-change', 'oneOf-by-content') \
+            covered = r['kind'] in NO_RULE or r['kind'] in ('resource-rename', 'id-to-ref', 'rename', 'type-change', 'enum-change', 'oneOf-by-content') \
                 or r.get('pattern') in ('common.relatedParty', 'common.relatedEntityWrapper', 'common.characteristicValue', 'common.attachment', 'common.contactMedium')
             if not covered:
                 for res in self.resources_of(r) or list(self.res)[:1]:
@@ -590,10 +641,21 @@ def tests_js(g):
                 doc = place(p, sample(types[i] if i < len(types) else 'string'))
                 if owner and leaf(p) not in props(g.v5, owner):
                     # the attribute belongs to a subtype: name it, or the walk uses the base
-                    sub = next((t for t in g.v5.subtypes(owner) if leaf(p) in props(g.v5, t)), None)
+                    # the nearest subtype that has it, at any depth (TMF639: ResourceFunction under LogicalResource)
+                    todo, seen, sub = list(g.v5.subtypes(owner)), set(), None
+                    while todo and not sub:
+                        t = todo.pop(0)
+                        if t in seen:
+                            continue
+                        seen.add(t)
+                        if leaf(p) in props(g.v5, t):
+                            sub = t
+                        todo += g.v5.subtypes(t)
+                    if sub and not parent(p) and g.v4_subtype_has(sub, leaf(p)):
+                        continue   # read as that v4 subtype (matrix --subtype), which has it: not v5-only there
                     if sub:
                         node = doc
-                        for seg in parent(p).split('.'):
+                        for seg in (parent(p).split('.') if parent(p) else []):   # top level: the resource itself (TMF639 Resource)
                             node = node[seg.removesuffix('[]')]
                             node = node[0] if isinstance(node, list) else node
                         node['@type'] = sub
@@ -625,6 +687,25 @@ def tests_js(g):
                         f"assert.ok(!ok.problems.some(p => p.path === {js(concrete(r['v4Path']))}), JSON.stringify(ok.problems));",
                         f"assert.strictEqual(typeof get(ok.doc, {js(concrete(r['v5Path']))}), 'number');",
                         f"assert.ok(toV5({js(res)}, {js(place(r['v4Path'], bad))}).problems.some(p => p.code === {js(r['code'])}));"]
+        elif r['kind'] == 'enum-change' and res:
+            vmap = r.get('valueMap') or {}
+            only4 = [v.strip() for v in (r['v4'] or '').split(',') if v.strip() and v.strip() not in vmap
+                     and v.strip() not in [x.strip() for x in (r['v5'] or '').split(',')]]
+            only5 = [v.strip() for v in (r['v5'] or '').split(',') if v.strip() and v.strip() not in vmap.values()
+                     and v.strip() not in [x.strip() for x in (r['v4'] or '').split(',')]]
+            body = []
+            for a, b in vmap.items():
+                body += [f"{{ const v5 = toV5({js(res)}, {js(place(r['v4Path'], a))});",
+                         f"  assert.deepStrictEqual(v5.problems, []);",
+                         f"  assert.strictEqual(get(v5.doc, {js(concrete(r['v5Path']))}), {js(b)});",
+                         f"  assert.strictEqual(get(toV4({js(res)}, v5.doc).doc, {js(concrete(r['v4Path']))}), {js(a)}); }}"]
+            for a in only4:
+                body += [f"assert.ok(toV5({js(res)}, {js(place(r['v4Path'], a))}).problems.some(p => p.code === {js(r['code'])}));"]
+            for b in only5:
+                body += [f"{{ const v4 = toV4({js(res)}, {js(place(r['v5Path'], b))});",
+                         f"  assert.strictEqual(get(v4.doc, {js(concrete(r['v4Path']))}), undefined);",
+                         f"  assert.ok(v4.warnings.some(w => w.code === 'W-ENUM')); }}"]
+            body = body or None
         elif r['kind'] == 'resource-rename' and res:
             body = [f"const v5 = toV5({js(res)}, {{ id: 'x', name: 'x' }}).doc;", f"assert.strictEqual(v5['@type'], {js(r['v5'])});",
                     f"assert.strictEqual(toV4({js(res)}, v5).doc['@type'], {js(r['v4'])});"]

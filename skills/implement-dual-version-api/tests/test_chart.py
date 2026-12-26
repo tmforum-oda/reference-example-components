@@ -140,6 +140,28 @@ class ProductCatalogChart(unittest.TestCase):
         r = run(["node", "--test", "compatibility.test.js"], metrics)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1000:])
 
+    def test_greenfield_keeps_every_version(self):
+        # create-oda-component (T19): a new chart stays at its first version, as do its images
+        green = export(BASE, self.tmp / "green")
+        chart = green / "charts" / "ProductCatalog"
+        before_chart, before_vals = text(chart / "Chart.yaml"), yaml.safe_load(text(chart / "values.yaml"))
+        before_build = {i["name"]: i["version"] for i in yaml.safe_load(text(green / "dockerbuild-config.yaml"))["images"]}
+        args = dict(self.args, metrics=green / "source" / "ProductCatalog" / "openMetricsMicroservice",
+                    dockerbuild=green / "dockerbuild-config.yaml", greenfield=True)
+        changed = {Path(c).name for c in apply(chart, self.compat, V5_URL, **args)}
+        self.assertNotIn("Chart.yaml", changed)
+        self.assertEqual(text(chart / "Chart.yaml"), before_chart)
+        vals = yaml.safe_load(text(chart / "values.yaml"))
+        self.assertEqual((vals["api"], vals["metrics"]), (before_vals["api"], before_vals["metrics"]))
+        self.assertTrue(vals["apiv5"]["image"].endswith("v5:1.0.0"), vals["apiv5"])
+        after_build = {i["name"]: i["version"] for i in yaml.safe_load(text(green / "dockerbuild-config.yaml"))["images"]}
+        self.assertEqual({k: v for k, v in after_build.items() if k in before_build}, before_build)
+        self.assertEqual(after_build[vals["apiv5"]["image"].split("/")[-1].split(":")[0]], "1.0.0")
+        readme = text(chart / "README.md")
+        self.assertIn("### TMF620 v4 and v5", readme)
+        self.assertNotIn("Existing v4 data", readme, "a new component has no v4 data to migrate")
+        self.assertNotIn("When upgrading from an earlier chart", readme)
+
     def test_rename_release_needed_on_1_4_5(self):
         old = export(BEFORE_RENAME, self.tmp / "old")
         with self.assertRaises(RenameReleaseNeeded):
