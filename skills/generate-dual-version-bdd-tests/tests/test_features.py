@@ -136,3 +136,70 @@ class TMF632V5OnlyFeatures(unittest.TestCase):
     def test_unit_tests_pass(self):
         code, passed, detail = self.unit
         self.assertEqual(code, 0, detail)
+
+
+@unittest.skipUnless(NODE, "node and npm are needed")
+class TMF632DualFeatures(unittest.TestCase):
+    """T13: the TMF632 suite for today's Party Management (its own v4 swagger.yaml), from
+    the draft TMF632 matrix, the reviewed config and the Example Telco party data
+    (tests/tmf632). Offline: the unit tests pass, the dry run has no undefined steps and
+    every lossy row has a Rule. Run against the v4-only service (see SKILL.md), the v4
+    scenarios pass and every v5 and compatibility scenario fails."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not os.environ.get("TMF632_V5"):
+            raise unittest.SkipTest("set TMF632_V5 to the TMF632 v5 OAS")
+        import sys
+        sys.path.insert(0, str(IMPL / "scripts"))
+        from generate_rules import generate as generate_rules
+        from instantiate import instantiate as instantiate_compat
+        from make_v5 import make
+        repo = IMPL.parent.parent
+        cls.tmp = Path(tempfile.mkdtemp(prefix="bdd-features-632d-"))
+        comp = cls.tmp / "source" / "PartyManagement"
+        api = comp / "partyManagementMicroservice" / "implementation" / "api"
+        api.mkdir(parents=True)
+        shutil.copy2(repo / "source" / "PartyManagement" / "partyManagementMicroservice" / "implementation" / "api" / "swagger.yaml", api)
+        v5 = cls.tmp / "TMF632-Party_Management-v5.0.0.oas.yaml"
+        shutil.copy2(os.environ["TMF632_V5"], v5)
+        cls.matrix = repo / "specs" / "dual-version-openapi-skills" / "drafts" / "tmf632" / "matrix.json"
+        generate_rules(cls.matrix, cls.tmp / "gen", api / "swagger.yaml", v5, component_name="r1-partymanagement",
+                       spec_paths={"v4": "../../partyManagementMicroservice/implementation/api/swagger.yaml",
+                                   "v5": f"../../partyManagementV5Microservice/implementation/api/{v5.name}"})
+        compat = instantiate_compat(cls.tmp / "gen" / "compat.config.json", cls.tmp / "gen" / "rules", comp / "shared" / "tmf632-compat")
+        service = comp / "partyManagementV5Microservice" / "implementation"
+        make(v5, service, compat)
+        cls.suite = comp / "tests" / "bdd"
+        cls.draft = make_config(service, cls.suite, compat)
+        instantiate(HERE / "tmf632" / "bdd.config.json", cls.suite, "partymanagement-dockerfile", "partymanagement-v5-dockerfile",
+                    "openMetricsMicroservice-dockerfile")
+        shutil.copytree(HERE / "tmf632" / "testData", cls.suite / "testData")
+        cls.written, cls.coverage = generate(cls.suite, cls.matrix, compat)
+        cls.unit = node_tests(cls.suite)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_reviewed_config_matches_the_draft_apart_from_the_review(self):
+        reviewed = json.loads((HERE / "tmf632" / "bdd.config.json").read_text(encoding="utf-8"))
+        draft = json.loads(json.dumps(self.draft))
+        self.assertEqual(len(draft.pop("review")), 5)
+        for k in ("individual", "organization"):
+            draft["resources"][k]["v5"]["defaults"] = reviewed["resources"][k]["v5"]["defaults"]
+            draft["resources"][k]["v4"]["defaults"] = reviewed["resources"][k]["v4"]["defaults"]
+        self.assertEqual(draft, reviewed)
+
+    def test_every_lossy_row_has_a_rule(self):
+        self.assertEqual(len(self.coverage), 25)
+        self.assertEqual({rid for rid, skel, _ in self.coverage if skel}, {"RP1", "CM1", "AT1", "CV1", "I1", "O1"})
+
+    def test_unit_tests_and_dry_run(self):
+        code, passed, detail = self.unit
+        self.assertEqual(code, 0, detail)
+        self.assertGreaterEqual(passed, 14, detail)
+        r = cucumber(self.suite, "--profile", "all", "--dry-run")
+        out = r.stdout + r.stderr
+        self.assertEqual(r.returncode, 0, out[-3000:])
+        self.assertNotIn("undefined", out)

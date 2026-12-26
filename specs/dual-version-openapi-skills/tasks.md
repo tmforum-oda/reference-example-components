@@ -190,9 +190,23 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
     - The first run also found that #88's v4 stores a characteristic relationship `href` that isn't a URI, after which v5 answers a read with a 500.
   - Golden tests: `tests/test_features.py`, with the live run under `BDD_LIVE=1` (only O8 and P6 may fail). Together with T11's tests, 14 of 14 pass.
 
-### T13. `generate-dual-version-bdd-tests` skill
+### T13. `generate-dual-version-bdd-tests` skill ✅ done
 - `SKILL.md`, the review step for test data, and evals.
 - **Done:** produces a TMF632 suite that runs, and fails as expected, against a v4-only Party Management, which shows the v5 checks are real.
+- **Result:**
+  - `SKILL.md`, the review steps for the config and the test data, and 3 evals (`evals/evals.json`).
+  - The TMF632 pilot used today's Party Management with its own v4 `swagger.yaml` and the draft TMF632 matrix. Its reviewed config is in `tests/tmf632`: the Individual is named by `familyName`, and the v4 and v5 create defaults are set. Its test data is Example Telco's parties: the operator, a small-business customer and two people, with related parties in each version's shape.
+  - The pilot also found gaps in the generator, which are now fixed:
+    - a naming attribute must exist in both versions;
+    - the v4 create schema can require more than the name, so the v4 client now adds reviewed defaults;
+    - a v4-only row can list several paths;
+    - FVO defaults were wrongly stripped from v4 bodies (the offline body check caught this).
+  - The suite has 83 scenarios. 25 lossy rows get a Rule: 19 have generated scenarios and 6 are skeletons (RP1, CM1, AT1, CV1, I1, O1).
+  - Against the v4-only Party Management, all 22 v4 connectivity and CRUD scenarios pass.
+    - Every v5 scenario fails: there is no v5 service.
+    - Every compatibility scenario fails. With a stand-in metrics URL, 16 of them fail because v4 stores data the compat layer must refuse (expected 422 or 400, got 201), and 10 need v5.
+    - So the v5 and compatibility checks are real.
+  - Golden test `TMF632DualFeatures`, offline. All 17 golden tests pass; the live TMF620 run needs `BDD_LIVE=1`.
 
 ## Phase 4: Verification skill
 
