@@ -90,12 +90,272 @@ def notes(r):
     return n
 
 
+# ---------------------------------------------------------------- summary
+
+# What the summary says about each common v5 pattern. `v4`: the v4 usage to stop
+# (what, why, instead; {code} is the row's code). `v5`: what only v5 has (what, what v4 sees).
+PATTERN_SUMMARY = {
+    'common.relatedParty': {
+        'name': 'Related parties',
+        'v5': ('Party role references: a `relatedParty` entry whose `partyOrPartyRole` is a `PartyRoleRef`, '
+               'with `partyId` and `partyName`',
+               'Flattened; `partyId` and `partyName` are left out, with `W-PARTYROLE`', 'party role references'),
+    },
+    'common.attachment': {
+        'name': 'Attachments',
+        'v4': ('`attachment` entries with no `@type`, no `id` and none of `url`, `content`, `mimeType`, '
+               '`attachmentType` or `size`',
+               'v5 must know whether an attachment is a reference or a value: refused with `{code}`',
+               'Set `@type`: `AttachmentRef` with an `id`, or `Attachment` with `url` and `mimeType`'),
+    },
+    'common.characteristicValue': {
+        'name': 'Characteristic values',
+        'v4': ('Characteristic values with no `valueType`, or a `valueType` that doesn\'t match `value`',
+               'v5 types each value by its `@type`: a value that fits no type is refused with `{code}`, and a type '
+               'that had to be guessed is reported with `W-CHARVALUE-TYPE`',
+               'Set `valueType` (string, integer, number, boolean or object) to match `value`'),
+    },
+    'common.contactMedium': {
+        'name': 'Contact media',
+        'v4': ('`mediumType` values other than email, phone, fax, postal and social (such as `mobile`), and a '
+               '`characteristic` with the attributes of two kinds of medium',
+               'v5 keeps the kind of medium as a subtype, not a string: `mobile` reads back as `phone` '
+               '(`W-CONTACTMEDIUM-TYPE`), and a medium that fits no subtype is refused with `{code}`',
+               'Use one of the five values, with only that medium\'s attributes'),
+        'v5': ('A `geographicAddress` reference on a postal contact medium', 'Left out, with `W-V5ONLY-ATTR`',
+               'a geographic address reference on a contact medium'),
+    },
+}
+# Warnings a v4 read sends when it leaves out data only v5 has
+HIDING_WARNINGS = {'W-V5ONLY-ATTR', 'W-V4REQUIRED-MISSING', 'W-PARTYROLE', 'W-EMBEDDED-POP'}
+INSTEAD_TYPE = {'integer': 'Send whole numbers only', 'number': 'Send numbers only', 'boolean': 'Send `true` or `false` only'}
+
+
+def _paths(p):
+    return [x.strip() for x in (p or '').split(', ') if x.strip()]
+
+
+def _leaf(p):
+    return p.rsplit('.', 1)[-1]
+
+
+def _attrs(p):
+    """'a[].x, a[].y' -> '`a[]`: `x`, `y`'; 'version on A, B' -> '`version` on A, B'; else each path quoted."""
+    if ' on ' in (p or ''):
+        attr, rest = p.split(' on ', 1)
+        return f'`{attr}` on {rest}'
+    ps = _paths(p)
+    parents = {x.rsplit('.', 1)[0] if '.' in x else '' for x in ps}
+    if len(ps) > 1 and len(parents) == 1 and '' not in parents:
+        return f'`{parents.pop()}`: ' + ', '.join(f'`{_leaf(x)}`' for x in ps)
+    return ', '.join(f'`{x}`' for x in ps)
+
+
+def _leaves(p):
+    if ' on ' in (p or ''):
+        return [p.split(' on ', 1)[0]]
+    return [_leaf(x) for x in _paths(p)]
+
+
+def _resources(r):
+    return r.get('resources') or ([r['resource']] if r.get('resource') else [])
+
+
+def summary_entries(m):
+    """The summary's two tables, from the rows: v4 usage to stop now, and what only v5 has.
+    Entries that say the same thing for several resources are merged."""
+    stop, v5 = [], []
+
+    def add(table, cat, row, what, *text, leaves=(), short=None):
+        for e in table:
+            if (e['what'], e['text']) == (what, text):
+                break
+        else:
+            e = {'cat': cat, 'what': what, 'text': text, 'resources': [], 'rows': [], 'leaves': [], 'short': short}
+            table.append(e)
+        for x in _resources(row) or ['all']:
+            if x not in e['resources']:
+                e['resources'].append(x)
+        e['rows'].append(row['id'])
+        e['leaves'] += [x for x in leaves if x not in e['leaves']]
+
+    for r in m['rows']:
+        k, code, warning = r['kind'], r.get('code'), r.get('warning')
+        if k == 'v4-only-attr':
+            add(stop, 'v4-only', r, _attrs(r['v4Path']),
+                f"No home in v5: refused with `{code}`; the migration moves stored values to `MigrationQuarantine`",
+                'Leave it out', leaves=_leaves(r['v4Path']))
+        elif k == 'v4-only-drop':
+            add(stop, 'drop', r, _attrs(r['v4Path']),
+                'No home in v5: a v4 write drops the value without an error, and the migration drops stored values',
+                'Leave it out', leaves=_leaves(r['v4Path']))
+        elif k == 'type-change':
+            if code:
+                add(stop, 'type', r, f"{_attrs(r['v4Path'])} values that don't convert to {r['v5']}",
+                    f"{r['v4']} in v4, {r['v5']} in v5: refused with `{code}`",
+                    INSTEAD_TYPE.get(r['v5'], f"Send {r['v5']} values only"),
+                    leaves=[f"`{_leaf(r['v4Path'])}` ({r['v4']} → {r['v5']})"])
+        elif k == 'common-pattern' and r.get('pattern') in PATTERN_SUMMARY:
+            p = PATTERN_SUMMARY[r['pattern']]
+            if 'v4' in p:
+                what, why, instead = p['v4']
+                add(stop, 'pattern', r, what, why.format(code=code), instead, short=p['name'])
+            if 'v5' in p:
+                what, seen, short = p['v5']
+                add(v5, 'other', r, what, seen, short=short)
+        elif k == 'v5-only-attr':
+            add(v5, 'v5-only', r, _attrs(r['v5Path']), f"Left out, with `{warning}`; a v4 PATCH keeps it",
+                leaves=_leaves(r['v5Path']))
+        elif k == 'v4-required':
+            attrs = ' or '.join(f'`{a}`' for a in r.get('attributes', []))
+            add(v5, 'other', r, f"`{r['v5Path']}` entries without {attrs}",
+                f"The entry is left out, with `{warning}`; a v4 PATCH keeps it",
+                short=f"`{_leaf(r['v5Path'])}` entries without {attrs}")
+        elif k == 'id-to-ref' and warning:
+            add(v5, 'other', r, f"Attributes of `{r['v5Path']}` other than `id`",
+                f"Only `{r['v4Path']}` is shown; the rest is left out, with `{warning}`",
+                short=f"a full `{r['v5Path']}` reference")
+        elif k == 'oneOf-by-content':
+            codes = ', '.join(f'`{c}`' for c in (warning, code) if c)
+            add(v5, 'other', r, f"`{r['v5Path']}` embedded by value (`{r.get('valueType') or r['v5']}`)",
+                f"{cell(r['toV4'])} ({codes})", short=f"`{r['v5Path']}` embedded by value")
+        elif k == 'patch-formats':
+            add(v5, 'other', r, 'JSON Patch: ' + ', '.join(f'`{x}`' for x in _paths(r['v5Path'])),
+                'Not available: a v4 PATCH is a merge patch', short='JSON Patch')
+        elif k == 'event':
+            ev = r.get('events') or {}
+            if ev.get('onlyV4'):
+                add(stop, 'event', r, ', '.join(f'`{x}`' for x in ev['onlyV4']), 'v5 has no such event',
+                    'Use the create, change and delete events of each resource', leaves=ev['onlyV4'])
+            if ev.get('onlyV5'):
+                n = len(ev['onlyV5'])
+                add(v5, 'other', r, ', '.join(f'`{x}`' for x in ev['onlyV5']), 'Not sent to v4 listeners',
+                    short=f"{n} event type{'s' if n > 1 else ''}")
+        else:
+            if code:
+                add(stop, 'other', r, cell(r.get('title') or r['kind']), f"Refused with `{code}`", 'See the row')
+            if warning in HIDING_WARNINGS:
+                add(v5, 'other', r, cell(r.get('title') or r['kind']), cell(r['toV4']), short=cell(r.get('title') or r['kind']))
+    return stop, v5
+
+
+def _some(items, n=8):
+    items = list(items)
+    if len(items) <= n:
+        return ', '.join(items[:-1]) + (' and ' if len(items) > 1 else '') + items[-1] if items else ''
+    return ', '.join(items[:n]) + f' and {len(items) - n} more'
+
+
+def _rule_links(ids):
+    return ', '.join(f'[{i}](#{i.lower()})' for i in ids)
+
+
+def summary_section(m):
+    rows = m['rows']
+    stop, v5 = summary_entries(m)
+    s4 = {i for e in stop for i in e['rows']}
+    s5 = {i for e in v5 for i in e['rows']}
+    lossless = [r for r in rows if r['id'] not in s4 | s5]
+    kinds = {}
+    for r in rows:
+        kinds[r['kind']] = kinds.get(r['kind'], 0) + 1
+    by_kind = ', '.join(f'{n} `{k}`' for k, n in sorted(kinds.items(), key=lambda x: (-x[1], x[0])))
+    out = ['## Summary', '']
+    review = [r['id'] for r in rows if r.get('needsReview')]
+    if review:
+        out += [f"⚠ {len(review)} rules still need review ({_rule_links(review)}), so this summary can change.", '']
+    out += [f"{len(rows)} translation rules for {len(m['resources'])} resources ({by_kind}).", '',
+            '| Rules | Count |', '|---|---|',
+            f'| All rules | {len(rows)} |',
+            f'| Map both ways with no loss | {len(lossless)} |',
+            f'| v4 → v5: some v4 data is refused, dropped or changed | {len(s4)} |',
+            f'| v5 → v4: some v5 data isn\'t shown to v4 clients | {len(s5)} |', '',
+            'A rule can lose data both ways, so the last two can overlap.', '',
+            '### Where v4 and v5 don\'t map both ways', '']
+    renames = sum(1 for r in lossless if r['kind'] in ('rename', 'resource-rename'))
+    intro = (f"{len(lossless)} of the {len(rows)} rules map both ways with no loss: v4 and v5 clients read and write "
+             'the same data through them')
+    if renames:
+        intro += f" ({renames} of them are renames, so a v4 client sees the v5 names only when it moves to v5)"
+    lossy = len(rows) - len(lossless)
+    out.append(intro + (f". The other {lossy} are where a two-way mapping isn't possible:" if lossy else '.'))
+    out.append('')
+
+    def leaves(cat):
+        found = []
+        for e in stop:
+            if e['cat'] == cat:
+                found += [x for x in e['leaves'] if x not in found]
+        return found
+
+    def rules(cat, table=None):
+        n = len({i for e in (table or stop) if cat in (None, e['cat']) for i in e['rows']})
+        return f"{n} rule{'s' if n > 1 else ''}"
+
+    bullets = []
+    v4only = leaves('v4-only')
+    if v4only:
+        bullets.append(f"**v4 attributes with no home in v5** ({rules('v4-only')}): {_some(f'`{x}`' for x in v4only)}. "
+                       'After the upgrade a v4 write that sets one is refused, and the startup migration moves stored '
+                       'values to `MigrationQuarantine`.')
+    dropped = leaves('drop')
+    if dropped:
+        bullets.append(f"**v4 attributes that v5 drops** ({rules('drop')}): {_some(f'`{x}`' for x in dropped)}. "
+                       'A v4 write is accepted without them, and the migration removes stored values.')
+    types = leaves('type')
+    if types:
+        bullets.append(f"**Types that v5 narrows** ({rules('type')}): {_some(types)}. A v4 value that doesn't "
+                       'convert is refused.')
+    for e in stop:
+        if e['cat'] == 'pattern':
+            bullets.append(f"**{e['short']}.** {e['text'][0]}.")
+        elif e['cat'] == 'other':
+            bullets.append(f"**{e['what']}.** {e['text'][0]}.")
+    events = leaves('event')
+    if events:
+        bullets.append(f"**v4 events that v5 doesn't have:** {_some(f'`{x}`' for x in events)}.")
+    if v5:
+        v5attrs = []
+        for e in v5:
+            v5attrs += [x for x in e['leaves'] if x not in v5attrs]
+        parts = []
+        if v5attrs:
+            parts.append(f"attributes such as {_some((f'`{x}`' for x in v5attrs), 6)}")
+        parts += [e['short'] for e in v5 if e['cat'] == 'other']
+        bullets.append(f"**v5 adds what v4 can't show** ({rules(None, v5)}): {_some(parts, 20)}. A v4 read leaves v5-only data out and "
+                       'names it in the `X-TMF-Compatibility-Warning` header, and a v4 PATCH keeps it, so a v4 client '
+                       'never deletes data it can\'t see.')
+    out += [f'- {b}' for b in bullets]
+    out += ['', 'The two tables turn this into actions for the API\'s clients. Stop using the v4 features in the first '
+            'table now, while v4 is still served, so that moving to v5 later loses nothing. The second lists what only '
+            'v5 clients get.', '', '### v4 features to stop using now', '']
+    order = ['v4-only', 'drop', 'type', 'pattern', 'event', 'other']
+    stop = sorted(stop, key=lambda e: order.index(e['cat']))
+    if stop:
+        out += ['| Stop using | Resources | Why | Instead | Rules |', '|---|---|---|---|---|']
+        for e in stop:
+            why, instead = e['text']
+            out.append(f"| {e['what']} | {', '.join(e['resources'])} | {why} | {instead} | {_rule_links(e['rows'])} |")
+    else:
+        out.append('None: every v4 feature has a home in v5.')
+    out += ['', '### v5-only features', '']
+    if v5:
+        out += ['| v5 only | Resources | What a v4 client sees | Rules |', '|---|---|---|---|']
+        for e in v5:
+            out.append(f"| {e['what']} | {', '.join(e['resources'])} | {e['text'][0]} | {_rule_links(e['rows'])} |")
+    else:
+        out.append('None: v4 clients see everything v5 holds.')
+    return out + ['']
+
+
 def render(m):
     api, v = m['api'], m['versions']
     out = [f"# {api} v4 ⇄ v5 compatibility matrix", '',
            f"Generated by `build-tmf-compatibility-matrix` from the two official specifications, then reviewed. "
            f"It is the authoritative mapping for the v4 translation layer, and `matrix.json` next to it is the same rows "
-           f"for the generators.", '', '## Sources', '', '| | File | Notes |', '|---|---|---|']
+           f"for the generators.", '']
+    out += summary_section(m)
+    out += ['## Sources', '', '| | File | Notes |', '|---|---|---|']
     for side in ('v4', 'v5'):
         s = m['sources'][side]
         count = s.get('definitions', s.get('schemas'))

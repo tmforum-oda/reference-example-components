@@ -163,6 +163,40 @@ class Mini(unittest.TestCase):
         for r in self.rows:
             self.assertIn(f"</a>{r['id']}", md)
 
+    def test_summary_comes_first(self):
+        md = render_matrix.render(self.m)
+        self.assertLess(md.index('## Summary'), md.index('## Sources'))
+        summary = md[md.index('## Summary'):md.index('## Sources')]
+        self.assertIn(f"| All rules | {len(self.rows)} |", summary)
+        self.assertIn('still need review', summary)  # the mini matrix isn't reviewed
+
+    def test_summary_tables(self):
+        stop, v5 = render_matrix.summary_entries(self.m)
+        by_row = lambda table: {i: e for e in table for i in e['rows']}  # noqa: E731
+        stop_rows, v5_rows = by_row(stop), by_row(v5)
+        # v4 usage to stop: the v4-only attribute, and values the narrowed type refuses
+        self.assertEqual(stop_rows[find(self.rows, 'v4-only-attr')['id']]['what'], '`legacyCode`')
+        self.assertIn('Send whole numbers only', stop_rows[find(self.rows, 'type-change')['id']]['text'])
+        # v5 only: the v5-only attributes, the v4-required entries, the RelatedParty pattern
+        for kind in ('v5-only-attr', 'v4-required', 'id-to-ref', 'patch-formats'):
+            self.assertIn(find(self.rows, kind)['id'], v5_rows, kind)
+        self.assertIn('PartyRoleRef', v5_rows[find(self.rows, 'common-pattern', pattern='common.relatedParty')['id']]['what'])
+        # a rename maps both ways: it is in neither table
+        rename = find(self.rows, 'rename')['id']
+        self.assertNotIn(rename, stop_rows)
+        self.assertNotIn(rename, v5_rows)
+
+    def test_summary_merges_resources(self):
+        # the same difference on two resources is one line, with both rules
+        m = {'rows': [
+            {'id': 'I1', 'kind': 'v4-only-drop', 'resource': 'individual', 'v4Path': 'skill[].@type', 'v5Path': None,
+             'code': None, 'warning': None},
+            {'id': 'O1', 'kind': 'v4-only-drop', 'resource': 'organization', 'v4Path': 'skill[].@type', 'v5Path': None,
+             'code': None, 'warning': None}]}
+        stop, v5 = render_matrix.summary_entries(m)
+        self.assertEqual([(e['rows'], e['resources']) for e in stop], [(['I1', 'O1'], ['individual', 'organization'])])
+        self.assertEqual(v5, [])
+
 
 class GoldenTMF620(unittest.TestCase):
     @classmethod
