@@ -253,11 +253,25 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 
 ## Phase 5: Entry points
 
-### T16. `add-dual-version-api` skill
+### T16. `add-dual-version-api` skill ✅ done
 - `SKILL.md` runs T1 → T4 → T10 → T13 → T15, with a review gate between each and the rename-release check.
 - It writes the per-API `spec.md` and `tasks.md` from templates.
 - Evals.
 - **Done:** a dry run on Product Catalog reports that nothing qualifies. A dry run on Party Management proposes the rename release, then the matrix.
+- **Result:**
+  - `skills/add-dual-version-api`:
+    - `SKILL.md`: plan, then the rename release, then the spec folder, then the four skills with a review gate between each. It stops before anything leaves the machine.
+    - `scripts/plan.py`: runs find-tmf-api-versions on the chart and gives each core exposed API a status: `no`, `done`, `elsewhere` (a `specs/*-tmfxxx-v4-v5` folder on another branch) or `candidate`. For a candidate it gives the default versions and the rename-release check (rules 7 and 8, and `/hub` idempotency).
+    - `scripts/start.py` and `templates/spec.md` and `templates/tasks.md`: the per-API spec folder in the #87 layout.
+    - 3 evals and 6 offline tests.
+  - **Dry run on `charts/ProductCatalog`:** TMF620 is `elsewhere`, because `specs/87-productcatalog-tmf620-v4-v5` is on `feature/87-productcatalog-tmf620-v4-v5`. TMF671 is `no`, because no v5 is published. So nothing is left to do on this component.
+  - **Dry run on `charts/PartyManagement`:** TMF632 is a candidate (v4 4.0.0 + v5 5.0.0). The planner proposes a rename release first:
+    - rename the service and deployment `r1-partymanagementapi` to `…v4`;
+    - stop `initialization.js` hard-coding the service, and use `TMF632_V4_API_URL` instead;
+    - rename the Job `r1-partymanagementinitialization`;
+    - make the v4 `POST /hub` idempotent (#89's `getDuplicateQuery`).
+  - Only then does it go on to the matrix. `start.py` writes a `tasks.md` with an R1 rename task ahead of T1.
+  - The tests found a bug, now fixed: callers of a service already named `…v4` were flagged.
 
 ### T17. `create-oda-component` changes
 - Step 2b (spec §5): v4 only, v4 + v5, or v5 only for each qualifying API, asking only for the minors of the chosen versions.
