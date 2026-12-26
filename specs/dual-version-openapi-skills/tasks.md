@@ -154,13 +154,19 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 
 ## Phase 3: Tests skill (can start alongside Phase 2 once T4 is done)
 
-### T11. BDD templates
+### T11. BDD templates ✅ done
 - Generalise `tests/bdd`:
   - the base client and the two version clients, with Ajv schema checks and the v5 discriminators applied;
   - support code: aliases, metrics reads, run ids;
   - clean-up hooks that fail on leftovers;
   - the profiles and the docker-compose stack.
 - **Done:** with TMF620 parameters, it reproduces the #87 support layer, and the 22 support unit tests pass.
+- **Result:**
+  - `skills/generate-dual-version-bdd-tests/templates/bdd` holds the #87 support layer, made generic. It covers the clients with Ajv and the v5 discriminators (Swagger 2 or OAS 3, YAML or JSON), the config, world, aliases, metrics, cleanup, `Hooks.js`, the profiles, `run-local.js` and the docker-compose stack (with v4 and metrics blocks that are left out for v5 only).
+  - Per-API values are in `bdd.config.json`. `scripts/make_bdd_config.py` drafts it from `service.config.json`, `compat.config.json` and the v5 OAS: the paths, schemas, `@type`, FVO defaults, `lastUpdate` and a cleanup order. Values it can't be sure of are listed under `review`.
+  - `scripts/instantiate_bdd.py` refuses a config that still has `review` items.
+  - For TMF620, the draft differs from #87 only in the two values it flagged: `priceType` and the cleanup order (a `productOffering`/`category` cycle). The reviewed config is `tests/tmf620/bdd.config.json`.
+  - The instance passes #87's 22 support unit tests plus 10 generic ones (32/32). TMF632 v5 only passes the generic tests (`tests/test_support_layer.py`: 7/7).
 
 ### T12. Feature generator
 - Generates, from `matrix.json` and the OAS:
