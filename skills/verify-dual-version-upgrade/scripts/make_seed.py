@@ -9,6 +9,9 @@ The seed has, from the reviewed compatibility matrix:
 - one document per `v4-only-attr` row: the smallest v4 body with a value at the row's
   v4 path. The migration must move that value to MigrationQuarantine and convert the
   rest ("quarantined");
+- one document per `v4-only-drop` row, with a value at the row's v4 path. The value
+  carries no data (an `@type` on an object that isn't Extensible in v5), so the
+  migration converts the document and leaves the value out ("dropped");
 - by default one document per resource with a `type-change` row whose v4 value can be
   out of range for v5 (string -> integer or number), holding a value that doesn't
   convert ("unconvertible"). The migration must leave it unchanged; v4 still serves it
@@ -57,8 +60,9 @@ def realistic(body, cfg, specs, r):
     leave them out, but a client that does is unusual, and the CTK expects them in
     responses, so a seed without them fails the CTK for a reason the upgrade didn't cause."""
     v4props = specs.props(specs.get(v4_root(cfg, specs, r)))
+    name = cfg["resources"][r].get("nameAttr", "name")   # seed.js names each document
     for k, v in (cfg["resources"][r].get("v5", {}).get("defaults") or {}).items():
-        if k in v4props and k not in body and k not in (cfg["resources"][r]["v4"].get("defaults") or {}):
+        if k in v4props and k not in body and k != name and k not in (cfg["resources"][r]["v4"].get("defaults") or {}):
             body[k] = v
     return body
 
@@ -81,7 +85,7 @@ def make_seed(suite, matrix, rows=None, unconvertible=1):
             continue
         kind = row.get("kind")
         try:
-            if kind == "v4-only-attr":
+            if kind in ("v4-only-attr", "v4-only-drop"):
                 paths = [p.strip() for p in row["v4Path"].split(",")]
                 if not all(is_path(p) for p in paths):
                     raise NotSampled("the v4 paths are a description, not paths")
@@ -90,8 +94,9 @@ def make_seed(suite, matrix, rows=None, unconvertible=1):
                     b, _ = specs.along(v4_root(cfg, specs, r), p, "v4")
                     merge(body, strip(b, cfg, r))
                 realistic(body, cfg, specs, r)
-                docs.append({"row": row["id"], "resource": r, "expect": "quarantined",
-                             "quarantined": [indexed(p) for p in paths], "body": body})
+                expect = "quarantined" if kind == "v4-only-attr" else "dropped"
+                docs.append({"row": row["id"], "resource": r, "expect": expect,
+                             expect: [indexed(p) for p in paths], "body": body})
             elif kind == "type-change":
                 bad = UNCONVERTIBLE.get((row.get("v4"), row.get("v5")))
                 if bad is None:

@@ -6,8 +6,11 @@
 //
 // Both services keep their listeners in one HUB collection. A listener's version is
 // its _apiVersion ('v4' when missing, as for listeners the v4 service registered
-// before dual-running) and its _serviceGroup is '<apiName>/<version>'. Every change is
-// published once to every listener, in that listener's version:
+// before dual-running) and its _serviceGroup is '<apiName>/<version>'. A listener the v4
+// service registered has the group its generated notificationUtils gives: the two path
+// segments after the first one, so 'tmf-api/<apiName>' behind the Canvas's
+// /<release>-<component> prefix and '<apiName>/v4' without one (docker-compose). Every
+// change is published once to every listener, in that listener's version:
 //
 //   const hub = makeHub({ apiName, resources, v5Events, toV4, v5Hrefs });
 //   const events = hub.createPublisher({ connect, post, log });
@@ -78,6 +81,10 @@ function makeHub(options) {
   const v5Hrefs = options.v5Hrefs;
 
   function serviceGroup(version) { return `${apiName}/${version}`; }
+  // the groups a listener of `version` may have (see the top of this file)
+  function serviceGroups(version) {
+    return version === 'v4' ? [serviceGroup('v4'), `tmf-api/${apiName}`] : [serviceGroup(version)];
+  }
 
   // The event a listener of `version` gets, or undefined when that version has none
   function eventFor(version, resource, kind, storedV5, ctx, now) {
@@ -108,7 +115,7 @@ function makeHub(options) {
       try {
         const want = versions || (toV4 ? ['v4', 'v5'] : ['v5']);
         const db = await connect();
-        const listeners = await db.collection(HUB).find({ _serviceGroup: { $in: want.map(serviceGroup) } }).toArray();
+        const listeners = await db.collection(HUB).find({ _serviceGroup: { $in: [].concat(...want.map(serviceGroups)) } }).toArray();
         const kind = changeKind(change, doc, old);
         const byVersion = {};
         let sent = 0;

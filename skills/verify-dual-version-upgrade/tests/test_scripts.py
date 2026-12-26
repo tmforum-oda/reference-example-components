@@ -35,6 +35,7 @@ ROWS = [
     {"id": "T4", "kind": "type-change", "resource": "thing", "v4Path": "part[].valueFrom", "v4": "string", "v5": "integer", "code": "X-COMPAT-422-RANGE"},
     {"id": "T5", "kind": "type-change", "resource": "thing", "v4Path": "part[].amount", "v4": "number", "v5": "integer", "code": "X-COMPAT-422-TYPE"},
     {"id": "T6", "kind": "rename", "resource": "thing", "v4Path": "name", "v5Path": "name"},
+    {"id": "T7", "kind": "v4-only-drop", "resource": "thing", "v4Path": "part[].amount"},
 ]
 
 
@@ -54,7 +55,7 @@ class MakeSeed(unittest.TestCase):
     def test_one_quarantined_document_per_v4_only_row_and_one_unconvertible(self):
         seed = make_seed(self.tmp, self.tmp / "matrix.json")
         docs = {d["row"]: d for d in seed["documents"]}
-        self.assertEqual(sorted(docs), ["T1", "T2", "T4"])
+        self.assertEqual(sorted(docs), ["T1", "T2", "T4", "T7"])
         self.assertEqual(docs["T1"]["expect"], "quarantined")
         self.assertEqual(docs["T1"]["body"], {"constraint": [{"id": "bdd id"}], "status": "active"},
                          "name and the v4 defaults are left to seed.js; v5 defaults v4 also has are added")
@@ -62,6 +63,9 @@ class MakeSeed(unittest.TestCase):
         self.assertEqual(docs["T4"], {"row": "T4", "resource": "thing", "expect": "unconvertible", "code": "X-COMPAT-422-RANGE",
                                       "path": "part[0].valueFrom", "body": {"part": [{"valueFrom": "Unlimited"}], "status": "active"}})
         self.assertEqual([s[0] for s in seed["skipped"]], ["T3"])
+        self.assertEqual({k: docs["T7"][k] for k in ("expect", "dropped")}, {"expect": "dropped", "dropped": ["part[0].amount"]},
+                         "a v4-only-drop row gets a document the migration must convert without the value")
+        self.assertNotIn("quarantined", docs["T7"])
 
     def test_rows_keep_only_the_given_rows_and_unknown_rows_fail(self):
         seed = make_seed(self.tmp, self.tmp / "matrix.json", rows=["T2", "T4"])
@@ -71,7 +75,7 @@ class MakeSeed(unittest.TestCase):
 
     def test_no_unconvertible_documents_when_asked(self):
         seed = make_seed(self.tmp, self.tmp / "matrix.json", unconvertible=0)
-        self.assertEqual([d["expect"] for d in seed["documents"]], ["quarantined", "quarantined"])
+        self.assertEqual([d["expect"] for d in seed["documents"]], ["quarantined", "quarantined", "dropped"])
 
 
 class Verify(unittest.TestCase):

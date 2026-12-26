@@ -12,7 +12,8 @@ Options shared by all: --release r1, --namespace components, --gateway https://l
 
 snapshot records what the upgrade must keep: the Helm revision, the ExposedAPI UIDs,
 the deployments and Jobs, the API's hub listeners and, for the overlap check, the raw
-stored form of one seeded document of each kind (converted, quarantined, unconvertible).
+stored form of one seeded document of each kind (converted, quarantined, dropped,
+unconvertible).
 
 check compares the release with the snapshot and reads the seed back:
 
@@ -20,17 +21,18 @@ check compares the release with the snapshot and reads the seed back:
 - which deployments rolled; whether each Job is untouched or replaced;
 - the listeners: one per callback, none duplicated;
 - the migration log line, `<api> migration done: N converted (Q with quarantined
-  attributes...), F left unchanged...`, against the seed: N = converted + quarantined,
+  attributes...), F left unchanged...`, against the seed: N = converted + quarantined + dropped,
   Q = quarantined, F = unconvertible; and the MigrationQuarantine records;
 - the compatibility counter with operation="migration";
 - every seeded document through v4 and v5: converted and quarantined ones read through
-  both (the quarantined attribute gone); an unconvertible one is served by v4 and
+  both (the quarantined attribute gone), and a dropped one is stored converted without
+  the dropped value; an unconvertible one is served by v4 and
   refused by v5 with 500 ...-UNMIGRATED;
 - a change through v4 and one through v5 each add one to the business-event counter.
 
 overlap writes copies of the snapshot's raw v4 documents straight into MongoDB (what
 the old v4 pod writes during the rolling update, after the new one has migrated) and
-reads them through v5: they must be converted, quarantined or refused like the seed.
+reads them through v5: they must be converted, quarantined, dropped or refused like the seed.
 The copies are deleted afterwards (--keep to leave them).
 
 Each command prints a table and writes JSON; the exit code is 1 when a check failed.
@@ -250,7 +252,7 @@ def check(a):
 
     # Migration log and quarantine
     docs = seeded["documents"]
-    want = {"converted": sum(d["expect"] in ("converted", "quarantined") for d in docs),
+    want = {"converted": sum(d["expect"] in ("converted", "quarantined", "dropped") for d in docs),
             "quarantined": sum(d["expect"] == "quarantined" for d in docs), "failed": sum(d["expect"] == "unconvertible" for d in docs)}
     # every running pod of the release (`kubectl logs deploy/x` may pick a pod of the
     # old ReplicaSet that is still terminating); the migration may still be running
@@ -314,13 +316,19 @@ def check(a):
         e = d["expect"]
         ok = s4 == 200
         why = f"v4 {s4}"
-        if e in ("converted", "quarantined"):
+        if e in ("converted", "quarantined", "dropped"):
             ok = ok and s5 == 200
             why += f", v5 {s5}"
             if e == "quarantined" and s4 == 200:
                 left = [p for p in d.get("quarantined", []) if attr_at(b4, p)]
                 if left:
                     ok, why = False, why + f", v4 still has {left}"
+            if e == "dropped":
+                # the stored document, not a read: a read could hide a value the migration kept
+                stored = mongo(a, f"print(JSON.stringify(db.getCollection('{ctx.collection(r)}').findOne({{id: {json.dumps(d['id'])}}}, {{_id: 0}})))") or {}
+                left = [p for p in d.get("dropped", []) if attr_at(stored, p)]
+                if "_schema" not in stored or left:
+                    ok, why = False, why + (", stored NOT converted" if "_schema" not in stored else f", still stored: {left}")
             warn = h4.get("X-TMF-Compatibility-Warning") or h4.get("x-tmf-compatibility-warning")
             if warn and e == "converted":
                 why += f", v4 warns {warn[:80]}"
@@ -344,15 +352,18 @@ def check(a):
             rows.append(("business events", False, f"no _api_counter at {ctx.metrics_url}"))
         else:
             r = target["resource"]
-            s4, _, _ = http("PATCH", ctx.url("v4", r, target["id"]), {"description": "Changed through v4 (upgrade check)"})
+            # the suite's name attribute: both versions have it (TMF632's Individual has no description)
+            attr = ctx.suite["resources"][r].get("nameAttr", "name")
+            s4, b4, _ = http("PATCH", ctx.url("v4", r, target["id"]), {attr: "Changed through v4 (upgrade check)"})
             n4 = wait_for(lambda: business_events(ctx), start + 1)
-            s5, _, _ = http("PATCH", ctx.url("v5", r, target["id"]), {"@type": ctx.v5_type(r), "description": "Changed through v5 (upgrade check)"},
+            s5, b5, _ = http("PATCH", ctx.url("v5", r, target["id"]), {"@type": ctx.v5_type(r), attr: "Changed through v5 (upgrade check)"},
                             content_type="application/merge-patch+json")
             n5 = wait_for(lambda: business_events(ctx), n4 + 1)
             rows.append(("business events", s4 == 200 and s5 == 200 and n4 == start + 1 and n5 == n4 + 1,
                          f"v4 PATCH {s4}: counter {int(start)} -> {int(n4)}; v5 PATCH {s5}: -> {int(n5)}"
                          + ("; v5 sent no event: does the v5 service publish events to its hub listeners?" if s5 == 200 and n5 == n4 else "")
-                         + ("; v4 sent no event" if s4 == 200 and n4 == start else "")))
+                         + ("; v4 sent no event" if s4 == 200 and n4 == start else "")
+                         + (f"; v4 said {str(b4)[:150]}" if s4 != 200 else "") + (f"; v5 said {str(b5)[:150]}" if s5 != 200 else "")))
     return finish(rows, a.out, {"after": {k: v for k, v in after.items() if k != "deployments"}})
 
 
@@ -375,7 +386,7 @@ def overlap(a):
                  f"db.getCollection('{coll}').insertOne({json.dumps(doc)}); print(JSON.stringify(1))")
         made.append((coll, doc["id"]))
         s5, b5, _ = http("GET", ctx.url("v5", r, doc["id"]))
-        stored = mongo(a, f"print(JSON.stringify(db.getCollection('{coll}').findOne({{id: {json.dumps(doc['id'])}}}, {{_id: 0, _schema: 1}})))") or {}
+        stored = mongo(a, f"print(JSON.stringify(db.getCollection('{coll}').findOne({{id: {json.dumps(doc['id'])}}}, {{_id: 0}})))") or {}
         if e == "unconvertible":
             s4, _, _ = http("GET", ctx.url("v4", r, doc["id"]))
             code = b5.get("code", "") if isinstance(b5, dict) else ""
@@ -388,6 +399,10 @@ def overlap(a):
                 q = mongo(a, f"print(JSON.stringify(db.MigrationQuarantine.findOne({{id: {json.dumps(doc['id'])}}}, {{_id: 0}})))")
                 ok = ok and bool(q)
                 detail += f"; quarantine record {'with ' + ', '.join(x.get('path', '') for x in q.get('removed', [])) if q else 'MISSING'}"
+            if e == "dropped":
+                left = [p for p in item["seeded"].get("dropped", []) if attr_at(stored, p)]
+                ok = ok and not left
+                detail += f"; still stored: {left}" if left else "; dropped value gone"
             rows.append((f"overlap: {e} {r}", ok, detail))
     if not made:
         rows.append(("overlap", False, "the snapshot has no raw documents (run snapshot with --seeded)"))

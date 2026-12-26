@@ -32,7 +32,7 @@ If the context isn't a local cluster (Docker Desktop, kind, minikube, k3d), stop
    python K/verify.py snapshot --suite <bdd> --compat <compat> --seeded <work>/seeded.json --out <work>/before.json
    ```
 
-   Report what was seeded: the test data, the quarantined documents (one per v4-only row), and the unconvertible one. `make_seed.py` lists rows it couldn't sample. To repeat an earlier run, pass `--rows`.
+   Report what was seeded: the test data, the quarantined documents (one per `v4-only-attr` row), the dropped ones (one per `v4-only-drop` row: the migration must convert them without the value), and the unconvertible one. `make_seed.py` lists rows it couldn't sample. To repeat an earlier run, pass `--rows`.
 4. **Upgrade.** Show the `--reuse-values` trap once with `--dry-run` and note the error. Then `helm upgrade` with the values file and the post-renderer (procedure §3), and wait for `Complete` and the new ExposedAPI.
 5. **Check.**
 

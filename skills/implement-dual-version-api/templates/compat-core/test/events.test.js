@@ -29,6 +29,7 @@ function setup(listeners) {
 const stored = () => c.v4ToV5(resource, { id: 'r-1', name: 'One' }, {}).doc;
 const listeners = [
   { id: 'l4', callback: 'http://v4.test/cb', _serviceGroup: `${api}/v4` },                           // registered before dual-running
+  { id: 'l4c', callback: 'http://v4.test/canvas', _serviceGroup: `tmf-api/${api}` },                  // the same, behind the Canvas's component prefix
   c.listenerDoc('v5', { callback: 'http://v5.test/cb' }, 'l5'),
   c.listenerDoc('v5', { callback: 'http://v5.test/only-delete', query: `eventType=${info.v5Def}DeleteEvent` }, 'l5d')
 ];
@@ -36,8 +37,10 @@ const listeners = [
 test('every listener gets one event in its own version', async () => {
   const { events, sent } = setup(listeners);
   const n = await events.publish({ resource, change: 'create', doc: stored(), versions: ['v4', 'v5'] });
-  assert.strictEqual(n, 2, 'the delete-only listener is not notified of a create');
+  assert.strictEqual(n, 3, 'the delete-only listener is not notified of a create');
   const v4 = sent.find(s => s.url === 'http://v4.test/cb').body;
+  assert.strictEqual(sent.find(s => s.url === 'http://v4.test/canvas').body.eventType, `${info.v4Def}CreationNotification`,
+                     'a v4 listener registered through the Canvas gateway (group tmf-api/<apiName>) gets the v4 event');
   const v5 = sent.find(s => s.url === 'http://v5.test/cb').body;
   assert.strictEqual(v4.eventType, `${info.v4Def}CreationNotification`);
   assert.strictEqual(v4.event[lower(info.v4Def)].id, 'r-1');

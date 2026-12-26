@@ -76,6 +76,7 @@ async function main() {
       const body = Object.assign({ [nameAttr(d.resource)]: named(`${d.row} ${d.expect}`) }, d.body);
       const record = { row: d.row, expect: d.expect };
       if (d.quarantined) record.quarantined = d.quarantined;
+      if (d.dropped) record.dropped = d.dropped;
       if (d.code) record.code = d.code;
       if (d.path) record.path = d.path;
       await create(d.resource, body, record);

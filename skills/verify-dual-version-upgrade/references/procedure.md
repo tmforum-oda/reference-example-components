@@ -63,8 +63,8 @@ node   <skill>/scripts/seed.js      --suite <bdd> --seed seed.json --out seeded.
 python <skill>/scripts/verify.py snapshot --suite <bdd> --compat <compat> --seeded seeded.json --out before.json
 ```
 
-The seed is the suite's test data plus one document per v4-only matrix row and one that
-can't be converted. `--rows` keeps only some rows, to repeat an earlier run.
+The seed is the suite's test data plus one document per `v4-only-attr` row (quarantined),
+one per `v4-only-drop` row (converted without the value) and one that can't be converted. `--rows` keeps only some rows, to repeat an earlier run.
 
 ## 3. Upgrade
 
@@ -91,7 +91,7 @@ python <skill>/scripts/verify.py overlap --suite <bdd> --compat <compat> --befor
 - the v4 deployment rolled, and the init Job is untouched, or replaced if the plan says
   so;
 - there is one listener per callback;
-- the migration line's counts match the seed (converted = test data + quarantined,
+- the migration line's counts match the seed (converted = test data + quarantined + dropped,
   quarantined, left unchanged = unconvertible), and every quarantined attribute is in
   `MigrationQuarantine`;
 - the compatibility counter has `operation="migration"` series;
