@@ -210,7 +210,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 
 ## Phase 4: Verification skill
 
-### T14. Verify scripts and procedure
+### T14. Verify scripts and procedure ✅ done
 - Generalise the #87 scripts:
   - the seed script, which makes a data set from `matrix.json` with a document for every quarantine row, one that can't be converted, and a listener;
   - the verify script;
@@ -219,11 +219,37 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - the CTK run configuration.
 - `references/procedure.md` covers the T22/T23 steps and the traps in spec §4.5.
 - **Done:** run against the #88 branch, it reproduces the 1.4.6 → 1.5.0 results (33/2/1 migration, UIDs kept, one listener).
+- **Result:**
+  - `skills/verify-dual-version-upgrade/scripts`:
+    - `make_seed.py`: one document per `v4-only-attr` row and one that can't be converted, drawn from the matrix and the v4 spec. It adds the reviewed v5 defaults that v4 also has, so the seed is realistic. `--rows` repeats an earlier run.
+    - `seed.js`: writes the suite's test data and the seed through v4.
+    - `verify.py`: `snapshot`, `check` and `overlap`.
+    - `postrender.py`, `ctk.py` (any `tmforumorg/*-ctk` image) and `report.py`.
+  - `references/procedure.md` covers the steps and the four traps. There are 10 offline tests (`tests/test_scripts.py`).
+  - **Local Canvas run** (docker-desktop, release `r1`):
+    - Fresh install of chart 1.4.6 from `8a523a3`, on the published images.
+    - Seeded 34 documents with `--rows P7,S5,S8`: the 31 test-data entries, a price with `constraint`, a specification with `charSpecSeq`, and one with `valueFrom: "Unlimited"`.
+    - Upgraded to 1.5.0 from `a6be39ab` with the `-local` images, a values file and the post-renderer.
+    - The `--reuse-values` dry run fails as documented.
+  - **Results** (these reproduce #87's 1.4.6 rerun):
+    - All 4 ExposedAPI UIDs kept, and the v5 API was added and is ready.
+    - `r1-prodcatapiv4` rolled; both init Jobs untouched; one listener.
+    - Migration: `33 converted (2 with quarantined attributes, 0 given lifecycleStatus "In design" …), 1 left unchanged`. Both quarantine records are present, and the counter shows `W-V4ONLY-QUARANTINED` ×2 and `RANGE-NOT-INTEGER` with `operation=migration`.
+    - Read-back: 31/31, 2/2 and 1/1. The unconvertible document gets `500 TMF620-V5-500-UNMIGRATED` from v5.
+    - Overlap: 3/3.
+    - With the seed present:
+      - BDD: 260/262. O8 and P6 fail, which is #88's known `duration.amount` defect.
+      - v4.1.0 CTK: **44/44 requests, 1038/1038 assertions**.
+  - **Found:**
+    - #88's v5 answers 501 for `/hub` and sends no events, so a change through v5 doesn't add to the business-event counter. The check reports it as a FAIL. The skills' v5 template has a hub and events.
+    - The first seed had a price without `priceType`. v4 accepts it, but the CTK then failed 4 assertions; `make_seed.py` was fixed for this.
+    - #88 converts a v4 price without `priceType` and serves it through v5 without one.
 
-### T15. `verify-dual-version-upgrade` skill
+### T15. `verify-dual-version-upgrade` skill ✅ done
 - `SKILL.md`, the results table for `tasks.md`, the draft write-up, and evals.
 - It never posts or pushes.
 - **Done:** produces the #87-style results table for the #88 rerun.
+- **Result:** `SKILL.md`, with the ask-first gate (local context only, the release's data is deleted) and seven steps. It also has a table of what each check proves, and 3 evals: the TMF620 rerun, a refusal on a non-local context, and a FAIL that must be explained rather than hidden. `report.py` produced the #87-style results table and a draft write-up for the #88 rerun (kept outside the repository). It writes drafts only; it never posts or pushes.
 
 ## Phase 5: Entry points
 

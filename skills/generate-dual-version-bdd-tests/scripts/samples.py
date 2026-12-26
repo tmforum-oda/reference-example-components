@@ -102,7 +102,7 @@ class Specs:
         fmt = node.get("format")
         if fmt == "date-time":
             return DATE
-        if fmt in ("uri", "url") or re.search(r"(^h|H)ref$|SchemaLocation$|^url$|Url$", attr):
+        if fmt in ("uri", "url") or re.search(r"(^h|H)ref$|[sS]chemaLocation$|^url$|Url$", attr):
             return f"https://example.test/{attr}"
         return f"bdd {attr}"
 
