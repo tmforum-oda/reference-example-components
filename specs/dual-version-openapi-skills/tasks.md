@@ -131,7 +131,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - **Done:** with the TMF620 OAS, the #87 v5 unit tests pass (25). With the TMF632 v5 OAS, it starts and answers CRUD in a smoke test, both with and without the compat library.
 - **Result:** `templates/v5-service` and `scripts/make_v5.py`. The service config comes from the OAS (resources, `@baseType`, event names), plus `compat.config.json` when dual running. A v5-only stand-in (`utils/standalone.js`) gives the same interface. `/hub` is idempotent and stored in the shared HUB collection. Events go out through `compat-core/lib/hub.js`, which now has no dependencies and is copied into v5-only services. `tests/test_v5_service.py`: TMF620 dual running passes the #87 v5 tests (25) and the generic tests. TMF632 passes the generic tests (CRUD with response validation, /hub, events) both v5-only and dual running, with compat generated from the draft matrix. Guide: `references/v5-service.md`.
 
-### T9. Metrics, chart and docs templates
+### T9. Metrics, chart and docs templates ✅ done
 - The compatibility endpoint and counter for the metrics microservice.
 - Chart changes:
   - the v5 deployment and service;
@@ -143,6 +143,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - The diagram wrapper that draws one row per `specification[]` entry and copies a single entry's fields up.
 - `references/chart-changes.md` covers the **rename-release rule** (spec §3, rule 7) and how to tell when a rename release is needed.
 - **Done:** applied to Product Catalog chart 1.4.6, the rendered chart matches 1.5.0 from #88, except for image tags and wording.
+- **Result:** `scripts/apply_chart.py` with `templates/chart` (the v5 deployment, the v5 service and the README section) and `templates/metrics` (the compatibility counter and its test). It also adds `scripts/diagram.mjs`, which draws one row per `specification[]` entry. `tests/test_chart.py` applies the script to chart 1.4.6 (8a523a3). The rendered chart, with v5 on and off, matches #88's 1.5.0 (a6be39ab) apart from image tags and comments. The values image blocks and `dockerbuild-config.yaml` also match; the only difference is the MCP image, which PR 90 bumped. The metrics counter tests pass, and a second run changes nothing. On 1.4.5 the script refuses and asks for the rename release. Guide: `references/chart-changes.md`, which covers the rename-release rule and the changes still made by hand.
 
 ### T10. `implement-dual-version-api` skill
 - `SKILL.md` ties T5 to T9 together, for the retrofit, greenfield and v5-only modes.
