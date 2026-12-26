@@ -6,7 +6,7 @@ description: >
 
 # Implement a dual-version API
 
-This skill turns a **reviewed** `matrix.json` (from `build-tmf-compatibility-matrix`) into running code. It uses templates and scripts, not hand-written code, so every API gets the same behaviour as TMF620 in #87 and #88. The decisions behind that behaviour are in `specs/dual-version-openapi-skills/spec.md` §3, which lists 12 rules. The most important are:
+This skill turns a **reviewed** `matrix.json` (from `build-tmf-compatibility-matrix`) into running code. It uses templates and scripts, not hand-written code, so every API gets the same behaviour as TMF620 in #87 and #88. The decisions behind that behaviour are in `specs/92-dual-version-openapi-skills/spec.md` §3, which lists 12 rules. The most important are:
 
 - one store, in the v5 format;
 - no silent data loss;

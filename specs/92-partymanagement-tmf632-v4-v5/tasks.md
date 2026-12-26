@@ -1,4 +1,4 @@
-# Tasks: TMF632 v4 + v5 side by side (no issue yet)
+# Tasks: TMF632 v4 + v5 side by side (issue #92, retrofit pilot T18)
 
 Spec: [spec.md](spec.md). Each task names the skill that does it. **Review** marks a
 gate: stop and go through the result with the maintainer before the next task.

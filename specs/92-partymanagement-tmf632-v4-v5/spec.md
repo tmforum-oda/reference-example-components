@@ -2,7 +2,7 @@
 
 Issue: none yet.
 Made with the dual-version skills (`add-dual-version-api`). The rules every API shares
-are in `specs/dual-version-openapi-skills/spec.md` §3. This file records what is
+are in `specs/92-dual-version-openapi-skills/spec.md` §3. This file records what is
 specific to TMF632 and the decisions taken on the way.
 
 ## 1. Goal

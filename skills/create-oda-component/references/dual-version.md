@@ -7,7 +7,7 @@ The design is the one Product Catalog uses for TMF620 (#87):
 - the v4 service translates at its persistence boundary;
 - the v5 service reads and writes the store as it is.
 
-The shared rules are in `specs/dual-version-openapi-skills/spec.md` §3, and the
+The shared rules are in `specs/92-dual-version-openapi-skills/spec.md` §3, and the
 generators are in the dual-version skills. This file covers what create-oda-component
 writes itself.
 

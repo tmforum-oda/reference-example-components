@@ -332,7 +332,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
     - **Checked on `pm1`** (rebuilt `1.0.1-local`): PATCH 200 with the same id, the change reads back, 404 for an unknown id, and one `IndividualAttributeValueChangeNotification` (counter 1 → 2).
     - **Not fixed (separate, pre-existing):** a PATCH sent as `application/merge-patch+json` returns 200 but changes nothing, because the body isn't parsed. The v4 swagger only `consumes` `application/json`.
   - `pm1` is still installed.
-  - **TMF632 matrix** in `specs/00-partymanagement-tmf632-v4-v5/` (T1 there has the results and decisions). 32 rows; the review was closed on 2026-11-28 (CM1 mapping and the I10/O6 drop accepted). Next: implement-dual-version-api, starting with the ContactMedium rule.
+  - **TMF632 matrix** in `specs/92-partymanagement-tmf632-v4-v5/` (T1 there has the results and decisions). 32 rows; the review was closed on 2026-11-28 (CM1 mapping and the I10/O6 drop accepted). Next: implement-dual-version-api, starting with the ContactMedium rule.
   - **Implementation** (that work's T2–T4) is on `feature/partymanagement-tmf632-v4-v5`, from the rename branch. It builds chart 1.1.0, and every unit test passes. Skill changes:
     - `compat-core` has a new shared `contactMedium()` rule. `generate_rules.py` emits it, maps the ContactMedium subtypes to v4 `ContactMedium` for the shape walk, and writes its row tests.
     - `generate_rules.py` places a common pattern at every location in a row (`sites()`), not only the first, and only as a list where v5 has a list (TMF632 Attachment).
@@ -360,7 +360,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 ### T19. Greenfield pilot ✅ done
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
 - **Done:** spec §7, criterion 4.
-- **Result (2026-11-29):** TMFC012 Resource Inventory with TMF639 ([its tasks](../00-resourceinventory-tmf639-v4-v5/tasks.md)).
+- **Result (2026-11-29):** TMFC012 Resource Inventory with TMF639 ([its tasks](../91-resourceinventory-tmf639-v4-v5/tasks.md)).
   - **v4 + v5:** on `feature/resourceinventory-tmf639-v4-v5`, not pushed; issue [#91](https://github.com/tmforum-oda/reference-example-components/issues/91). On docker-desktop, `ri1-resourceinventory` reached `Complete` with two TMF639 ExposedAPIs. Its BDD suite passes on docker-compose and through the gateway: 176/176 scenarios.
   - **v5 only** (scratch): `ri5-resourceinventory` reached `Complete` with one v5 ExposedAPI. CRUD works through the gateway, and the business-event counter went up (0 → 3).
   - **Not run:** the TMF639 CTKs, which wait for the go-ahead to pull the images.

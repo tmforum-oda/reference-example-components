@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Issue | not raised yet |
+| Issue | #92 |
 | Builds on | #87 / PR #88: TMF620 v4 and v5 on one v5-format store in the Product Catalog component (`specs/87-productcatalog-tmf620-v4-v5/`) |
 | Where the skills go | `skills/` in this repository, next to `skills/create-oda-component` |
 | Status | Draft; open questions decided 2026-11-28, v5 `/hub` and events added the same day (§9) |
