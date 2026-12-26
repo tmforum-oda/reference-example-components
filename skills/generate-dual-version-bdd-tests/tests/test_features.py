@@ -163,7 +163,7 @@ class TMF632DualFeatures(unittest.TestCase):
         shutil.copy2(repo / "source" / "PartyManagement" / "partyManagementMicroservice" / "implementation" / "api" / "swagger.yaml", api)
         v5 = cls.tmp / "TMF632-Party_Management-v5.0.0.oas.yaml"
         shutil.copy2(os.environ["TMF632_V5"], v5)
-        cls.matrix = repo / "specs" / "dual-version-openapi-skills" / "drafts" / "tmf632" / "matrix.json"
+        cls.matrix = IMPL / "tests" / "tmf632" / "matrix.json"   # the generated TMF632 matrix
         generate_rules(cls.matrix, cls.tmp / "gen", api / "swagger.yaml", v5, component_name="r1-partymanagement",
                        spec_paths={"v4": "../../partyManagementMicroservice/implementation/api/swagger.yaml",
                                    "v5": f"../../partyManagementV5Microservice/implementation/api/{v5.name}"})
