@@ -84,7 +84,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 
 ## Phase 2: Implementation skill
 
-### T5. Compat core template
+### T5. Compat core template ✅ done
 - Copy `shared/tmf620-compat/lib/*` into `templates/compat-core/`, and take out everything specific to TMF620:
   - resource names;
   - the `TMF620` code prefix;
@@ -93,6 +93,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - Keep the shape generator's check that ignores line endings.
 - Parameters come from one `compat.config.json`: API id, versions, resources, collections and component name.
 - **Done:** with a TMF620 config, the #87 unit tests pass against the template (54 tests).
+`skills/implement-dual-version-api/templates/compat-core/` names no API. Everything API-specific is in `compat.config.json`: resources, renames, codes and their matrix rows, hints, match keys, base paths, storage schema, and the default lifecycle status. Structural rows are in `rules/index.js`, built from the shared rule library `lib/rules`. `scripts/instantiate.py` copies the template into a component. `tests/test_compat_core.py` runs #87's 54 tests against the template, using the TMF620 config and rules in `tests/tmf620/`: all 54 pass, none is skipped, and the generated `shapes.json` is identical to #87's.
 
 ### T6. Rule generator and shared rule library
 - `scripts/generate_rules.py` turns `matrix.json` into `rules/*.js`, one module per resource, for the mechanical rule kinds.
