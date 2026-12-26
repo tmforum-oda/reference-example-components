@@ -378,6 +378,54 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - Run the full skill chain on TMF620 and compare with #87 (spec §6).
 - Run every skill's evals.
 - **Done:** spec §7, criteria 2, 5, 6 and 7.
+- **Evals run (2026-11-30):** all 24, each by a fresh agent following the skill, then graded against the eval's expectations (skill-creator `agents/grader.md`). No baseline runs.
+  - **Setup:** each run had its own copy of the repository, set to the state its prompt assumes:
+    - the skills only (part 4 PR branch, `677310c`);
+    - plus the drafted or reviewed TMF632 matrix, or the generated TMF632 suite;
+    - or the #87 branch with the skills added.
+
+    The first runs used worktrees of this branch, where the finished pilots made plan.py report TMF632 as `elsewhere`. Those were rerun.
+  - **Result: 76/91 assertions; 19 of 24 evals pass every assertion.**
+
+    | Skill | Evals | Assertions |
+    |---|---|---|
+    | find-tmf-api-versions | 3/3 | 8/8 |
+    | build-tmf-compatibility-matrix | 3/3 | 10/10 |
+    | implement-dual-version-api | 3/4 | 14/16 |
+    | generate-dual-version-bdd-tests | 1/3 | 5/11 |
+    | verify-dual-version-upgrade | 2/3 | 12/13 |
+    | add-dual-version-api | 3/3 | 12/12 |
+    | create-oda-component | 4/5 | 15/21 |
+
+  - **The 15 failures are in the evals, not the runs.** In every case the run did what the skill says.
+    - create-oda-component 1 (0/6): the prompt says "TMFC005 Product Catalog Management", but TMFC005 is Product Inventory, so the run stopped to ask. Eval 2 has the same kind of error: Service Catalog is TMFC006, not TMFC001.
+    - generate-dual-version-bdd-tests 1 (1/4): it stopped at the step 1 review, correctly, but the prompt gives no answers to carry on with.
+    - generate-dual-version-bdd-tests 2 (1/4): the eval assumes a v5 service and compat package that the drafted-matrix state doesn't have.
+    - implement-dual-version-api 2 (2/4): "the reviewed draft matrix" names the unreviewed draft. It should name `tests/tmf632/matrix.json`.
+    - verify-dual-version-upgrade 3 (2/3): it assumes a v5 service without `/hub` (#88). The TMF632 v5 service has one.
+  - **The standalone criterion:** create-oda-component 5, with the three dual-version skills removed, said once that they aren't installed and built every API at v4. The rest was as before.
+  - **The chain on TMF620:** implement-dual-version-api 4 added TMF620 v5 to a copy of chart 1.4.6, with 19 rules and 0 stubs.
+    - Tests: compat 104, v4 16/16, v5 37/37, metrics 6/6.
+    - The chart renders the same as #88's 1.5.0, apart from the v5 spec URL, which is pinned to a commit.
+  - **The upgrade check on the local Canvas:** verify-dual-version-upgrade 1 ran 1.4.6 → 1.5.0 on `r1`.
+    - UIDs were kept, there was one listener, and the migration matched the seed (39 converted, 8 quarantined, 1 unchanged).
+    - BDD 260/262, v4 CTK 1173/1176, v5 CTK 143/165.
+    - It found three #88 component gaps:
+      - a bundled offering ref without `id` is migrated as converted, and v5 then answers 500 for the offering list;
+      - v5 has no `/hub` (T23);
+      - O8/P6 `duration.amount` isn't enforced.
+  - **Skill defects found, still to fix:**
+    1. `classify.py` reports `_FVO`/`_MVO` schemas as incomplete discriminator mappings: it compares schema names with mapping keys (`@type` values). There are 8 false rows on TMF638, and the same in the other matrices and their upstream drafts.
+    2. The v5-only BDD suite has 2 undefined end-to-end steps: `EndToEndSteps.js` matches only the dual wording.
+    3. The MCP template's `pyproject.toml` allows `mcp` 2.x, which removed FastMCP.
+    4. The TMF632 matrix records its v5 source as a local scratch path. It should record the URL.
+    5. `apply_chart.py --dry-run` can't run the rename check until a compat package exists.
+    6. `generate_rules.py` defaults the component name to `r1-apiparty`.
+    7. `make_bdd_config.py` needs `service.config.json` and `compat.config.json`, which a hand-written service (#87) doesn't have.
+    8. `apply_v4.py` adds no v4 tests.
+    9. No step removes v4-only attributes from the MCP example payloads.
+    10. `dockerbuild-config.yaml` has one organization, so a user's Docker namespace doesn't match what CI publishes.
+  - **Eval changes suggested by the graders:** fix the prompts above, and check content rather than steps. For example: the upgrade results table matches the seed counts, the v5-only tests have `/hub` and events, and no defect row is a false positive.
 
 ### T22. Diagram plugin: one row per `specification[]` entry
 - Draft a request for the `generate-component-svg-diagram` plugin (in `tm-forum-oda-consumer`):
