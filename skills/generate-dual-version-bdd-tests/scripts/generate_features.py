@@ -398,11 +398,13 @@ class Compat:
     def code(self, c):
         return c if c.startswith(self.s.api) or c.startswith("W-") else f"{self.s.api}-COMPAT-{c}"
 
-    def strip_name(self, body, r):
+    def strip_name(self, body, r, version):
         """Leaves out of a sampled root what the client adds (the name with the run id,
-        @type, lastUpdate and the reviewed FVO defaults), so their values come from there."""
+        and for v5 @type, lastUpdate and the reviewed FVO defaults), so their values come
+        from there."""
         v5 = self.s.cfg["resources"][r].get("v5", {})
-        for k in [self.s.name_attr(r), "@type", "lastUpdate"] + list(v5.get("defaults", {})):
+        extra = ["@type", "lastUpdate"] + list(v5.get("defaults", {})) if version == "v5" else []
+        for k in [self.s.name_attr(r)] + extra:
             body.pop(k, None)
         return body
 
@@ -418,20 +420,27 @@ class Compat:
         return f"\n      And the compatibility counter for '{self.code(code)}' on '{r}' '{op}' went up" if self.metrics else ""
 
     def v4_only(self, row):
-        s, r, p = self.s, row["resource"], row["v4Path"]
-        body, steps = s.specs["v4"].along(s.root(r, "v4"), p, "v4")
-        self.strip_name(body, r)
+        s, r = self.s, row["resource"]
+        paths = [p.strip() for p in row["v4Path"].split(",")]
+        if not all(is_path(p) for p in paths):
+            raise NotSampled("the v4 paths are a description, not paths")
+        body = {}
+        for p in paths:
+            b, _ = s.specs["v4"].along(s.root(r, "v4"), p, "v4")
+            merge(body, self.strip_name(b, r, "v4"))
         code = self.code(row["code"])
         rid = row["id"]
-        out = [f"""    Scenario: {rid} - a v4 {indexed(p)} is refused, and nothing is stored
+        mentions = "\n".join(f"      And the response message mentions '{indexed(p)}'" for p in paths)
+        out = [f"""    Scenario: {rid} - a v4 {', '.join(indexed(p) for p in paths[:3])}{' and more' if len(paths) > 3 else ''} is refused, and nothing is stored
       When the 'v4' client creates the '{r}' '{rid.lower()} refused' with:
 {doc(body)}
       Then the response status is 422
       And the response error code is '{code}'
-      And the response message mentions '{indexed(p)}'
+{mentions}
       And nothing was stored under the name that was sent{self.counter(code, r, 'create')}"""]
+        p = paths[0]
         leaf_path, leaf = scalar_leaf(self._at(body, p))
-        if "400-V4ONLY-FILTER" in self.codes and leaf is not None and not isinstance(leaf, bool):
+        if "400-V4ONLY-FILTER" in self.codes and len(paths) == 1 and leaf is not None and not isinstance(leaf, bool):
             fpath = p.replace("[]", "") + (("." + re.sub(r"\.?\d+", "", leaf_path).strip(".")) if leaf_path and re.sub(r"\.?\d+", "", leaf_path).strip(".") else "")
             fc = self.code("400-V4ONLY-FILTER")
             out.append(f"""    Scenario: {rid} - a v4 filter on {fpath} is refused, because nothing can be stored there
@@ -462,7 +471,7 @@ class Compat:
             b, steps = s.specs["v5"].along(s.root(r, "v5"), p, "v5")
             if any(via for *_, via in steps[:-1]):
                 raise NotSampled(f"{p} goes through a oneOf")
-            merge(body, self.strip_name(b, r))
+            merge(body, self.strip_name(b, r, "v5"))
             attr, parent = steps[-1][0], steps[-1][1]
             silent = attr in self.silent.get(parent, [])
             checks.append((p, steps, silent))
@@ -506,7 +515,7 @@ class Compat:
         if bad is None:
             raise NotSampled(f"no sample for {v4t} -> {v5t}")
         body, steps = s.specs["v4"].along(s.root(r, "v4"), p, "v4", value=bad)
-        self.strip_name(body, r)
+        self.strip_name(body, r, "v4")
         code = self.code(row["code"])
         rid = row["id"]
         out = [f"""    Scenario: {rid} - a v4 {indexed(p)} that is not a v5 {v5t} is refused, and nothing is stored
@@ -517,7 +526,7 @@ class Compat:
       And the response message mentions '{indexed(p)}'
       And nothing was stored under the name that was sent{self.counter(code, r, 'create')}"""]
         gbody, _ = s.specs["v4"].along(s.root(r, "v4"), p, "v4", value=good)
-        self.strip_name(gbody, r)
+        self.strip_name(gbody, r, "v4")
         v5p = row.get("v5Path") if is_path(row.get("v5Path")) else p
         expect = int(good) if v5t == "integer" else float(good)
         out.append(f"""    Scenario: {rid} - a v4 {indexed(p)} that converts is stored as a v5 {v5t}
@@ -536,12 +545,12 @@ class Compat:
         p4, p5 = row["v4Path"], row["v5Path"]
         rid = row["id"]
         b4, _ = s.specs["v4"].along(s.root(r, "v4"), p4, "v4")
-        self.strip_name(b4, r)
+        self.strip_name(b4, r, "v4")
         lp, lv = scalar_leaf(self._at(b4, p4))
         check5 = (f"      And the response attribute '{dotted(p5)}{('.' + lp) if lp else ''}' is '{lv}'" if lv is not None and not lp
                   else f"      And the response has the attribute '{dotted(p5)}'")
         b5, _ = s.specs["v5"].along(s.root(r, "v5"), p5, "v5")
-        self.strip_name(b5, r)
+        self.strip_name(b5, r, "v5")
         lp5, lv5 = scalar_leaf(self._at(b5, p5))
         check4 = (f"      And the response attribute '{dotted(p4)}' is '{lv5}'" if lv5 is not None and not lp5
                   else f"      And the response has the attribute '{dotted(p4)}'")
@@ -611,7 +620,7 @@ class Compat:
         try:
             if not handler:
                 raise NotSampled(f"the generator has no scenarios for {kind} rows")
-            if kind in ("v4-only-attr", "type-change") and not is_path(row.get("v4Path")):
+            if kind == "type-change" and not is_path(row.get("v4Path")):
                 raise NotSampled("no v4 path")
             if not row.get("resource"):
                 raise NotSampled("the row is not about one resource")
@@ -690,15 +699,20 @@ def generate(suite: Path, matrix=None, compat=None, force=False):
         raise SystemExit("a dual-version suite needs --matrix and --compat")
     written = []
     td = suite / "testData"
-    if not td.exists():
-        td.mkdir()
-        (td / "test-data.yaml").write_text(draft_test_data(s), encoding="utf-8", newline="\n")
-        shutil.copy2(SKILL / "templates" / "testData" / "index.js", td / "index.js")
-        t = (SKILL / "templates" / "testData" / "testData.test.js").read_text(encoding="utf-8")
-        api_class = s.api[0] + s.api[1:].lower()
-        (suite / "test").mkdir(exist_ok=True)
-        (suite / "test" / "testData.test.js").write_text(t.replace("@@Api@@", api_class), encoding="utf-8", newline="\n")
-        written += ["testData/test-data.yaml (draft)", "testData/index.js", "test/testData.test.js"]
+    # A suite with its own test data loader and no test-data.yaml (#87's telco
+    # catalogue) keeps it; otherwise the loader and its test come from the template
+    if not (td / "index.js").exists() or (td / "test-data.yaml").exists():
+        td.mkdir(exist_ok=True)
+        if not (td / "test-data.yaml").exists():
+            (td / "test-data.yaml").write_text(draft_test_data(s), encoding="utf-8", newline="\n")
+            written.append("testData/test-data.yaml (draft)")
+        for src, dest in ((SKILL / "templates" / "testData" / "index.js", td / "index.js"),
+                          (SKILL / "templates" / "testData" / "testData.test.js", suite / "test" / "testData.test.js")):
+            text = src.read_text(encoding="utf-8").replace("@@Api@@", s.api[0] + s.api[1:].lower())
+            if not dest.exists() or dest.read_text(encoding="utf-8") != text:
+                dest.parent.mkdir(exist_ok=True)
+                dest.write_text(text, encoding="utf-8", newline="\n")
+                written.append(dest.relative_to(suite).as_posix())
     keys = test_data_keys(s)
     feats = suite / "features"
     feats.mkdir(exist_ok=True)

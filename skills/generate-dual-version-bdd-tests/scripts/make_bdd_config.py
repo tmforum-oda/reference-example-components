@@ -27,6 +27,8 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL.parent / "implement-dual-version-api" / "scripts"))
 from make_v5 import load_spec, schemas, ref_name, properties  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from samples import Specs  # noqa: E402
 
 
 def required(spec, name, seen=None):
@@ -71,6 +73,26 @@ def refs_in(spec, name, stop, seen=None):
 
     walk(schemas(spec).get(name, {}))
     return seen
+
+
+def v4_props(defs, name, seen=None):
+    """Properties of a v4 definition, through $ref and allOf."""
+    seen = seen or set()
+    if name in seen or name not in defs:
+        return {}
+    seen.add(name)
+    out = {}
+
+    def walk(node):
+        if "$ref" in node:
+            out.update(v4_props(defs, ref_name(node["$ref"]), seen))
+            return
+        for part in node.get("allOf", []):
+            walk(part)
+        out.update(node.get("properties") or {})
+
+    walk(defs[name])
+    return out
 
 
 def default_for(spec, prop, schema, lifecycle):
@@ -172,10 +194,27 @@ def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics
             defaults[p] = value
             if reason:
                 review.append(f"resources.{key}.v5.defaults.{p}: {reason}")
-        if "name" not in fprops:
-            strings = sorted(p for p in req if (fprops.get(p) or {}).get("type") == "string" and p != "@type")
+        # The suite names a resource (and filters lists) by an attribute both versions have
+        v4props = v4_props(v4_defs, cc["resources"][key]["v4Def"]) if cc else None
+        in_both = lambda p: p in fprops and (v4props is None or p in v4props)
+        if not in_both("name"):
+            strings = sorted(p for p in fprops if in_both(p) and (fprops.get(p) or {}).get("type") == "string"
+                             and not p.startswith("@") and p not in ("id", "href"))
+            strings.sort(key=lambda p: (p not in req, p))
             r["nameAttr"] = strings[0] if strings else "id"
-            review.append(f"resources.{key}.nameAttr: {v5def} has no name; the suite names it by {r['nameAttr']}")
+            where = f"{v5def} has no name" if "name" not in fprops else f"the v4 {cc['resources'][key]['v4Def']} has no name"
+            review.append(f"resources.{key}.nameAttr: {where}; the suite names it by {r['nameAttr']}")
+        if cc and r["v4"].get("create"):
+            # what the v4 create schema requires beyond the name (a component's own
+            # swagger.yaml may require more than TM Forum's)
+            v4s = Specs({"definitions": v4_defs})
+            node = v4s.get(r["v4"]["create"])
+            v4props = v4s.props(node)
+            v4req = [p for p in v4s.required(node) if p not in ("@type", r.get("nameAttr", "name"))]
+            if v4req:
+                r["v4"]["defaults"] = {p: v4s.leaf(v4props.get(p, {}), p, "v4", 1) for p in v4req}
+                for p in v4req:
+                    review.append(f"resources.{key}.v4.defaults.{p}: required by {r['v4']['create']}")
         v5 = {"path": sc["resources"][v5def]["segment"], "schema": v5def, "type": v5def}
         if fvo:
             v5["fvo"] = fvo

@@ -80,10 +80,10 @@ if (VERSIONS.includes('v5')) {
 }
 
 if (VERSIONS.includes('v4')) {
-  test('v4: the builder sends what it is given; plain JSON PATCH; relative hrefs are accepted', () => {
+  test('v4: the builder sends what it is given plus the reviewed defaults; plain JSON PATCH; relative hrefs are accepted', () => {
     const v4 = client('v4');
     const r = RESOURCES[0];
-    assert.deepStrictEqual(v4.build(r, { name: 'n' }), { name: 'n' });
+    assert.deepStrictEqual(v4.build(r, { name: 'n' }), Object.assign({}, SUITE.resources[r].v4.defaults, { name: 'n' }));
     assert.strictEqual(v4.patchContentType(), 'application/json');
     assert.deepStrictEqual(validateResource('v4', r, { id: 'c', href: `/r1${SUITE.basePaths.v4}/${SUITE.resources[r].v4.path}/c` }), []);
   });
