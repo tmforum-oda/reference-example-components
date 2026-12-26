@@ -325,6 +325,12 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
     - The seeded Individual reads back (200). A create after the upgrade took the counter from 1 to 2, so each event is counted once.
     - `--reuse-values` renders for 1.0.4, because the chart adds no new values.
   - **Found (already in the published image, not caused by the rename):** `PATCH /individual/{id}` answers `500 Internal database error` (`patchIndividual: TypeError: Cannot convert undefined or null to object`). It does the same on the published `partymanagementapi:1.0.0`, reproduced with a local Mongo. This needs fixing before the v5 work relies on v4 PATCH (the BDD cross-version update scenarios).
+  - **Fixed** in `e406a6c` on the same branch (also image 1.0.1):
+    - **Root cause:** the PATCH body has no `id`, so `processCommonAttributes` minted a new one, and an `href` of `…/individual/{id}/{new id}`. `$set` stored them. The `findOne` by the old id then found nothing, and `cleanPayloadServiceType(null)` threw. So the change was stored, but under a new id.
+    - **Fix:** `patchIndividual` and `patchOrganization` drop `id` and `href` before `$set`, and return 404 for an unknown id.
+    - **Tests:** `test/patch.test.js` runs the real `processCommonAttributes`. Its 4 tests fail without the fix; `npm test` gives 6/6.
+    - **Checked on `pm1`** (rebuilt `1.0.1-local`): PATCH 200 with the same id, the change reads back, 404 for an unknown id, and one `IndividualAttributeValueChangeNotification` (counter 1 → 2).
+    - **Not fixed (separate, pre-existing):** a PATCH sent as `application/merge-patch+json` returns 200 but changes nothing, because the body isn't parsed. The v4 swagger only `consumes` `application/json`.
   - `pm1` is still installed. Next: the TMF632 matrix.
 
 ### T19. Greenfield pilot
