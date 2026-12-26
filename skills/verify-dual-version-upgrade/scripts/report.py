@@ -11,6 +11,7 @@ write-up.md, a draft issue or PR comment for the user to post. It posts nothing.
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -27,13 +28,31 @@ def bdd_summary(path):
             if e.get("type") == "background":
                 continue
             scen += 1
-            st = [s["result"]["status"] for s in e.get("steps", [])]
+            st = [s["result"]["status"] for s in e.get("steps", []) if not s.get("hidden")]   # hidden: Before/After hooks
             steps += len(st)
             if all(s in ("passed", "skipped") for s in st) and "passed" in st:
                 passed += 1
             elif any(s == "failed" for s in st):
                 failed.append(e["name"])
     return {"scenarios": scen, "passed": passed, "steps": steps, "failed": failed}
+
+
+SEED_KINDS = {"converted": "{n} test-data document{s}",
+              "quarantined": "{n} document{s} with a v4-only attribute the migration quarantines",
+              "dropped": "{n} document{s} with a v4-only value the migration drops",
+              "unconvertible": "{n} document{s} that can't be converted"}
+
+
+def seed_text(rows):
+    """What was seeded, from check's "read back: <kind>  ok/n" rows."""
+    parts = []
+    for kind, text in SEED_KINDS.items():
+        row = next((d for name, _, d in rows if name == f"read back: {kind}"), None)
+        m = re.match(r"\d+/(\d+)", str(row or ""))
+        if m:
+            n = int(m.group(1))
+            parts.append(text.format(n=n, s="" if n == 1 else "s"))
+    return ", ".join(parts) or "the suite's test data"
 
 
 def status(ok):
@@ -54,8 +73,12 @@ def build(a):
         if p:
             s = json.loads(Path(p).read_text(encoding="utf-8"))
             ok = not s["requestsFailed"] and not s["assertionsFailed"]
-            tests.append((f"{label}, seed present", ok, f"{s['requests'] - s['requestsFailed']}/{s['requests']} requests, "
-                                                       f"{s['assertions'] - s['assertionsFailed']}/{s['assertions']} assertions"))
+            if s.get("kind") == "cypress":   # one count: each test is a request and its checks
+                detail = f"{s['requests'] - s['requestsFailed']}/{s['requests']} tests"
+            else:
+                detail = (f"{s['requests'] - s['requestsFailed']}/{s['requests']} requests, "
+                          f"{s['assertions'] - s['assertionsFailed']}/{s['assertions']} assertions")
+            tests.append((f"{label}, seed present", ok, detail))
     if not a.ctk_v5:
         tests.append(("v5 CTK", None, "none published by TM Forum for this API"))
     allrows = rows + tests
@@ -68,8 +91,7 @@ def build(a):
     failed = [n for n, ok, _ in allrows if ok is False]
     verdict = "Every check passed." if not failed else f"{len(failed)} check(s) failed: {', '.join(failed)}."
     write_up = [f"## {a.api} v4/v5 upgrade check: chart {a.previous} → {a.new}", "",
-                f"I installed the published chart {a.previous} on a local ODA Canvas, seeded it through the v4 API "
-                "(the test data, one document per v4-only attribute in the compatibility matrix, and one that can't be converted), "
+                f"I installed chart {a.previous} on a local ODA Canvas, seeded it through the v4 API ({seed_text(rows)}), "
                 f"then upgraded to {a.new} with images built from this branch.", "",
                 verdict, ""] + table[2:] + ["", "<!-- Draft for you to edit and post. Nothing has been posted. -->"]
     return "\n".join(table) + "\n", "\n".join(write_up) + "\n", failed

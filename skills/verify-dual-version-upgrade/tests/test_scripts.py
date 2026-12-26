@@ -114,10 +114,12 @@ class Report(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp(prefix="report-"))
         try:
             (tmp / "results.json").write_text(json.dumps({"checks": [{"check": "ExposedAPI UIDs kept", "ok": True, "detail": "4/4 kept"},
-                                                                     {"check": "Jobs", "ok": None, "detail": "a | b"}]}), encoding="utf-8")
+                                                                     {"check": "Jobs", "ok": None, "detail": "a | b"},
+                                                                     {"check": "read back: converted", "ok": True, "detail": "4/4"},
+                                                                     {"check": "read back: dropped", "ok": True, "detail": "1/1"}]}), encoding="utf-8")
             (tmp / "bdd.json").write_text(json.dumps([{"elements": [
                 {"type": "background", "name": "bg", "steps": [{"result": {"status": "passed"}}]},
-                {"type": "scenario", "name": "S1", "steps": [{"result": {"status": "passed"}}]},
+                {"type": "scenario", "name": "S1", "steps": [{"hidden": True, "result": {"status": "passed"}}, {"result": {"status": "passed"}}]},
                 {"type": "scenario", "name": "S2", "steps": [{"result": {"status": "failed"}}, {"result": {"status": "skipped"}}]}]}]), encoding="utf-8")
             (tmp / "ctk.json").write_text(json.dumps({"requests": 44, "requestsFailed": 0, "assertions": 10, "assertionsFailed": 0}), encoding="utf-8")
             code = report.main(["--api", "TMF620", "--component", "PC", "--previous", "1.4.6", "--new", "1.5.0", "--results", str(tmp / "results.json"),
@@ -132,6 +134,24 @@ class Report(unittest.TestCase):
             draft = (tmp / "out" / "write-up.md").read_text(encoding="utf-8")
             self.assertIn("1 check(s) failed", draft)
             self.assertIn("Nothing has been posted", draft)
+            self.assertIn("(4 test-data documents, 1 document with a v4-only value the migration drops)", draft,
+                          "the draft describes the seed that was used")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class CypressCtk(unittest.TestCase):
+    def test_mochawesome_report_is_summarised_per_test(self):
+        import ctk
+        tmp = Path(tempfile.mkdtemp(prefix="ctk-"))
+        try:
+            (tmp / "index.json").write_text(json.dumps({"stats": {"tests": 3, "failures": 1, "pending": 0}, "results": [{"tests": [], "suites": [
+                {"title": "TMF632 POST", "tests": [{"title": "Individual", "state": "passed"}, {"title": "Organization", "state": "passed"}],
+                 "suites": [{"title": "GET", "tests": [{"title": "by id", "state": "failed", "fail": True,
+                                                        "err": {"message": "expected 404 to equal 200\nat line 3"}}], "suites": []}]}]}]}), encoding="utf-8")
+            s = ctk.summarise_cypress(tmp / "index.json")
+            self.assertEqual((s["requests"], s["requestsFailed"], s["kind"]), (3, 1, "cypress"))
+            self.assertEqual(s["failures"], ["TMF632 POST / GET / by id: expected 404 to equal 200"])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

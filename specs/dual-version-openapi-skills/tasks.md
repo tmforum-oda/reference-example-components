@@ -350,6 +350,12 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
       - **`compat-core`:** `translate.js` leaves such entries out of v4 reads, with `W-V4REQUIRED-MISSING`, and `patch.js` keeps them on a v4 PATCH.
       - **`generate_rules.py`:** writes the `v4Required` config and row tests for the read and the PATCH.
       - **`generate_features.py`:** a read and a PATCH scenario per row. v5-only scenarios now send what v4 requires, so their v4 read is valid.
+  - **Upgrade check** (that work's T7, 2026-11-29): `pm1` on docker-desktop, chart 1.0.4 → 1.1.0 with the seed present. All 18 checks pass, including the BDD suite (99/99 through the gateway), the v4 CTK (`tmf632-v4.0.0-ctk:1.0.2`, 23/23 requests, 354/354 assertions) and the v5 CTK (`tmf632-v5.0.0-ctk:1.0.1`, 64/64 tests). Skill changes the run showed:
+    - **`compat-core` `hub.js` (a real defect):** a change through v5 didn't reach the v4 listeners on the Canvas. Behind the `/<release>-<component>` prefix the v4 generator's `getServiceGroup` gives `tmf-api/<apiName>`, not `<apiName>/v4`. The publisher now looks for both, with a test. docker-compose has no prefix, so the BDD suite didn't show it, and #88's v5 has no `/hub`, so the TMF620 run didn't either. Product Catalog's `r1` listener has the same form, which matters for T23.
+    - **`verify-dual-version-upgrade`:**
+      - `make_seed.py` writes one "dropped" document per `v4-only-drop` row. `verify.py` checks the stored document after the migration and in the overlap. TMF632 has no `v4-only-attr` rows, so without this the seed exercised none of the matrix.
+      - The business-event PATCH changes the suite's name attribute instead of `description`, which TMF632's Individual doesn't have.
+      - `ctk.py` runs the newer Cypress CTKs too (config in `/ctk`, reports in `/reports`). `report.py` describes the seed that was used, and doesn't count hooks as steps.
 
 ### T19. Greenfield pilot
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
