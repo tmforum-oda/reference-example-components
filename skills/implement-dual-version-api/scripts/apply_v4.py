@@ -13,7 +13,10 @@ notificationUtils.js and one service/<Resource>Service.js per resource). The scr
 2. points create, patch and delete of every dual-version resource at resourceOperations;
 3. makes four anchored edits: range filters on dates (mongoUtils), idempotent /hub
    registration (notificationUtils), the startup migration (index.js), and the compat
-   dependency and test script (package.json).
+   dependency and test script (package.json);
+4. with --dockerfile, writes the v4 Dockerfile (templates/v4-integration/Dockerfile),
+   which copies the compat package into the image. Its build context is the folder the
+   Dockerfile is in (source/<Component>); the base image of an existing file is kept.
 
 Every edit is checked: if an anchor is missing (the service was changed by hand), the
 script stops and says which, and changes nothing. Run it again on an applied service
@@ -142,7 +145,22 @@ def edit_service(s, v4def):
 
 # ---------------------------------------------------------------- main
 
-def apply(service: Path, compat: Path, dry_run=False):
+def dockerfile_text(dockerfile: Path, service: Path, compat: Path, api: str):
+    base = 'node:16'
+    if dockerfile.exists():
+        m = re.search(r'^FROM (\S+)', dockerfile.read_text(encoding='utf-8'), re.M)
+        base = m.group(1) if m else base
+    context = dockerfile.parent
+    if os.path.relpath(compat.parent, context).replace(os.sep, '/') != 'shared':
+        raise AnchorMissing(f'Dockerfile: the compat package must be in {context / "shared"}')
+    text = (TEMPLATE / 'Dockerfile').read_text(encoding='utf-8')
+    for k, v in {'BASE_IMAGE': base, 'API': api, 'COMPAT_DIR': compat.name,
+                 'SERVICE_DIR': os.path.relpath(service.parent, context).replace(os.sep, '/')}.items():
+        text = text.replace(f'@@{k}@@', v)
+    return text
+
+
+def apply(service: Path, compat: Path, dry_run=False, dockerfile=None):
     service, compat = Path(service), Path(compat)
     cfg = json.loads((compat / 'compat.config.json').read_text(encoding='utf-8'))
     api = cfg['api']
@@ -172,20 +190,26 @@ def apply(service: Path, compat: Path, dry_run=False):
         p = service / 'utils' / f.name
         if not p.exists() or p.read_text(encoding='utf-8') != text:
             changes[p] = text
+    if dockerfile:
+        dockerfile = Path(dockerfile)
+        text = dockerfile_text(dockerfile, service, compat, api)
+        if not dockerfile.exists() or dockerfile.read_text(encoding='utf-8') != text:
+            changes[dockerfile] = text
     if not dry_run:
         for p, text in changes.items():
             p.write_text(text, encoding='utf-8', newline='\n')
-    return sorted(str(p.relative_to(service)) for p in changes)
+    return sorted(os.path.relpath(p, service) for p in changes)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--service', required=True, help="the v4 service's implementation folder")
     ap.add_argument('--compat', required=True, help='the compat package made by instantiate.py')
+    ap.add_argument('--dockerfile', help='write the v4 Dockerfile here (in the component source folder)')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args(argv)
     try:
-        changed = apply(a.service, a.compat, a.dry_run)
+        changed = apply(a.service, a.compat, a.dry_run, a.dockerfile)
     except AnchorMissing as e:
         print(f'not applied: anchor not found in {e}. Make this change by hand (references/v4-integration.md).', file=sys.stderr)
         return 1

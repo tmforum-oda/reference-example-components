@@ -43,12 +43,12 @@ def compat_package(tmp, config, rules, tests, v4, v5):
     return pkg
 
 
-def node_tests(service):
+def node_tests(service, env=None):
     r = run(NPM, service)
     if r.returncode:
         raise unittest.SkipTest(f"npm install failed in the v5 service: {r.stderr[-500:]}")
     files = sorted(str(f.relative_to(service)) for f in (service / "test").glob("*.test.js"))
-    r = run(["node", "--test", *files], service)
+    r = run(["node", "--test", *files], service, env)
     out = r.stdout + r.stderr
     failed = re.findall(r"^not ok .*?(?=^(?:ok|not ok) |\Z)", out, re.M | re.S)
     passed = int((re.search(r"^# pass (\d+)", r.stdout, re.M) or [0, 0])[1])

@@ -145,11 +145,12 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - **Done:** applied to Product Catalog chart 1.4.6, the rendered chart matches 1.5.0 from #88, except for image tags and wording.
 - **Result:** `scripts/apply_chart.py` with `templates/chart` (the v5 deployment, the v5 service and the README section) and `templates/metrics` (the compatibility counter and its test). It also adds `scripts/diagram.mjs`, which draws one row per `specification[]` entry. `tests/test_chart.py` applies the script to chart 1.4.6 (8a523a3). The rendered chart, with v5 on and off, matches #88's 1.5.0 (a6be39ab) apart from image tags and comments. The values image blocks and `dockerbuild-config.yaml` also match; the only difference is the MCP image, which PR 90 bumped. The metrics counter tests pass, and a second run changes nothing. On 1.4.5 the script refuses and asks for the rename release. Guide: `references/chart-changes.md`, which covers the rename-release rule and the changes still made by hand.
 
-### T10. `implement-dual-version-api` skill
+### T10. `implement-dual-version-api` skill ✅ done
 - `SKILL.md` ties T5 to T9 together, for the retrofit, greenfield and v5-only modes.
 - It stops before a rename release, and stops on any hand-written stub.
 - Evals.
 - **Done:** run end to end on TMF620 v4.0.0 → v5.0.0 in a scratch copy of Product Catalog 1.4.6. The result passes all the #87 unit tests (spec §6 golden test, part 1).
+- **Result:** `SKILL.md` covers the retrofit, greenfield-dual and v5-only modes. It stops on rows that still need review, on `RenameReleaseNeeded`, and on any hand-written stub. `references/compat-core.md` explains how to write a hand-written rule. `apply_v4.py --dockerfile` writes the v4 Dockerfile, which copies the compat package. There are 4 evals in `evals/evals.json`. `tests/test_end_to_end.py` runs the retrofit steps on Product Catalog 1.4.6 with the reviewed TMF620 matrix. It produces 0 stubs, and the result passes all the #87 unit tests: compat 54 plus the row tests, v4 16, and v5 25 plus the generic tests. The chart renders as #88's 1.5.0. The whole suite passes (27 tests).
 
 ## Phase 3: Tests skill (can start alongside Phase 2 once T4 is done)
 
