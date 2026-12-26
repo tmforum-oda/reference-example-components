@@ -673,101 +673,17 @@
    "kind": "discriminator-mapping-incomplete",
    "schema": "Characteristic_FVO",
    "missing": [
-    "BooleanArrayCharacteristic_FVO",
-    "BooleanCharacteristic_FVO",
-    "FloatCharacteristic_FVO",
-    "IntegerArrayCharacteristic_FVO",
-    "IntegerCharacteristic_FVO",
-    "NumberArrayCharacteristic_FVO",
-    "NumberCharacteristic_FVO",
-    "ObjectArrayCharacteristic_FVO",
-    "ObjectCharacteristic_FVO",
-    "StringArrayCharacteristic_FVO",
-    "StringCharacteristic_FVO"
+    "BooleanArrayCharacteristic_FVO"
    ],
-   "detail": "Characteristic_FVO has a discriminator mapping that leaves out 11 subtype(s) that extend it"
+   "detail": "Characteristic_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it"
   },
   {
    "kind": "discriminator-mapping-incomplete",
    "schema": "Characteristic_MVO",
    "missing": [
-    "BooleanArrayCharacteristic_MVO",
-    "BooleanCharacteristic_MVO",
-    "FloatCharacteristic_MVO",
-    "IntegerArrayCharacteristic_MVO",
-    "IntegerCharacteristic_MVO",
-    "NumberArrayCharacteristic_MVO",
-    "NumberCharacteristic_MVO",
-    "ObjectArrayCharacteristic_MVO",
-    "ObjectCharacteristic_MVO",
-    "StringArrayCharacteristic_MVO",
-    "StringCharacteristic_MVO"
+    "BooleanArrayCharacteristic_MVO"
    ],
-   "detail": "Characteristic_MVO has a discriminator mapping that leaves out 11 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "ContactMedium_FVO",
-   "missing": [
-    "EmailContactMedium_FVO",
-    "FaxContactMedium_FVO",
-    "GeographicAddressContactMedium_FVO",
-    "PhoneContactMedium_FVO",
-    "SocialContactMedium_FVO"
-   ],
-   "detail": "ContactMedium_FVO has a discriminator mapping that leaves out 5 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "ContactMedium_MVO",
-   "missing": [
-    "EmailContactMedium_MVO",
-    "FaxContactMedium_MVO",
-    "GeographicAddressContactMedium_MVO",
-    "PhoneContactMedium_MVO",
-    "SocialContactMedium_MVO"
-   ],
-   "detail": "ContactMedium_MVO has a discriminator mapping that leaves out 5 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "PartyRole_FVO",
-   "missing": [
-    "BusinessPartner_FVO",
-    "Consumer_FVO",
-    "Producer_FVO",
-    "Supplier_FVO"
-   ],
-   "detail": "PartyRole_FVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "PartyRole_MVO",
-   "missing": [
-    "BusinessPartner_MVO",
-    "Consumer_MVO",
-    "Producer_MVO",
-    "Supplier_MVO"
-   ],
-   "detail": "PartyRole_MVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "Party_FVO",
-   "missing": [
-    "Individual_FVO",
-    "Organization_FVO"
-   ],
-   "detail": "Party_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
-  },
-  {
-   "kind": "discriminator-mapping-incomplete",
-   "schema": "Party_MVO",
-   "missing": [
-    "Individual_MVO",
-    "Organization_MVO"
-   ],
-   "detail": "Party_MVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
+   "detail": "Characteristic_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it"
   },
   {
    "kind": "oneOf-not-exclusive",

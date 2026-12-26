@@ -26,6 +26,8 @@ Stored documents are v5, marked `_schema: 'TMF620-5.0.0'`.
 - **Seamless:** the translator maps the attribute both ways with no loss.
 - **Warn:** a v4 read succeeds without the data and sends an `X-TMF-Compatibility-Warning` header (code `W-…`). A v4 PATCH keeps the data it can't see.
 - **v4-only:** an attribute with no home in v5. The store holds v5 only, so a v4 POST or PATCH that sets one is refused with `422 TMF620-COMPAT-422-V4ONLY-ATTR` and nothing is stored. The migration moves existing values to `MigrationQuarantine`.
+- **v4-only, dropped** (`v4-only-drop`): a v4-only attribute with no data v5 needs, for example `@type` on an object that is not Extensible in v5. A reviewer chose to accept it: a v4 write keeps the rest of the request and drops the value, and the migration drops stored values.
+- **v4 requires more** (`v4-required`): a nested v4 schema requires attributes that v5 makes optional, such as a characteristic's `value`. A v5 client can store an entry without them, which v4 can't show: a v4 read leaves the entry out with `W-V4REQUIRED-MISSING`, and a v4 PATCH of the list keeps it.
 - **Error:** the request is refused with a TMF `Error` whose `code` is `TMF620-COMPAT-<status>-<rule>` and whose `message` names the resource, the attribute, the reason and what to do instead.
 - **Review:** ⚠ marks a row the generator could not decide on; ✎ marks a row that needs a hand-written rule. Confirm every refuse decision before generating code.
 
@@ -130,6 +132,7 @@ Stored documents are v5, marked `_schema: 'TMF620-5.0.0'`.
 | `TMF620-COMPAT-400-FILTER-VALUE` | 400 | A v4 filter value does not convert to the v5 type | [O2](#o2) |
 | `TMF620-COMPAT-409-UNMATCHED` | 409 | A v4 PATCH would delete entries the v4 view left out | [O6](#o6) |
 | `W-V5ONLY-ATTR` | warning | A v4 read leaves out attributes only v5 has | [G8](#g8) |
+| `W-V4REQUIRED-MISSING` | warning | A v4 read leaves out an entry that lacks attributes v4 requires | — |
 | `W-V4ONLY-QUARANTINED` | warning | The startup migration moved v4-only values to MigrationQuarantine | [O1](#o1) |
 | `W-PARTYROLE` | warning | RelatedParty becomes RelatedPartyRefOrPartyRoleRef | [RP1](#rp1) |
 | `TMF620-COMPAT-422-ATTACHMENT-AMBIGUOUS` | 422 | Attachment becomes oneOf Attachment \| AttachmentRef, chosen by @type | [AT1](#at1) |
@@ -147,13 +150,9 @@ These are reported upstream, never fixed in the copied specification. The v5 ser
 
 | Kind | Schema | Detail |
 |---|---|---|
-| discriminator-mapping-incomplete | `Catalog_FVO` | Catalog_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `Catalog_MVO` | Catalog_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
 | discriminator-mapping-incomplete | `CharacteristicValueSpecification` | CharacteristicValueSpecification has a discriminator mapping that leaves out 4 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `CharacteristicValueSpecification_FVO` | CharacteristicValueSpecification_FVO has a discriminator mapping that leaves out 14 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `CharacteristicValueSpecification_MVO` | CharacteristicValueSpecification_MVO has a discriminator mapping that leaves out 14 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `ProductOfferingRef_FVO` | ProductOfferingRef_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `ProductOfferingRef_MVO` | ProductOfferingRef_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
+| discriminator-mapping-incomplete | `CharacteristicValueSpecification_FVO` | CharacteristicValueSpecification_FVO has a discriminator mapping that leaves out 4 subtype(s) that extend it |
+| discriminator-mapping-incomplete | `CharacteristicValueSpecification_MVO` | CharacteristicValueSpecification_MVO has a discriminator mapping that leaves out 4 subtype(s) that extend it |
 | oneOf-not-exclusive | `AttachmentRefOrValue` | AttachmentRefOrValue: the alternatives Attachment, AttachmentRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |
 | oneOf-not-exclusive | `AttachmentRefOrValue_FVO` | AttachmentRefOrValue_FVO: the alternatives Attachment_FVO, AttachmentRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |
 | oneOf-not-exclusive | `AttachmentRefOrValue_MVO` | AttachmentRefOrValue_MVO: the alternatives Attachment_MVO, AttachmentRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |

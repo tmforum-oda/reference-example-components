@@ -141,9 +141,6 @@ These are reported upstream, never fixed in the copied specification. The v5 ser
 
 | Kind | Schema | Detail |
 |---|---|---|
-| discriminator-mapping-incomplete | `Characteristic_FVO` | Characteristic_FVO has a discriminator mapping that leaves out 10 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `LogicalResource_FVO` | LogicalResource_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `Resource_FVO` | Resource_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it |
 | oneOf-not-exclusive | `PartyRefOrPartyRoleRef` | PartyRefOrPartyRoleRef: the alternatives PartyRef, PartyRoleRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |
 | oneOf-not-exclusive | `ResourceRefOrValue` | ResourceRefOrValue: the alternatives Resource, ResourceRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |
 | oneOf-not-exclusive | `ResourceRefOrValue_FVO` | ResourceRefOrValue_FVO: the alternatives Resource_FVO, ResourceRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |

@@ -14,7 +14,7 @@
       "url": "https://raw.githubusercontent.com/tmforum-apis/TMF639_ResourceInventory/2693a854940de3c6e15b1aade24f981d94b75d3a/TMF639-ResourceInventory-v4.0.0.swagger.json"
     },
     "v5": {
-      "file": "TMF639-Resource_Inventory_Management-v5.0.0.oas.yaml",
+      "file": "https://raw.githubusercontent.com/tmforum-apis/TMF639_ResourceInventory/2693a854940de3c6e15b1aade24f981d94b75d3a/TMF639-Resource_Inventory_Management-v5.0.0.oas.yaml",
       "sha256": "60f1bd928326d8cf50bbfe6f6fada952005588c2598f63d72ae8c07d2048b881",
       "title": "Resource Inventory Management",
       "basePath": "/resourceInventory/v5",
@@ -1056,41 +1056,6 @@
     }
   ],
   "defects": [
-    {
-      "kind": "discriminator-mapping-incomplete",
-      "schema": "Characteristic_FVO",
-      "missing": [
-        "BooleanArrayCharacteristic_FVO",
-        "BooleanCharacteristic_FVO",
-        "IntegerArrayCharacteristic_FVO",
-        "IntegerCharacteristic_FVO",
-        "NumberArrayCharacteristic_FVO",
-        "NumberCharacteristic_FVO",
-        "ObjectArrayCharacteristic_FVO",
-        "ObjectCharacteristic_FVO",
-        "StringArrayCharacteristic_FVO",
-        "StringCharacteristic_FVO"
-      ],
-      "detail": "Characteristic_FVO has a discriminator mapping that leaves out 10 subtype(s) that extend it"
-    },
-    {
-      "kind": "discriminator-mapping-incomplete",
-      "schema": "LogicalResource_FVO",
-      "missing": [
-        "ResourceFunction_FVO",
-        "SoftwareResource_FVO"
-      ],
-      "detail": "LogicalResource_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
-    },
-    {
-      "kind": "discriminator-mapping-incomplete",
-      "schema": "Resource_FVO",
-      "missing": [
-        "LogicalResource_FVO",
-        "PhysicalResource_FVO"
-      ],
-      "detail": "Resource_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
-    },
     {
       "kind": "oneOf-not-exclusive",
       "schema": "PartyRefOrPartyRoleRef",

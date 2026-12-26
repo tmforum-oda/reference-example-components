@@ -129,14 +129,8 @@ These are reported upstream, never fixed in the copied specification. The v5 ser
 | Kind | Schema | Detail |
 |---|---|---|
 | discriminator-mapping-incomplete | `Characteristic` | Characteristic has a discriminator mapping that leaves out 1 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `Characteristic_FVO` | Characteristic_FVO has a discriminator mapping that leaves out 11 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `Characteristic_MVO` | Characteristic_MVO has a discriminator mapping that leaves out 11 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `ContactMedium_FVO` | ContactMedium_FVO has a discriminator mapping that leaves out 5 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `ContactMedium_MVO` | ContactMedium_MVO has a discriminator mapping that leaves out 5 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `PartyRole_FVO` | PartyRole_FVO has a discriminator mapping that leaves out 4 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `PartyRole_MVO` | PartyRole_MVO has a discriminator mapping that leaves out 4 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `Party_FVO` | Party_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it |
-| discriminator-mapping-incomplete | `Party_MVO` | Party_MVO has a discriminator mapping that leaves out 2 subtype(s) that extend it |
+| discriminator-mapping-incomplete | `Characteristic_FVO` | Characteristic_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
+| discriminator-mapping-incomplete | `Characteristic_MVO` | Characteristic_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
 | oneOf-not-exclusive | `AttachmentRefOrValue` | AttachmentRefOrValue: the alternatives Attachment, AttachmentRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |
 | oneOf-not-exclusive | `AttachmentRefOrValue_FVO` | AttachmentRefOrValue_FVO: the alternatives Attachment_FVO, AttachmentRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |
 | oneOf-not-exclusive | `AttachmentRefOrValue_MVO` | AttachmentRefOrValue_MVO: the alternatives Attachment_MVO, AttachmentRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match |

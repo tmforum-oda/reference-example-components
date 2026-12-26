@@ -12,13 +12,9 @@ In `TMF620-Product_Catalog_Management-v5.0.0.oas.yaml` (SHA-256 `a84bc2e456b6…
 
 | Schema | Detail |
 |---|---|
-| `Catalog_FVO` | Catalog_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
-| `Catalog_MVO` | Catalog_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
 | `CharacteristicValueSpecification` | CharacteristicValueSpecification has a discriminator mapping that leaves out 4 subtype(s) that extend it |
-| `CharacteristicValueSpecification_FVO` | CharacteristicValueSpecification_FVO has a discriminator mapping that leaves out 14 subtype(s) that extend it |
-| `CharacteristicValueSpecification_MVO` | CharacteristicValueSpecification_MVO has a discriminator mapping that leaves out 14 subtype(s) that extend it |
-| `ProductOfferingRef_FVO` | ProductOfferingRef_FVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
-| `ProductOfferingRef_MVO` | ProductOfferingRef_MVO has a discriminator mapping that leaves out 1 subtype(s) that extend it |
+| `CharacteristicValueSpecification_FVO` | CharacteristicValueSpecification_FVO has a discriminator mapping that leaves out 4 subtype(s) that extend it |
+| `CharacteristicValueSpecification_MVO` | CharacteristicValueSpecification_MVO has a discriminator mapping that leaves out 4 subtype(s) that extend it |
 
 ## Impact
 
