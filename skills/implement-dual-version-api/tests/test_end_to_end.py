@@ -118,6 +118,9 @@ class RetrofitProductCatalog(unittest.TestCase):
             text = (self.repo / PC / f).read_text(encoding="utf-8")
             self.assertIn("COPY shared/tmf620-compat/rules /app/shared/tmf620-compat/rules", text, f)
         self.assertIn("WORKDIR /app/productCatalogV4Microservice/implementation", (self.repo / PC / "prodcat-v4-dockerfile").read_text(encoding="utf-8"))
+        # the v4 Dockerfile copies the whole service folder: host node_modules must stay out
+        ignore = (self.repo / PC / "prodcat-v4-dockerfile.dockerignore").read_text(encoding="utf-8")
+        self.assertIn("**/node_modules", ignore.splitlines())
 
     @unittest.skipUnless(shutil.which("helm"), "helm is needed")
     def test_chart_renders_as_1_5_0(self):

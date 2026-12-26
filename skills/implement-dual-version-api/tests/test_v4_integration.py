@@ -107,7 +107,14 @@ class PartyManagementAnchors(unittest.TestCase):
             self.assertTrue({"utils/mongoUtils.js", "utils/notificationUtils.js", "index.js", "package.json",
                              "service/IndividualService.js", "service/OrganizationService.js"} <= changed, changed)
             self.assertIn("deleteResource(req, res, 'deleteIndividual')", (service / "service" / "IndividualService.js").read_text(encoding="utf-8"))
-            self.assertIn("TMF632_MIGRATE_ON_STARTUP", (service / "index.js").read_text(encoding="utf-8"))
+            index = (service / "index.js").read_text(encoding="utf-8")
+            self.assertIn("TMF632_MIGRATE_ON_STARTUP", index)
+            # Party Management declares mongoUtils in a `const a = ..., mongoUtils = ...` list;
+            # a second declaration stops the service at startup (found by the T18 BDD run)
+            self.assertEqual(len(re.findall(r"\bmongoUtils\s*=\s*require\(", index)), 1)
+            if shutil.which("node"):
+                r = run(["node", "--check", str(service / "index.js")], cwd=service)
+                self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(apply(service, compat, dry_run=True), [])
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

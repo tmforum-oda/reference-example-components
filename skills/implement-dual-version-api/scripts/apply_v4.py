@@ -17,6 +17,8 @@ notificationUtils.js and one service/<Resource>Service.js per resource). The scr
 4. with --dockerfile, writes the v4 Dockerfile (templates/v4-integration/Dockerfile),
    which copies the compat package into the image. Its build context is the folder the
    Dockerfile is in (source/<Component>); the base image of an existing file is kept.
+   Next to it goes <dockerfile>.dockerignore, so node_modules installed on the host stay
+   out of the image (they would replace the image's, with a broken link to the package).
 
 Every edit is checked: if an anchor is missing (the service was changed by hand), the
 script stops and says which, and changes nothing. Run it again on an applied service
@@ -106,7 +108,9 @@ def edit_index(s, api):
            f"      require('./utils/migration').migrateOnStartup(mongoUtils.connect);\n"
            f"    }}")
     s = sub_once(s, r"(console\.log\('Swagger-ui is available on [^\n]*\);)", lambda m: m.group(1) + add, "index.js: the 'Swagger-ui is available' log line")
-    if not re.search(r"const mongoUtils\s*=", s):
+    # also when declared in a list, as Party Management's index.js does:
+    #   const fs = require('fs'),\n      mongoUtils = require('./utils/mongoUtils'),
+    if not re.search(r"\bmongoUtils\s*=\s*require\(", s):
         s = sub_once(s, r"('use strict';\n)", lambda m: m.group(1) + "\nconst mongoUtils = require('./utils/mongoUtils');\n", "index.js: 'use strict'")
     return s
 
@@ -195,6 +199,10 @@ def apply(service: Path, compat: Path, dry_run=False, dockerfile=None):
         text = dockerfile_text(dockerfile, service, compat, api)
         if not dockerfile.exists() or dockerfile.read_text(encoding='utf-8') != text:
             changes[dockerfile] = text
+        ignore = dockerfile.with_name(dockerfile.name + '.dockerignore')
+        text = (TEMPLATE / 'Dockerfile.dockerignore').read_text(encoding='utf-8')
+        if not ignore.exists() or ignore.read_text(encoding='utf-8') != text:
+            changes[ignore] = text
     if not dry_run:
         for p, text in changes.items():
             p.write_text(text, encoding='utf-8', newline='\n')

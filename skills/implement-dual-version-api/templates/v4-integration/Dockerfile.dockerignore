@@ -1,0 +1,6 @@
+# Ignore file for the v4 Dockerfile only (BuildKit reads <Dockerfile>.dockerignore next to it).
+# The Dockerfile copies the whole service folder after `npm install`. Without this, a
+# node_modules installed on the host replaces the image's, and its file: link to the compat
+# package points at a host path that isn't in the image (implement-dual-version-api).
+**/node_modules
+**/npm-debug.log
