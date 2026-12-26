@@ -273,7 +273,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - Only then does it go on to the matrix. `start.py` writes a `tasks.md` with an R1 rename task ahead of T1.
   - The tests found a bug, now fixed: callers of a service already named `…v4` were flagged.
 
-### T17. `create-oda-component` changes
+### T17. `create-oda-component` changes ✅ done
 - Step 2b (spec §5): v4 only, v4 + v5, or v5 only for each qualifying API, asking only for the minors of the chosen versions.
 - The Step 4, 5 and 6b changes. For a v5-only API, the initialization Job registers the metrics listener on the v5 `/hub`.
 - `references/dual-version.md`.
@@ -283,6 +283,25 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - **Done:**
   - Step 2b offers the three choices only for qualifying APIs, never for TMF672, and lists the minor versions.
   - Without the new skills installed, the skill's behaviour is unchanged.
+- **Result:**
+  - **New Step 2b in `skills/create-oda-component/SKILL.md`:**
+    - It checks that the dual-version skills are installed. If they aren't, it says so once and carries on with v4 only, unchanged.
+    - It runs find-tmf-api-versions on the selected core exposed APIs.
+    - For each qualifying API only, it offers v4 only, v4 + v5 or v5 only. It never offers this for TMF672, TMF669, MCP, metrics or an API with no v5.
+    - It then asks only for the minors of the chosen versions.
+  - **Steps 4, 5 and 6b:**
+    - **4a-dual:** implement-dual-version-api in greenfield dual or v5-only mode. The init Job registers on v4 for dual and on v5 for v5 only, from `TMFxxx_V4/V5_API_URL`.
+    - **Step 5:** `…v4` and `…v5` names from the start, two `specification[]` entries and `component.tmfxxxv5.enabled`.
+    - **6b:** render with the switch on and off and with MCP on, run the unit tests, and run the BDD suite on docker-compose.
+  - **`references/dual-version.md`:** the three modes, the qualifying rule, and the chart templates (based on #87's TMF620 entry). It also covers what to do without the skills.
+  - **`references/chart-patterns.md`:** the MCP exposed API is now a `specification[]` entry (#90).
+  - **`evals/evals.json`, 5 evals:**
+    - TMFC005: the choice is offered for TMF620 only.
+    - TMFC001: MCP uses `specification[]`.
+    - TMFC028: TMF632 dual.
+    - TMFC028: TMF632 v5 only.
+    - The fallback without the skills.
+  - find-tmf-api-versions on TMFC028 today: TMF632 and TMF701 both qualify (v4 4.0.0, v5 5.0.0).
 
 ## Phase 6: Pilots and contribution
 
