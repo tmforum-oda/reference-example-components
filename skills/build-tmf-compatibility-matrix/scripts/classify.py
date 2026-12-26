@@ -581,9 +581,14 @@ def main(argv=None):
     p.add_argument('--out', default='matrix.json')
     p.add_argument('--resources', help='comma-separated v4 or v5 path segments (default: all but import/export jobs)')
     p.add_argument('--pair', action='append', default=[], help='v4segment=v5segment, for renames not found')
+    p.add_argument('--v4-url', help='the pinned URL the v4 file was downloaded from, recorded instead of a local path')
+    p.add_argument('--v5-url', help='the pinned URL the v5 file was downloaded from, recorded instead of a local path')
     args = p.parse_args(argv)
     res = set(args.resources.split(',')) if args.resources else None
     result = build(args.v4, args.v5, args.api.upper(), res, dict(x.split('=', 1) for x in args.pair))
+    for side, url in (('v4', args.v4_url), ('v5', args.v5_url)):
+        if url:
+            result['sources'][side]['url'] = url
     with open(args.out, 'w', encoding='utf-8') as f:
         json.dump(result, f, indent=1)
         f.write('\n')

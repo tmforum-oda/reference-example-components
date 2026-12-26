@@ -27,6 +27,7 @@ python skills/build-tmf-compatibility-matrix/scripts/classify.py <v4 spec> <v5 s
 ```
 
 - `--resources individual,organization`: limit the scope. The default is every resource with CRUD paths in both versions, except import and export jobs.
+- `--v4-url`, `--v5-url`: the pinned URL a file was downloaded from. The matrix records it instead of the local path, so the Sources table points at the published file.
 - `--pair catalog=productCatalog`: pair renamed resources the script didn't pair. It pairs by path, then by a v5 schema that extends the v4 one.
 
 It prints the counts: rows, rows to review, hand-written rows, and spec defects. `scripts/flatten.py <v4> <v5> --out DIR` writes the attribute trees as text, which helps when a row is unclear.
@@ -43,7 +44,7 @@ Keep both files in the work's spec folder, for example `specs/<n>-<component>-tm
 
 Show the user, in this order:
 
-1. **Every refuse decision:** the `v4-only-attr` rows. A v4 client that sends one gets a 422, and the migration moves existing values to quarantine. Ask whether any has a v5 home, which would make it a rename.
+1. **Every refuse decision:** the `v4-only-attr` rows. A v4 client that sends one gets a 422, and the migration moves existing values to quarantine. Ask whether any has a v5 home, which would make it a rename. A row whose attribute carries no data, such as `@type` on an object that is not Extensible in v5, can be changed to `v4-only-drop`: accepted, and the value dropped. Check that the v5 home of a proposed rename isn't already taken by an attribute v4 also has (TMF632's `taxDefinition[].@referredType` couldn't become `@type`, because v4 has `@type` there too).
 2. **Every `handWritten` row** (✎). No generator writes these, so they become stubs with failing tests.
 3. **Every other `needsReview` row** (⚠): renames found by similarity, type and enum changes, and the event mapping.
 4. **The spec defects**, and whether to post the drafts upstream (the user's call).

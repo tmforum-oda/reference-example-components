@@ -28,7 +28,7 @@ from flatten import Spec, load, refname  # noqa: E402
 
 CV_KEYS = ['value', 'unitOfMeasure', 'valueFrom', 'valueTo']
 NO_RULE = {'type-required', 'href', 'format-change', 'create-stricter', 'patch-formats', 'status-codes',
-           'paging-status', 'event', 'v4-only-attr', 'v5-only-attr', 'enum-change'}
+           'paging-status', 'event', 'v4-only-attr', 'v4-only-drop', 'v5-only-attr', 'enum-change'}
 
 
 # ---------------------------------------------------------------- spec lookups
@@ -289,8 +289,19 @@ class Generator:
         }
         if cv_base:
             cfg['characteristicValueBase'] = cv_base
+        drop = {}
+        for r in self.rows('v4-only-drop'):
+            for res in self.resources_of(r):
+                for p in paths(r['v4Path']):
+                    owner = schema_at(self.v5, self.v5def(res), parent(p)) if parent(p) else self.v5def(res)
+                    if not owner:
+                        raise SystemExit(f"{r['id']}: no v5 schema at {parent(p)!r} of {res}")
+                    if leaf(p) not in drop.setdefault(owner, []):
+                        drop[owner].append(leaf(p))
         cfg.update({'opaqueV5': opaque, 'silentV5Only': silent, 'internalIds': internal, 'matchKeys': match,
                     'hrefKeys': href_keys})
+        if drop:
+            cfg['dropV4'] = {k: sorted(v) for k, v in sorted(drop.items())}
         if lifecycle:
             cfg['defaultLifecycleStatus'] = lifecycle
         ev = next((r.get('events') for r in self.rows('event')), None)
@@ -501,6 +512,12 @@ def tests_js(g):
             body = []
             for p in paths(r['v4Path']):
                 body += [f"assert.ok(toV5({js(res)}, {js(place(p, sample(r['v4'].split(',')[0]) if r['v4'] else 'x'))}).problems.some(p => p.code === {js(r['code'])} && p.path === {js(concrete(p))}));"]
+        elif r['kind'] == 'v4-only-drop' and res:
+            body = []
+            for p in paths(r['v4Path']):
+                body += [f"{{ const r = toV5({js(res)}, {js(place(p, sample(r['v4'].split(',')[0]) if r['v4'] else 'x'))});",
+                         f"  assert.strictEqual(r.problems.length, 0, JSON.stringify(r.problems));",
+                         f"  assert.strictEqual(get(r.doc, {js(concrete(p))}), undefined); }}"]
         elif r['kind'] == 'v5-only-attr' and res:
             body = []
             silent = g.config.get('silentV5Only', {})

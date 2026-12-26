@@ -22,6 +22,7 @@ LEGEND = """## Legend
 - **Seamless:** the translator maps the attribute both ways with no loss.
 - **Warn:** a v4 read succeeds without the data and sends an `X-TMF-Compatibility-Warning` header (code `W-…`). A v4 PATCH keeps the data it can't see.
 - **v4-only:** an attribute with no home in v5. The store holds v5 only, so a v4 POST or PATCH that sets one is refused with `422 {api}-COMPAT-422-V4ONLY-ATTR` and nothing is stored. The migration moves existing values to `MigrationQuarantine`.
+- **v4-only, dropped** (`v4-only-drop`): a v4-only attribute with no data v5 needs, for example `@type` on an object that is not Extensible in v5. A reviewer chose to accept it: a v4 write keeps the rest of the request and drops the value, and the migration drops stored values.
 - **Error:** the request is refused with a TMF `Error` whose `code` is `{api}-COMPAT-<status>-<rule>` and whose `message` names the resource, the attribute, the reason and what to do instead.
 - **Review:** ⚠ marks a row the generator could not decide on; ✎ marks a row that needs a hand-written rule. Confirm every refuse decision before generating code.
 """
@@ -78,6 +79,15 @@ def codes_section(m):
     return out + ['']
 
 
+def notes(r):
+    """The generator's note, then the reviewer's decision and its date."""
+    n = r.get('notes') if r.get('notes') not in (None, '—', 'Confirm there is no v5 home for it') or not r.get('decision') else None
+    if r.get('decision'):
+        d = f"**Decision ({r['reviewed']}):** {r['decision']}" if r.get('reviewed') else f"**Decision:** {r['decision']}"
+        n = f"{n}. {d}" if n else d
+    return n
+
+
 def render(m):
     api, v = m['api'], m['versions']
     out = [f"# {api} v4 ⇄ v5 compatibility matrix", '',
@@ -87,7 +97,8 @@ def render(m):
     for side in ('v4', 'v5'):
         s = m['sources'][side]
         count = s.get('definitions', s.get('schemas'))
-        out.append(f"| {side} | `{s['file']}` | {cell(s.get('title'))} {v[side]}, base `{cell(s.get('basePath'))}`, "
+        where = f"[`{s['url'].split('/')[-1]}`]({s['url']})" if s.get('url') else f"`{s['file']}`"
+        out.append(f"| {side} | {where} | {cell(s.get('title'))} {v[side]}, base `{cell(s.get('basePath'))}`, "
                    f"{count} schemas. SHA-256 `{s['sha256'][:8]}…{s['sha256'][-7:]}` |")
     out += ['', f"Stored documents are v5, marked `_schema: '{m['storageSchema']}'`.", '',
             '## Resources', '', '| v4 | v5 | Rows | Paired by |', '|---|---|---|---|']
@@ -117,7 +128,7 @@ def render(m):
                 where += f" ({', '.join(r['resources'])})"
             codes = ', '.join(f'`{c}`' for c in (r.get('code'), r.get('warning')) if c)
             out.append(f"| <a id=\"{r['id'].lower()}\"></a>{r['id']}{flag(r)} | **{cell(what)}** {cell(where)} | {cell(r['v4'])} | {cell(r['v5'])} | "
-                       f"{cell(r['toV5'])} | {cell(r['toV4'])} | {codes or '—'} | {cell(r.get('notes'))} |")
+                       f"{cell(r['toV5'])} | {cell(r['toV4'])} | {codes or '—'} | {cell(notes(r))} |")
         out.append('')
 
     out += codes_section(m)
@@ -153,7 +164,7 @@ def drafts(m, folder):
                  f"**Status:** draft, not posted. For the maintainer to raise on the `tmforum-apis/{api}_*` repository "
                  "if they agree. Found by `build-tmf-compatibility-matrix`.", '', '---', '',
                  f"**Title:** v{v5}: {DRAFT_TITLES.get(kind, kind)}", '', '## Summary', '',
-                 f"In `{m['sources']['v5']['file'].split('/')[-1]}` (SHA-256 `{m['sources']['v5']['sha256'][:12]}…`):", '',
+                 f"In `{m['sources']['v5'].get('url', m['sources']['v5']['file']).split('/')[-1]}` (SHA-256 `{m['sources']['v5']['sha256'][:12]}…`):", '',
                  '| Schema | Detail |', '|---|---|']
         for d in items:
             lines.append(f"| `{d['schema']}` | {cell(d['detail'])} |")

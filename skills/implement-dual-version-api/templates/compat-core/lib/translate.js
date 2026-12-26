@@ -28,6 +28,11 @@ const OPAQUE_V5 = config.opaqueV5 || [];
 // warning (they are kept on PATCH by the array merge)
 const SILENT_V5_ONLY = config.silentV5Only || {};
 
+// v4-only attributes that carry no data v5 needs (matrix kind v4-only-drop, for example
+// @type on a v5 object that is not Extensible): accepted on write and dropped, so the
+// migration drops stored values too, and a v4 read does not show them
+const DROP_V4 = config.dropV4 || {};
+
 // Nodes already refused for a more specific reason; the walk does not report them again
 const REPORTED = new WeakSet();
 
@@ -70,6 +75,10 @@ function walk(node, v5Name, v4Name, mode, path, out) {
       const d4 = props4[key4];
       if (mode === 'toV5') {
         if (d4 && !d5) {
+          if ((DROP_V4[concrete] || []).indexOf(key4) >= 0) {
+            delete node[key];
+            continue;
+          }
           out.problems.push({ code: code('422-V4ONLY-ATTR'), path: joinPath(path, key4), detail: `${API} v5 has no equivalent attribute`, hint: v4OnlyHint(joinPath(path, key4)) });
           continue;
         }

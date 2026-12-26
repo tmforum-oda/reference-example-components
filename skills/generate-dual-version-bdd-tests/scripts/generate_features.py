@@ -373,7 +373,7 @@ def dotted(path):
 
 
 def lossy(row):
-    return bool(row.get("code") or row.get("warning")) or row.get("kind") in ("rename", "id-to-ref")
+    return bool(row.get("code") or row.get("warning")) or row.get("kind") in ("rename", "id-to-ref", "v4-only-drop")
 
 
 def merge(a, b):
@@ -450,6 +450,27 @@ class Compat:
       And the response error code is '{fc}'
       And the response message mentions '{fpath}'{self.counter(fc, r, 'filter')}""")
         return out
+
+    def v4_only_drop(self, row):
+        s, r = self.s, row["resource"]
+        paths = [p.strip() for p in row["v4Path"].split(",")]
+        if not all(is_path(p) for p in paths):
+            raise NotSampled("the v4 paths are a description, not paths")
+        body = {}
+        for p in paths:
+            b, _ = s.specs["v4"].along(s.root(r, "v4"), p, "v4")
+            merge(body, self.strip_name(b, r, "v4"))
+        rid = row["id"]
+        gone4 = "\n".join(f"      And the response has no attribute '{dotted(p)}'" for p in paths)
+        return [f"""    Scenario: {rid} - a v4 {', '.join(indexed(p) for p in paths[:3])}{' and more' if len(paths) > 3 else ''} is accepted and dropped
+      When the 'v4' client creates the '{r}' '{rid.lower()} dropped' with:
+{doc(body)}
+      Then the response status is 201
+      When the 'v5' client retrieves the '{rid.lower()} dropped'
+      Then the response matches the {s.api} 'v5' specification
+      When the 'v4' client retrieves the '{rid.lower()} dropped'
+      Then the response matches the {s.api} 'v4' specification
+{gone4}"""]
 
     @staticmethod
     def _at(body, path):
@@ -615,7 +636,7 @@ class Compat:
 
     def rule(self, row):
         kind = row.get("kind")
-        handler = {"v4-only-attr": self.v4_only, "v5-only-attr": self.v5_only, "type-change": self.type_change,
+        handler = {"v4-only-attr": self.v4_only, "v4-only-drop": self.v4_only_drop, "v5-only-attr": self.v5_only, "type-change": self.type_change,
                    "rename": self.rename, "id-to-ref": self.id_to_ref}.get(kind)
         try:
             if not handler:
