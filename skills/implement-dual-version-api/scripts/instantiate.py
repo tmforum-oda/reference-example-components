@@ -40,10 +40,12 @@ def instantiate(config: Path, rules: Path, out: Path, tests: Path | None = None,
     if (out / "rules").exists():
         shutil.rmtree(out / "rules")
     shutil.copytree(rules, out / "rules")
+    # the template's own tests (the same for every API), then the API's
+    if (out / "test").exists():
+        shutil.rmtree(out / "test")
+    shutil.copytree(TEMPLATE / "test", out / "test")
     if tests:
-        if (out / "test").exists():
-            shutil.rmtree(out / "test")
-        shutil.copytree(tests, out / "test")
+        shutil.copytree(tests, out / "test", dirs_exist_ok=True)
     return out
 
 

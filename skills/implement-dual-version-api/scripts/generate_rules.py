@@ -293,6 +293,9 @@ class Generator:
                     'hrefKeys': href_keys})
         if lifecycle:
             cfg['defaultLifecycleStatus'] = lifecycle
+        ev = next((r.get('events') for r in self.rows('event')), None)
+        if ev:
+            cfg['events'] = {'v5': sorted(set(ev.get('v4ToV5', {}).values()) | set(ev.get('onlyV5', [])))}
         cfg['codes'] = dict(sorted(codes.items()))
         cfg['v4OnlyHints'] = hints
         self.config = cfg

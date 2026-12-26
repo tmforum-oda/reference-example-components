@@ -15,12 +15,15 @@ const { RESOURCES } = require('./lib/model');
 const { migrateDocument } = require('./lib/migrate');
 const stored = require('./lib/stored');
 const { createReporter } = require('./lib/metrics');
+const events = require('./lib/events');
 
 // The v5 service's check of characteristic values (common pattern CV), when the API has them
 const cv = config.characteristicValueBase ? forBase(config.characteristicValueBase) : null;
 
 module.exports = {
   API: config.api,
+  // apiName, basePaths, defaultComponentName, versions, ... (compat.config.json)
+  CONFIG: config,
   STORAGE_SCHEMA: stored.STORAGE_SCHEMA,
   RESOURCES,
   // v4 API
@@ -40,6 +43,11 @@ module.exports = {
   DEFAULT_LIFECYCLE_STATUS: stored.DEFAULT_LIFECYCLE_STATUS,
   // compatibility metric
   createReporter,
+  // /hub events to listeners of both versions (spec §3, rule 12)
+  createPublisher: events.createPublisher,
+  eventFor: events.eventFor,
+  listenerDoc: events.listenerDoc,
+  HUB: events.HUB,
   // both
   normaliseHref,
   buildHref,
