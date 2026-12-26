@@ -310,6 +310,15 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - Fix every gap in the skills that the pilot shows, and add new common-model patterns to the shared library.
 - **Done:** spec §7, criterion 3. Record the results and every skill change in this file.
 
+- **Progress (rename release):**
+  - `add-dual-version-api`'s planner proposed the rename release, which is now committed as `4f900e8` on `feature/partymanagement-tmf632-v4-rename`, branched from `origin/master` (not pushed). Chart 1.0.4:
+    - `<release>-partymanagementapiv4` deployment and service; the ExposedAPI keeps its name.
+    - The Job is now `<release>-partymgmtinit`, and reads `TMF632_V4_API_URL` (initialization image 1.1.0).
+    - `POST /hub` is idempotent (`partymanagementapi` 1.0.1), with 2 `node:test` unit tests that fail without the fix.
+    - README "Upgrading to chart 1.0.4" section and the regenerated diagram (verified).
+  - `helm lint` and `helm template` pass, with and without MCP.
+  - Rerun on that chart, the planner reports "no rename release needed".
+  - Still to do: the 1.0.3 → 1.0.4 upgrade check on the local Canvas (ExposedAPI UID kept, one listener), then the matrix.
 ### T19. Greenfield pilot
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
 - **Done:** spec §7, criterion 4.
