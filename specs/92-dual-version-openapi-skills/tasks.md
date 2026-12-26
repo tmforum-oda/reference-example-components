@@ -414,17 +414,26 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
       - a bundled offering ref without `id` is migrated as converted, and v5 then answers 500 for the offering list;
       - v5 has no `/hub` (T23);
       - O8/P6 `duration.amount` isn't enforced.
-  - **Skill defects found, still to fix:**
-    1. `classify.py` reports `_FVO`/`_MVO` schemas as incomplete discriminator mappings: it compares schema names with mapping keys (`@type` values). There are 8 false rows on TMF638, and the same in the other matrices and their upstream drafts.
-    2. The v5-only BDD suite has 2 undefined end-to-end steps: `EndToEndSteps.js` matches only the dual wording.
-    3. The MCP template's `pyproject.toml` allows `mcp` 2.x, which removed FastMCP.
-    4. The TMF632 matrix records its v5 source as a local scratch path. It should record the URL.
-    5. `apply_chart.py --dry-run` can't run the rename check until a compat package exists.
-    6. `generate_rules.py` defaults the component name to `r1-apiparty`.
-    7. `make_bdd_config.py` needs `service.config.json` and `compat.config.json`, which a hand-written service (#87) doesn't have.
-    8. `apply_v4.py` adds no v4 tests.
-    9. No step removes v4-only attributes from the MCP example payloads.
-    10. `dockerbuild-config.yaml` has one organization, so a user's Docker namespace doesn't match what CI publishes.
+  - **Skill defects found, and fixed (2026-11-30)** on the PR branches #94–#97, carried up the stack and into this branch:
+    1. `classify.py` reported `_FVO`/`_MVO` schemas as incomplete discriminator mappings, because it compared schema names with the mapping keys (`@type` values).
+       - **Fix:** it now compares them with the mapping values too.
+       - **Result:** the matrices and upstream drafts were recomputed, with their rows unchanged. TMF632 went from 9 to 3 discriminator defects, TMF620 from 7 to 3, and TMF638 and TMF639 have none left, so their drafts were removed.
+       - **Still open:** TMF637's draft waits until its v5 spec is fetched.
+    2. **v5-only BDD suite, 2 undefined end-to-end steps.** `EndToEndSteps.js` now matches the v5-only wording too. The v5-only test runs a dry run.
+    3. **MCP template allowed `mcp` 2.x.** It now pins `mcp[cli]>=1.6.0,<2`.
+    4. **Local path in the TMF632 matrix.** `classify.py` records a URL as it is, a path inside the repository as relative, and anything else by its file name. The TMF632 and TMF639 pilot matrices now record the pinned URL.
+    5. **Rename check needed a compat package.** `apply_chart.py --rename-check TMFxxx` needs only the chart, and step 2 of the skill uses it.
+    6. **`r1-apiparty` default.** `generate_rules.py --component-name` is now required.
+    7. **`make_bdd_config.py` and hand-written services.** `--v5-spec` stands in for `service.config.json`. A `compat.config.json` generated into a work folder stands in for the compat package's (step 1).
+    8. **`apply_v4.py` added no tests.** It now writes `test/compatIntegration.test.js`: every resource through `compatStorage`, the metrics batching, and the migration on a fake MongoDB. All 13 tests pass on TMF620, TMF632 and TMF639.
+    9. **Example payloads.** `scripts/check-examples.js` in the compat package reports each example payload that v4 now refuses. Step 4 runs it on the MCP server's `example_payloads/`.
+    10. **One Docker organization.** create-oda-component's Step 3 explains it: in this repository the chart pulls from `tmforumodacanvas`, and a namespace of the user's own means building and pushing the images by hand.
+  - **Eval prompts fixed:**
+    - create 1 and 2 have the right component ids;
+    - bdd 1 gives the review answers and the matrix;
+    - bdd 2 expects the stop at the unreviewed draft, and the BDD skill now checks its prerequisites first;
+    - impl 2 names the reviewed TMF632 fixture;
+    - verify 3 names Product Catalog 1.5.0.
   - **Eval changes suggested by the graders:** fix the prompts above, and check content rather than steps. For example: the upgrade results table matches the seed counts, the v5-only tests have `/hub` and events, and no defect row is a false positive.
 
 ### T22. Diagram plugin: one row per `specification[]` entry
