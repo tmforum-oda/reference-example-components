@@ -128,6 +128,7 @@ gate: stop and go through the result with the maintainer before the next task.
 - The seed has nothing to quarantine and nothing unconvertible: the reviewed TMF632 matrix has no v4-only-attr row and no string-to-number type change. It has one 'dropped' document per v4-only-drop row (I2, I6, I7, I9, I10, O6); the check reads the stored document after the migration, and the dropped values are gone.
 - Chart 1.0.4's images (partymanagementapi:1.0.1, partymanagementinitialization:1.1.0) aren't published yet, because its PR is open, so the previous chart ran with images built from 4f900e8, tagged -local.
 - Trap met: helm upgrade --reuse-values fails with 'nil pointer evaluating interface {}.enabled' at .Values.component.tmf632v5.enabled. The upgrade used a values file.
+- Rerun (2026-11-29) after the v5 template fixes from the TMF639 pilot (a discriminator subtype outside the oneOf, and ?fields=none / !field), with the v5 image rebuilt on pm1: v5 CTK 64/64 tests, v4 CTK 23/23 requests and 486/486 assertions, BDD 99/99 scenarios through the gateway. The v4 assertion count is higher than in the first run because the lists now hold more parties, from the BDD runs; every assertion passed.
 - CTKs: tmforumorg/tmf632-v4.0.0-ctk:1.0.2 (Newman) and tmforumorg/tmf632-v5.0.0-ctk:1.0.1 (Cypress, with its example payloads).
 
 ### T8. Ready to contribute (maintainer decision)

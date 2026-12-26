@@ -364,7 +364,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - **v4 + v5:** on `feature/resourceinventory-tmf639-v4-v5`, not pushed; issue [#91](https://github.com/tmforum-oda/reference-example-components/issues/91). On docker-desktop, `ri1-resourceinventory` reached `Complete` with two TMF639 ExposedAPIs. Its BDD suite passes on docker-compose and through the gateway: 176/176 scenarios.
   - **v5 only** (scratch): `ri5-resourceinventory` reached `Complete` with one v5 ExposedAPI. CRUD works through the gateway, and the business-event counter went up (0 → 3).
   - **CTKs:** v4 10/10 requests (91/91 assertions); v5 51/51 tests after two v5 service template fixes. The fixes: a discriminator mapping to a schema outside the `oneOf` gets its own branch, and `?fields=none` / `?fields=!a` are supported.
-    - The TMF632 v5 service (`pm1`) was built before these fixes.
+    - The fixes are in the TMF632 v5 service too (pm-dual). Rebuilt on `pm1`: v5 CTK 64/64, v4 CTK 23/23 requests (486/486 assertions), BDD 99/99 through the gateway.
   - **Skill changes the pilot showed** (`d2524b8`, `cb850ec`):
     - **Subtypes:** a v4 endpoint that is a v5 `@type` under another path (`--subtype`).
     - **Enums:** named enum schemas are compared, and renamed values are mapped (the `enumMap` rule, with generated BDD scenarios).
