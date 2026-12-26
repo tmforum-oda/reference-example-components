@@ -118,7 +118,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - **Done:** applied to a fresh copy of Product Catalog's 1.4.6 v4 service, it gives a service that passes the #87 v4 unit tests (16).
 - **Result:** `templates/v4-integration/utils` (compatStorage, resourceOperations with delete, migration, compatMetrics, compatEvents, list/retrieve) and `scripts/apply_v4.py`, which makes the anchored edits and is idempotent. `tests/test_v4_integration.py` applies it to master's Product Catalog v4 service: the #87 v4 unit tests pass (16), and a second apply changes nothing. The anchors also match PartyManagement. v5 /hub events come from the shared publisher in compat-core (`lib/events.js`, rule 12). Guide: `references/v4-integration.md`.
 
-### T8. v5 service template
+### T8. v5 service template ✅ done
 - Generalise `productCatalogV5Microservice`:
   - Express with `express-openapi-validator` on the unchanged OAS;
   - generic CRUD handlers driven by the paths in the OAS;
@@ -129,6 +129,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - `/hub` (`POST`, `DELETE /hub/{id}`, idempotent) and event publishing per the v5 OAS event schemas, through a shared `eventPublisher` that delivers each change once to every listener in its own version (spec §3, rule 12). The v4 integration (T7) uses the same publisher.
 - The template works on its own too, for the v5-only mode (spec §4.3): with no compat library, it doesn't convert v4-format documents and publishes only to v5 listeners.
 - **Done:** with the TMF620 OAS, the #87 v5 unit tests pass (25). With the TMF632 v5 OAS, it starts and answers CRUD in a smoke test, both with and without the compat library.
+- **Result:** `templates/v5-service` and `scripts/make_v5.py`. The service config comes from the OAS (resources, `@baseType`, event names), plus `compat.config.json` when dual running. A v5-only stand-in (`utils/standalone.js`) gives the same interface. `/hub` is idempotent and stored in the shared HUB collection. Events go out through `compat-core/lib/hub.js`, which now has no dependencies and is copied into v5-only services. `tests/test_v5_service.py`: TMF620 dual running passes the #87 v5 tests (25) and the generic tests. TMF632 passes the generic tests (CRUD with response validation, /hub, events) both v5-only and dual running, with compat generated from the draft matrix. Guide: `references/v5-service.md`.
 
 ### T9. Metrics, chart and docs templates
 - The compatibility endpoint and counter for the metrics microservice.

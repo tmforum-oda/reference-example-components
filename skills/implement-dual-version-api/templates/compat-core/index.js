@@ -47,6 +47,8 @@ module.exports = {
   createPublisher: events.createPublisher,
   eventFor: events.eventFor,
   listenerDoc: events.listenerDoc,
+  sameListener: events.sameListener,
+  serviceGroup: events.serviceGroup,
   HUB: events.HUB,
   // both
   normaliseHref,
