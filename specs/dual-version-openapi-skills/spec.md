@@ -5,7 +5,7 @@
 | Issue | not raised yet |
 | Builds on | #87 / PR #88: TMF620 v4 and v5 on one v5-format store in the Product Catalog component (`specs/87-productcatalog-tmf620-v4-v5/`) |
 | Where the skills go | `skills/` in this repository, next to `skills/create-oda-component` |
-| Status | Draft; open questions decided 2026-11-28 (§9) |
+| Status | Draft; open questions decided 2026-11-28, v5 `/hub` and events added the same day (§9) |
 | Tasks | [tasks.md](tasks.md) |
 
 ## 1. Goal
@@ -79,7 +79,15 @@ These were settled in #87, and the skills apply them by default. The reason for 
 8. **Internal URLs come from env vars that the chart sets** (`TMFxxx_V4_API_URL`), so a later rename only needs a chart change.
 9. **The compatibility counter** is `<component>_tmfxxx_compatibility_total{code,kind,resource,operation}`.
 10. **Chart switch:** `component.tmfxxxv5.enabled` (default `true`). With it off, the component exposes v4 only, and data is still stored in the v5 format.
-11. **Out of scope in this first version**, as in #87: `/hub` and events on v5 (decided, §9), import and export jobs, and moving federation or the MCP server to v5. Each is later work.
+11. **Out of scope in this first version**, as in #87: import and export jobs, and moving federation or the MCP server to v5. Each is later work.
+12. **v5 `/hub` and events are in scope** (new here, not in #87; §9). The rules:
+    - The v5 service implements `POST /hub` and `DELETE /hub/{id}` as its OAS defines them. Registration is idempotent, the same as v4 since chart 1.4.6.
+    - **One `HUB` collection** is shared by both versions. Each listener is stored with `_apiVersion: 'v4'` or `'v5'`. Listeners registered before the upgrade have no `_apiVersion` and count as v4.
+    - **Every change is published once to every listener, in that listener's version**, whichever API made it. A v4 listener gets a v4 event with the resource translated to v4. A v5 listener gets the v5 event the OAS defines, with the stored v5 resource. A listener's `query` is applied to the resource in its own version.
+    - So the metrics microservice, registered once, counts each business event once. A change made through v5 is counted too.
+    - **The event names and shapes come from each specification.** The v4 names are as today. The v5 names and payloads are taken from the v5 OAS event schemas and recorded in the matrix (rule kind *event*).
+    - **Initialization Job:** with v4 + v5 it registers the metrics listener on v4, as before, so an upgrade doesn't change it. With v5 only, it registers on v5.
+    - **During a rolling upgrade**, the old v4 pod publishes only in v4. No v5 listener exists before the upgrade, so nothing is missed.
 
 ## 4. The skills
 
@@ -156,12 +164,13 @@ There are six skills. Each is a folder under `skills/`, with a `SKILL.md`, `refe
   - **Core, copied unchanged from the templates:** a shape generator with a check that ignores line endings, the tree walker, href, the error and warning messages, the metrics reporter, the stored-document migration, PATCH merging by key, and query and `fields` mapping. All of these come from `tmf620-compat`, with the TMF620 specifics taken out.
   - **API-specific:** `rules/` modules generated from `matrix.json` for the mechanical rule kinds. The known common-model patterns come from a shared rule library. Rows marked for a hand-written rule get a stub with a failing unit test, so they can't be forgotten.
   - **Unit tests:** one per matrix row, with fixtures built from the published sample payloads where there are any.
-- **v4 service:** a storage layer (v4 in, v5 stored, v4 out) wired into create, read, list, patch and delete. It adds the warning header, the TMF `Error` responses and an idempotent `/hub` registration. The startup migration runs before the service starts listening.
+- **v4 service:** a storage layer (v4 in, v5 stored, v4 out) wired into create, read, list, patch and delete. It adds the warning header, the TMF `Error` responses and an idempotent `/hub` registration that stores `_apiVersion: 'v4'`. Its event publishing uses the shared `eventPublisher`, so v5 listeners get v5 events. The startup migration runs before the service starts listening.
 - **v5 service** `<api>V5Microservice/`, from the template:
   - the official OAS copied unchanged;
   - CRUD on the same collections, filters, paging, `fields`, and merge patch and JSON Patch where the OAS defines them;
   - converting v4-format documents when it reads them;
-  - a value check for every polymorphic subtype, because `express-openapi-validator` doesn't check them (#87 S5).
+  - a value check for every polymorphic subtype, because `express-openapi-validator` doesn't check them (#87 S5);
+  - `/hub` and event publishing (§3, rule 12), with a shared `eventPublisher` module that both services use to deliver each event to every listener in its version.
 - **Metrics:** the compatibility endpoint and counter.
 - **Chart:**
   - the v5 deployment and service;
@@ -174,7 +183,7 @@ There are six skills. Each is a folder under `skills/`, with a `SKILL.md`, `refe
 - **Images:** `dockerbuild-config.yaml` entries and Dockerfiles, with every changed image's version bumped.
 - **Retrofit only:** if the v4 deployment or the initialization Job needs renaming (§3, rule 7), the skill stops and proposes the separate rename release first.
 - **Greenfield:** the migration is still generated. On an empty database it does nothing, and it keeps the two modes the same.
-- **v5-only mode** (greenfield only, for `create-oda-component`): generates just the v5 service, its deployment and service `<release>-<api>v5`, and one `specification[]` entry. There is no translation library, migration, compatibility counter or matrix.
+- **v5-only mode** (greenfield only, for `create-oda-component`): generates just the v5 service with its `/hub` and events, its deployment and service `<release>-<api>v5`, and one `specification[]` entry. The initialization Job registers the metrics listener on v5. There is no translation library, migration, compatibility counter or matrix.
 
 ### 4.4 `generate-dual-version-bdd-tests`
 
@@ -190,9 +199,10 @@ There are six skills. Each is a folder under `skills/`, with a `SKILL.md`, `refe
   | F001–F0nn | CRUD per resource, in both versions |
   | Cross-version | Created through one version, read, changed and deleted through the other |
   | Compatibility | One `Rule` per lossy matrix row: the header or error and code, v5-only data surviving a v4 PATCH, a refused write storing nothing, and the counter going up |
+  | Events | A listener registered on each version gets exactly one event per change, in its own version and matching that version's event schema, whichever version made the change. Registering twice gives one listener. Deleting a listener stops its events |
   | End to end | A domain scenario built through both versions, with a teardown that checks nothing is left |
 
-- **Infrastructure:** run isolation, clean-up hooks that fail a scenario if something is left behind, tags and profiles, a docker-compose stack, and a README.
+- **Infrastructure:** a small listener the tests run to receive events (in the compose stack, and as a pod on the Canvas); run isolation, clean-up hooks that fail a scenario if something is left behind, tags and profiles, a docker-compose stack, and a README.
 - **Done:** every lossy matrix row has at least one scenario. The skill checks this from `matrix.json`.
 
 ### 4.5 `verify-dual-version-upgrade`
@@ -208,7 +218,8 @@ There are six skills. Each is a folder under `skills/`, with a `SKILL.md`, `refe
 4. **Upgrade:** upgrade to the new chart with images built locally. Local images use a post-renderer that sets `imagePullPolicy: IfNotPresent`, because the chart sets `Always`. Then check:
    - the ExposedAPI UIDs are kept;
    - the v4 deployment rolls, and the init Job is untouched (or replaced as planned);
-   - there is one listener;
+   - there is one listener, with no `_apiVersion` until it registers again;
+   - after the upgrade, a change through v4 and a change through v5 each add one to the business-event counter;
    - the migration and quarantine counts match the seed;
    - v5 refuses the documents that can't be converted.
 5. **Tests on the upgraded release:** with the seed data present, run:
@@ -257,7 +268,7 @@ The changes are small, so that the skill keeps working on its own if the dual-ve
   - **v4 only:** as today.
   - **v4 + v5:** generate the v4 service as today, named `<api>V4Microservice`, then call `build-tmf-compatibility-matrix` (with its review gate) and `implement-dual-version-api` in greenfield mode.
   - **v5 only:** call `implement-dual-version-api` in v5-only mode (§4.3), named `<api>V5Microservice`.
-- **Events with v5 only:** the generated v5 service has no `/hub` in this version (§9). The component's initialization Job, which registers the metrics microservice on `/hub`, is left out for a v5-only API, so its business-event counter stays empty. The skill tells the user this when they choose v5 only, and Step 8's chart README says so.
+- **Events with v5 only:** the generated v5 service has `/hub` and events (§3, rule 12), so the initialization Job registers the metrics microservice on v5, and the business-event counter works as it does for v4.
 - **Step 5:** names deployments and services `…v4` and `…v5` from the start, so no rename release is ever needed later. A dual API gets two `specification[]` entries, and a v5-only API gets one.
 - **New optional Step 6b:** for v4 + v5 APIs, offers `generate-dual-version-bdd-tests`. Step 9's summary lists what was generated per version.
 - **`references/`:** gains a short `dual-version.md` that points to the new skills and lists the decisions in §3.
@@ -296,7 +307,7 @@ The changes are small, so that the skill keeps working on its own if the dual-ve
 4. **Greenfield pilot:**
    - `create-oda-component`, on a component with a qualifying API, offers v4 only, v4 + v5 and v5 only for that API. It doesn't offer them for TMF672, or for an API with no v5.
    - With v4 + v5, the generated component reaches `Complete` on the local Canvas, with two ExposedAPIs, and its BDD suite passes.
-   - With v5 only, the component reaches `Complete` with one v5 ExposedAPI, and CRUD works through the gateway.
+   - With v5 only, the component reaches `Complete` with one v5 ExposedAPI, CRUD works through the gateway, and the business-event counter goes up on each change.
 5. **Product Catalog:** run on Product Catalog, the skills report that no further API qualifies, and why.
 6. **Standalone:** `create-oda-component` without the new skills installed behaves exactly as today.
 7. **Skill evals:** each skill has evals in the `skills/skill-creator` format, covering when it triggers and its main outputs, and they pass.
@@ -311,7 +322,7 @@ The changes are small, so that the skill keeps working on its own if the dual-ve
 ## 9. Decisions (2026-11-28)
 
 1. **Where the skills live:** in `skills/` in this repository, next to `create-oda-component`, for now.
-2. **v5 `/hub` and events:** not in this first version. Generated v5 services have no `/hub` and publish no events, as in #87. Events stay on v4.
+2. **v5 `/hub` and events:** first decided as out of scope, then **added** the same day, so that a v5-only API still has business-event metrics. The design is §3, rule 12. It goes further than #87, which has no v5 `/hub`, so the Product Catalog component can add it later (T23).
 3. **"v5 only":** yes. `create-oda-component` offers three choices for each qualifying API: v4 only, v4 + v5 side by side, or v5 only (§5).
 4. **First retrofit pilot:** TMF632 Party Management.
 5. **Diagram plugin:** yes. Ask the `generate-component-svg-diagram` plugin to draw one exposed-API row per `specification[]` entry, and to read `implementation`, `apiType` and `path` from the entry. The wrapper script stays in the implementation skill until the plugin supports this, and is removed then (T22).

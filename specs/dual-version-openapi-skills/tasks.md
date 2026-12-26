@@ -7,7 +7,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 ### T0. Settle the open questions (spec §9) ✅ done
 - Decided 2026-11-28, recorded in spec §9:
   - the skills live in `skills/` here;
-  - no v5 `/hub` or events in this version;
+  - v5 `/hub` and events: first left out, then added the same day (spec §3, rule 12), so a v5-only API still has metrics;
   - `create-oda-component` offers v4 only, v4 + v5, or v5 only;
   - TMF632 is the first retrofit pilot;
   - ask the diagram plugin for one row per `specification[]` entry (T22).
@@ -79,7 +79,8 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - converting v4-format documents on read;
   - a value check for polymorphic subtypes;
   - the API root, the health check and a Dockerfile.
-- The template works on its own too, for the v5-only mode (spec §4.3): with no compat library, it doesn't convert v4-format documents.
+- `/hub` (`POST`, `DELETE /hub/{id}`, idempotent) and event publishing per the v5 OAS event schemas, through a shared `eventPublisher` that delivers each change once to every listener in its own version (spec §3, rule 12). The v4 integration (T7) uses the same publisher.
+- The template works on its own too, for the v5-only mode (spec §4.3): with no compat library, it doesn't convert v4-format documents and publishes only to v5 listeners.
 - **Done:** with the TMF620 OAS, the #87 v5 unit tests pass (25). With the TMF632 v5 OAS, it starts and answers CRUD in a smoke test, both with and without the compat library.
 
 ### T9. Metrics, chart and docs templates
@@ -153,7 +154,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 
 ### T17. `create-oda-component` changes
 - Step 2b (spec §5): v4 only, v4 + v5, or v5 only for each qualifying API, asking only for the minors of the chosen versions.
-- The Step 4, 5 and 6b changes. For a v5-only API, leave out the initialization Job and tell the user that the business-event counter stays empty, because v5 has no `/hub` in this version.
+- The Step 4, 5 and 6b changes. For a v5-only API, the initialization Job registers the metrics listener on the v5 `/hub`.
 - `references/dual-version.md`.
 - The MCP `specification[]` fix in `references/chart-patterns.md`.
 - **Fallback:** if the dual-version skills aren't installed, it says so once and continues with v4 only.
@@ -185,6 +186,10 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - Include the wrapper script from T9 as the reference behaviour, and the Product Catalog chart as the test case.
 - When the plugin supports it, remove the wrapper from `implement-dual-version-api` and render with the plugin directly.
 - **Done:** the request is drafted, and posted when the user asks. Once the plugin is released, the wrapper is gone and the Product Catalog diagram renders the same.
+
+### T23. Product Catalog: v5 `/hub` and events (later)
+- Bring spec §3, rule 12 to the Product Catalog component, which #87 left with events on v4 only. Use the T8 template.
+- **Done:** a separate change and PR, when the user asks for it.
 
 ### T21. Ready to contribute (maintainer decision)
 - Decide how to split the work into PRs. A suggested order:
