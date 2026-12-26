@@ -15,7 +15,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 
 ## Phase 1: Version check and matrix
 
-### T1. `find-tmf-api-versions` skill
+### T1. `find-tmf-api-versions` skill ✅ done
 - `scripts/api_versions.py`:
   - lists the `tmforum-apis` repositories through the GitHub API;
   - matches the v4 `*.swagger.json` / `*.swagger.yaml` files and the v5 `*.oas.yaml` files, and gets each minor version, raw URL and commit SHA;
@@ -25,6 +25,12 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - `SKILL.md` covers when to use it and how to read the output.
 - Unit tests with recorded API responses.
 - **Done:** gives the spec §2 table for this repository's charts. It reports that nothing more qualifies on Product Catalog, and why.
+- **Result (2026-11-28):**
+  - `skills/find-tmf-api-versions/`: `SKILL.md`, `scripts/api_versions.py`, 10 unit tests on recorded GitHub responses (`scripts/fixtures/github.json`), `references/component-list.md`, and 3 evals. `quick_validate.py` passes.
+  - Live run on this repository's APIs gives the spec §2 table exactly: TMF620, TMF622, TMF632, TMF637, TMF638 and TMF701 qualify. TMF633, TMF641 and TMF671 have no v5, and TMF669 and TMF672 are excluded with their reasons.
+  - `--chart charts/ProductCatalog` lists TMF620 (qualifies) and TMF671 (no v5), so nothing more qualifies there. `--chart charts/PartyManagement` gives TMF632. `--component TMFC005` and `TMFC028` read the published specs (TMF637 + TMF701, TMF632 + TMF701).
+  - Each spec URL is pinned to the repository commit, for example TMF620 at `24e69f3`.
+  - Found along the way: the network here drops some TLS connections, so the script retries with backoff. One `--component TMFC001` run still failed after four attempts and worked on a rerun.
 
 ### T2. Matrix flattener and classifier
 - Generalise `flatten_tmf620.py` into `flatten.py`. It takes the resource list from the paths that both specifications define.
