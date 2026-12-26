@@ -241,6 +241,13 @@ class Generator:
                         v4_subtypes.setdefault(base, b4)
                     known = set(props(self.v5, base)).union(*(props(self.v5, t) for t in self.v5.subtypes(base)))
                     match.setdefault(base, [k for k in CV_KEYS if k in known])
+        for r in self.rows(pattern='common.contactMedium'):
+            # the v5 subtypes have no v4 schema: the walk compares them with v4 ContactMedium
+            for res, p4, _ in self.sites(r):
+                b5 = schema_at(self.v5, self.v5def(res), p4) if p4 else None   # the pattern keeps the path
+                b4 = schema_at(self.v4, self.v4def(res), p4) if p4 else None
+                if b5 and b4:
+                    v4_subtypes.setdefault(b5, b4)
         v4_for_v5 = self.parallel_defs(renames)
         for base, b4 in v4_subtypes.items():
             v4_for_v5.setdefault(base, b4)
@@ -316,6 +323,19 @@ class Generator:
         """The resources of a row that have the (v5) path."""
         first = segments(p5)[0]
         return [res for res in self.resources_of(row) if first in props(self.v5, self.v5def(res))]
+
+    def sites(self, row):
+        """(resource, v4 path, is a list) for every v5 path of a common-pattern row that a
+        resource has. One row can name the pattern at several places, which differ by
+        resource (TMF632: individualIdentification[].attachment, organizationIdentification[]...)."""
+        out = []
+        for p5 in paths(row.get('v5Path') or row.get('v4Path')):
+            for res in self.res_for_path(row, p5):
+                owner = schema_at(self.v5, self.v5def(res), parent(p5)) if parent(p5) else self.v5def(res)
+                if not owner or leaf(p5) not in props(self.v5, owner):
+                    continue
+                out.append((res, self.v4_path_for(res, p5), props(self.v5, owner)[leaf(p5)].get('type') == 'array'))
+        return out
 
     def v4_path_for(self, res, p5):
         """The v4 path of a v5 path, undoing the renames of its segments."""
@@ -399,8 +419,11 @@ class Generator:
             else:
                 self.stub(r['resource'], r, 'choose the v5 alternative')
         for r in self.rows(pattern='common.attachment'):
-            for res in self.resources_of(r):
-                self.add(res, r['id'], f"r.attachment({{ at: {js(r['v4Path'] + '[]')} }})", share=True)
+            for res, p4, arr in self.sites(r):
+                self.add(res, r['id'], f"r.attachment({{ at: {js(p4 + ('[]' if arr else ''))} }})", share=True)
+        for r in self.rows(pattern='common.contactMedium'):
+            for res, p4, arr in self.sites(r):
+                self.add(res, r['id'], f"r.contactMedium({{ at: {js(p4 + ('[]' if arr else ''))} }})", share=True)
         for r in self.rows('type-change'):
             if r in range_rows:
                 continue
@@ -408,7 +431,7 @@ class Generator:
             self.add(r['resource'], r['id'], f"r.typeChange({{ at: {js(at)}, attr: {js(leaf(r['v5Path']))}, v4: {js(r['v4'])}, v5: {js(r['v5'])} }})")
         for r in self.m['rows']:
             covered = r['kind'] in NO_RULE or r['kind'] in ('resource-rename', 'id-to-ref', 'rename', 'type-change', 'oneOf-by-content') \
-                or r.get('pattern') in ('common.relatedParty', 'common.relatedEntityWrapper', 'common.characteristicValue', 'common.attachment')
+                or r.get('pattern') in ('common.relatedParty', 'common.relatedEntityWrapper', 'common.characteristicValue', 'common.attachment', 'common.contactMedium')
             if not covered:
                 for res in self.resources_of(r) or list(self.res)[:1]:
                     self.stub(res, r, r.get('toV5') or r['kind'])
@@ -573,13 +596,33 @@ def tests_js(g):
                          "  assert.strictEqual(v5.relatedParty[0].role, 'owner');",
                          "  assert.strictEqual(Object.values(v5.relatedParty[0]).find(v => v && v.id).id, 'p-1');",
                          f"  assert.strictEqual(toV4({js(res)}, v5).doc.relatedParty[0].id, 'p-1'); }}"]
+        elif r.get('pattern') == 'common.contactMedium':
+            body = []
+            for res, p4, arr in g.sites(r):
+                one = (lambda v: [v]) if arr else (lambda v: v)
+                first = concrete(p4) + ('[0]' if arr else '')
+                email = place(p4, one({'mediumType': 'email', 'preferred': True, 'characteristic': {'emailAddress': 'a@example.test', 'contactType': 'work'}}))
+                mobile = place(p4, one({'mediumType': 'mobile', 'characteristic': {'phoneNumber': '+44 7700 900000'}}))
+                guess = place(p4, one({'mediumType': 'pager', 'characteristic': {'faxNumber': '+44 20 7946 0000'}}))
+                mixed = place(p4, one({'mediumType': 'email', 'characteristic': {'emailAddress': 'a@example.test', 'phoneNumber': '1'}}))
+                body += [f"{{ const v5 = toV5({js(res)}, {js(email)}); const cm = get(v5.doc, {js(first)});",
+                         f"  assert.deepStrictEqual([cm['@type'], cm.emailAddress, cm.contactType, cm.mediumType, cm.characteristic], ['EmailContactMedium', 'a@example.test', 'work', undefined, undefined]);",
+                         f"  const v4 = get(toV4({js(res)}, v5.doc).doc, {js(first)});",
+                         f"  assert.deepStrictEqual([v4.mediumType, v4.characteristic, v4.preferred], ['email', {{ emailAddress: 'a@example.test', contactType: 'work' }}, true]); }}",
+                         f"{{ const v5 = toV5({js(res)}, {js(mobile)});",
+                         f"  assert.strictEqual(get(v5.doc, {js(first)})['@type'], 'PhoneContactMedium');",
+                         f"  assert.ok(v5.warnings.some(w => w.code === 'W-CONTACTMEDIUM-TYPE'));",
+                         f"  assert.strictEqual(get(toV4({js(res)}, v5.doc).doc, {js(first)}).mediumType, 'phone'); }}",
+                         f"assert.strictEqual(get(toV5({js(res)}, {js(guess)}).doc, {js(first)})['@type'], 'FaxContactMedium');",
+                         f"assert.ok(toV5({js(res)}, {js(mixed)}).problems.some(p => p.code === {js(r['code'])}));"]
         elif r.get('pattern') == 'common.attachment':
             body = []
-            first = concrete(r['v4Path']) + '[0]'
-            for res in g.resources_of(r):
-                value = place(r['v4Path'], [{'url': 'https://example.test/a.pdf', 'mimeType': 'application/pdf'}])
-                ref = place(r['v4Path'], [{'id': 'a-1'}])
-                bad = place(r['v4Path'], [{'name': 'x'}])
+            for res, p4, arr in g.sites(r):
+                first = concrete(p4) + ('[0]' if arr else '')
+                one = (lambda v: [v]) if arr else (lambda v: v)
+                value = place(p4, one({'url': 'https://example.test/a.pdf', 'mimeType': 'application/pdf'}))
+                ref = place(p4, one({'id': 'a-1'}))
+                bad = place(p4, one({'name': 'x'}))
                 body += [f"assert.strictEqual(get(toV5({js(res)}, {js(value)}).doc, {js(first)})['@type'], 'Attachment');",
                          f"assert.strictEqual(get(toV5({js(res)}, {js(ref)}).doc, {js(first)})['@type'], 'AttachmentRef');",
                          f"assert.ok(toV5({js(res)}, {js(bad)}).problems.some(p => p.code === {js(r['code'])}));"]

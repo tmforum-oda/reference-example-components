@@ -97,7 +97,7 @@ def exposed_block(lines, api):
     raise AnchorMissing(f"component template: no exposed API with id: {api}")
 
 
-def edit_component(s, api, switch, v4ver, v5ver, v5_url):
+def edit_component(s, api, switch, v4ver, v5ver, v5_url, base_paths=None):
     """Returns (text, info) where info has the v4 implementation, path and developerUI."""
     lines = s.split("\n")
     start, end, indent, name = exposed_block(lines, api)
@@ -139,8 +139,15 @@ def edit_component(s, api, switch, v4ver, v5ver, v5_url):
         return out
 
     v5impl = re.sub(r"v4$", "v5", top["implementation"])
-    v5path = re.sub(r"/v4$", "/v5", top["path"])
-    v5ui = top.get("developerUI") and re.sub(r"/v4/", "/v5/", top["developerUI"])
+    # The v5 base path can name the API differently (TMF632: /tmf-api/party/v4 and
+    # /tmf-api/partyManagement/v5), so replace the whole v4 base, not only the version.
+    b4, b5 = ((base_paths or {}).get("v4", "").rstrip("/"), (base_paths or {}).get("v5", "").rstrip("/"))
+    def to_v5(p, tail):
+        if b4 and b5 and b4 + tail in p:
+            return p.replace(b4 + tail, b5 + tail, 1)
+        return re.sub(r"/v4" + re.escape(tail) + ("$" if not tail else ""), "/v5" + tail, p, count=1)
+    v5path = to_v5(top["path"], "")
+    v5ui = top.get("developerUI") and to_v5(top["developerUI"], "/")
     new_spec = ([f"{key}# One entry per version ({MARK}): the Canvas creates one ExposedAPI per entry,",
                  f"{key}# named <component>-{name}-<major version>, with that entry's apiType,",
                  f"{key}# implementation, path, developerUI and port. Both versions share the gateway policy.",
@@ -360,7 +367,7 @@ def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service
     comp = next((p for p, s in tpls.items() if re.search(r"^kind: Component\s*$", s, re.M)), None)
     if not comp:
         raise AnchorMissing("templates: no kind: Component")
-    new_comp, info = edit_component(tpls[comp], api, switch, v4ver, v5ver, v5_spec_url)
+    new_comp, info = edit_component(tpls[comp], api, switch, v4ver, v5ver, v5_spec_url, cc.get("basePaths"))
     if new_comp != tpls[comp]:
         changes[comp] = new_comp
 
@@ -377,10 +384,12 @@ def apply(chart, compat, v5_spec_url, metrics=None, dockerbuild=None, v5_service
         changes[dep] = new_dep
     v4key = re.search(r"image: \{\{\s*\.Values\.(\w+)\.image\s*\}\}", tpls[dep]).group(1)
     v5key = f"{v4key}v5"
-    port = re.search(r"ports:\n\s*- name: \{\{\.Release\.Name\}\}-(\S+)", tpls[dep])
+    # the container port's name, with or without the release prefix (PartyManagement: pmapi)
+    port = re.search(r"ports:\n\s*- name: (\{\{\s*\.Release\.Name\s*\}\}-)?(\S+)", tpls[dep])
     if not port:
         raise AnchorMissing("v4 deployment: a named container port")
-    v5port = re.sub(r"4$", "5", port.group(1)) if port.group(1).endswith("4") else port.group(1) + "5"
+    name = port.group(2)
+    v5port = (port.group(1) or "") + (re.sub(r"4$", "5", name) if name.endswith("4") else name + "5")
     values = {"API": api, "SWITCH": switch, "V4_NAME": v4name, "V5_NAME": v5name, "V5_VALUES": v5key,
               "PORT_NAME": v5port, "METRICS_URL": murl, "V5_PATH": cc["basePaths"]["v5"].rstrip("/")}
     for tpl, src in (("deployment-v5.yaml", dep), ("service-v5.yaml", svc)):

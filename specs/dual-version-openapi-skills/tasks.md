@@ -333,6 +333,11 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
     - **Not fixed (separate, pre-existing):** a PATCH sent as `application/merge-patch+json` returns 200 but changes nothing, because the body isn't parsed. The v4 swagger only `consumes` `application/json`.
   - `pm1` is still installed.
   - **TMF632 matrix** in `specs/00-partymanagement-tmf632-v4-v5/` (T1 there has the results and decisions). 32 rows; the review was closed on 2026-11-28 (CM1 mapping and the I10/O6 drop accepted). Next: implement-dual-version-api, starting with the ContactMedium rule.
+  - **Implementation** (that work's T2–T4) is on `feature/partymanagement-tmf632-v4-v5`, from the rename branch. It builds chart 1.1.0, and every unit test passes. Skill changes:
+    - `compat-core` has a new shared `contactMedium()` rule. `generate_rules.py` emits it, maps the ContactMedium subtypes to v4 `ContactMedium` for the shape walk, and writes its row tests.
+    - `generate_rules.py` places a common pattern at every location in a row (`sites()`), not only the first, and only as a list where v5 has a list (TMF632 Attachment).
+    - `apply_chart.py` builds the v5 `path`/`developerUI` from the v5 base path (TMF632: `party/v4` and `partyManagement/v5`), with a new test, and accepts a container port name without the release prefix.
+    - All three skills' suites pass (9, 9 with 4 skipped, 26 with 1 skipped), including the TMF620 end-to-end and #88 golden comparisons.
   - **Skill changes the matrix showed:**
     - `build-tmf-compatibility-matrix`: `--v4-url`/`--v5-url` record the pinned URL instead of a local path. Review decisions are shown in the notes. SKILL.md says to check that a rename target isn't already used by v4.
     - **New kind `v4-only-drop`**, for v4-only attributes with no data v5 needs, accepted and dropped. It covers classify docs, the legend, `compat-core` `translate.js` (`dropV4`), `generate_rules.py` (config and row tests) and `generate_features.py` (a BDD scenario).

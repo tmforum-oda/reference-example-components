@@ -221,6 +221,70 @@ function attachment({ at = 'attachment[]', value = 'Attachment', ref = 'Attachme
 }
 
 // ---------------------------------------------------------------------------
+// common.contactMedium (CM): v4 ContactMedium {mediumType, characteristic} is v5 one of
+// the ContactMedium subtypes, picked by @type, with the characteristic's attributes in
+// the subtype itself. `types` maps each subtype to the v4 mediumType it reads back as,
+// the other mediumType values it accepts on write, and its attributes.
+
+const CONTACT_MEDIUM_TYPES = {
+  EmailContactMedium: { mediumType: 'email', also: ['e-mail', 'emailaddress'], attrs: ['emailAddress'] },
+  PhoneContactMedium: { mediumType: 'phone', also: ['mobile', 'telephone', 'tel', 'phonenumber', 'cell'], attrs: ['phoneNumber'] },
+  FaxContactMedium: { mediumType: 'fax', also: ['faxnumber'], attrs: ['faxNumber'] },
+  GeographicAddressContactMedium: { mediumType: 'postal', also: ['postaladdress', 'address', 'geographicaddress'], attrs: ['city', 'country', 'postCode', 'stateOrProvince', 'street1', 'street2'] },
+  SocialContactMedium: { mediumType: 'social', also: ['socialnetwork', 'socialnetworkid'], attrs: ['socialNetworkId'] }
+};
+
+function contactMedium({ at = 'contactMedium[]', types = CONTACT_MEDIUM_TYPES, shared = ['contactType'] } = {}) {
+  const byMedium = {};
+  for (const [t, d] of Object.entries(types)) [d.mediumType].concat(d.also || []).forEach(m => { byMedium[m.toLowerCase()] = t; });
+  const META = ['@type', '@baseType', '@schemaLocation'];
+  return {
+    kind: 'common-pattern', pattern: 'common.contactMedium',
+    codes: { '422-CONTACTMEDIUM-TYPE': { reason: 'Contact medium does not fit one ContactMedium subtype' } },
+    toV5(doc, rc) {
+      forEachAt(doc, at, (cm, path) => {
+        if (cm.mediumType === undefined && cm.characteristic === undefined && types[cm['@type']]) return;  // already v5
+        const ch = cm.characteristic && typeof cm.characteristic === 'object' ? cm.characteristic : {};
+        const present = Object.keys(types).filter(t => types[t].attrs.some(a => ch[a] !== undefined));
+        const named = typeof cm.mediumType === 'string' ? byMedium[cm.mediumType.trim().toLowerCase()] : undefined;
+        let type = named;
+        if (!type && present.length === 1) type = present[0];
+        const wrong = type ? present.filter(t => t !== type) : present;
+        if (!type || wrong.length) {
+          const has = wrong.map(t => types[t].attrs.filter(a => ch[a] !== undefined).join(', ')).join('; ');
+          rc.out.problems.push({
+            code: rc.code('422-CONTACTMEDIUM-TYPE'), path,
+            detail: !type
+              ? `mediumType ${JSON.stringify(cm.mediumType)} names no ${rc.api} v5 contact medium, and characteristic ${present.length ? 'has attributes of ' + present.join(' and ') : 'has none of their attributes'}`
+              : `mediumType ${JSON.stringify(cm.mediumType)} is ${type}, but characteristic also has ${has}`,
+            hint: `use mediumType ${Object.values(types).map(d => d.mediumType).join(', ')}, with only that medium's attributes in characteristic`
+          });
+          rc.reported.add(cm);
+          return;
+        }
+        if (cm.mediumType !== undefined && cm.mediumType !== types[type].mediumType) {
+          rc.out.warnings.push({ code: 'W-CONTACTMEDIUM-TYPE', path: `${path}.mediumType`, detail: `${JSON.stringify(cm.mediumType)} is stored as ${type} and reads back as ${JSON.stringify(types[type].mediumType)}` });
+        }
+        for (const [k, v] of Object.entries(ch)) if (META.indexOf(k) < 0) cm[k] = v;
+        delete cm.mediumType;
+        delete cm.characteristic;
+        cm['@type'] = type;
+      });
+    },
+    toV4Before(doc, rc) {
+      forEachAt(doc, at, cm => {
+        const d = types[cm['@type']];
+        if (!d) return;
+        const ch = {};
+        for (const k of d.attrs.concat(shared)) if (cm[k] !== undefined) { ch[k] = cm[k]; delete cm[k]; }
+        cm.mediumType = d.mediumType;
+        if (Object.keys(ch).length) cm.characteristic = ch;
+      });
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
 // common.characteristicValue (CV): v5 picks a value subtype by @type; v4 has `value`
 // and valueType. `at` is the parent (which has valueType), `attr` the value list.
 // `range` attributes are v4 strings and v5 integers.
@@ -370,5 +434,5 @@ function handWritten({ row, kind, todo, v4Path, v5Path }) {
 
 module.exports = {
   handWritten, rootType, rename, ensureId, idToRef, relatedParty, relatedEntityWrapper,
-  attachment, characteristicValues, embeddedRefs, typeChange, forEachAt
+  attachment, contactMedium, characteristicValues, embeddedRefs, typeChange, forEachAt, CONTACT_MEDIUM_TYPES
 };

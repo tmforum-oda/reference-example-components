@@ -32,15 +32,31 @@ gate: stop and go through the result with the maintainer before the next task.
 - `implement-dual-version-api`: the rule generator, `shared/tmf632-compat`, the v4
   service's persistence boundary, the startup migration and the compatibility counter.
 - **Review:** the generated rules for the hand-written rows; the unit tests pass.
+- **Result (2026-11-28):** on `feature/partymanagement-tmf632-v4-v5`, branched from the rename release (`e406a6c`).
+  - **Source rename:** `partyManagementMicroservice` → `partyManagementV4Microservice`, and `partymanagement-dockerfile` → `partymanagement-v4-dockerfile`.
+  - **Rules:** 19 rules, 0 hand-written stubs. CM1 uses the new shared `r.contactMedium()` rule (in `templates/compat-core`), not a stub.
+  - **`shared/tmf632-compat`:** 36 tests; 29 pass, 0 fail, and 7 are todo rows that need no rule.
+  - **`apply_v4.py`:** changed 13 files, with no `anchor not found`.
+  - **v4 service:** 6/6. `test/patch.test.js` was rewritten for the shared `patchResource`. It keeps the 1.0.4 guarantee: id and href kept, one event, 404 for an unknown id.
 
 ### T3. v5 service
 - `implement-dual-version-api` (`make_v5.py`): CRUD on the shared collections, `/hub`
   and events, migration of unmarked documents it meets.
+- **Result:** `partyManagementV5Microservice` serves Individual and Organization at `/tmf-api/partyManagement/v5`. 6/6 tests: CRUD validated against the OAS, `/hub` idempotency, and events in both versions.
 
 ### T4. Chart and images
 - `implement-dual-version-api`: the v5 deployment and service, the second
   `specification[]` entry, `component.tmf632v5.enabled`, image versions, README,
   changelog, the regenerated architecture diagram.
+- **Result:** chart 1.1.0, with images `partymanagementapi` 1.1.0, `partymanagementapiv5` 1.0.0 and `partymanagementmetrics` 1.1.0. The metrics tests pass 6/6.
+  - `helm lint` passes, and `helm template` renders with v5 on, off and with MCP. With v5 off there is one `specification[]` entry and no v5 deployment.
+  - The init Job still registers on v4 (`TMF632_V4_API_URL`).
+  - **By hand:** README configuration rows, the microservice list (6), the `kubectl get exposedapis` check, the metrics paragraph, the "Upgrading to chart 1.1.0" section, the TMF632 differences list, and the source README tables. The example PromQL query named `OrganizationCreateEvent`, but v4 listeners get `OrganizationCreationNotification`; fixed.
+  - **Skill fixes this step showed:**
+    - `apply_chart.py` built the v5 `path` by swapping `v4` for `v5`, which gave `/tmf-api/party/v5`; it now uses the v5 base path.
+    - It required a release-prefixed container port name; Party Management's is `pmapi`.
+    - `generate_rules.py` placed only the first Attachment location, as a list.
+  - The diagram has a row for each of TMF632 v4 and v5.
 
 ## Phase 2: Tests
 

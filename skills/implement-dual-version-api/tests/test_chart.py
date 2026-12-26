@@ -160,3 +160,33 @@ class ProductCatalogChart(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SpecificationEntries(unittest.TestCase):
+    """edit_component on its own, for charts that differ from Product Catalog's."""
+
+    COMPONENT = """apiVersion: oda.tmforum.org/v1
+kind: Component
+spec:
+  coreFunction:
+    exposedAPIs:
+    - name: party-management
+      specification:
+      - url: "https://example.test/TMF632-v4.json"
+        version: v4.0.0
+      implementation: {{.Release.Name}}-partymanagementapiv4
+      apiType: openapi
+      path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/party/v4
+      developerUI: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/party/v4/docs
+      port: 8080
+      id: TMF632
+"""
+
+    def test_v5_path_uses_the_v5_base_path(self):
+        # TMF632 names the API differently in v5: /tmf-api/party/v4 and /tmf-api/partyManagement/v5
+        from apply_chart import edit_component
+        text, _ = edit_component(self.COMPONENT, "TMF632", "tmf632v5", "4.0.0", "5.0.0", "https://example.test/v5.yaml",
+                                 {"v4": "/tmf-api/party/v4", "v5": "/tmf-api/partyManagement/v5"})
+        self.assertIn("path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/partyManagement/v5\n", text)
+        self.assertIn("developerUI: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/partyManagement/v5/docs", text)
+        self.assertIn("path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/party/v4\n", text)

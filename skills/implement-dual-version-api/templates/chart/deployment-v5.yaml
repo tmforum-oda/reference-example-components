@@ -45,7 +45,7 @@ spec:
           value: @@METRICS_URL@@
         imagePullPolicy: Always
         ports:
-        - name: {{.Release.Name}}-@@PORT_NAME@@
+        - name: @@PORT_NAME@@
           containerPort: 8080
         startupProbe:
           httpGet:
