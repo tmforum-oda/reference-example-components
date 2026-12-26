@@ -49,11 +49,20 @@ function buildQuery(rawQuery) {
 
   for (const [key, value] of params) {
     if (RESERVED.indexOf(key) >= 0) {
-      if (key === 'fields' && value && value !== 'none') {
-        const fields = value.split(',').map(f => f.trim().split('.')[0]).filter(Boolean);
-        options.projection = {};
-        fields.concat(ALWAYS, ['_schema']).forEach(f => { options.projection[f] = 1; });
-        options.fields = fields;
+      if (key === 'fields' && value) {
+        // fields=a,b keeps a and b; fields=none keeps only id, href and @type; fields=!a
+        // leaves a out. With both kinds, the kept list wins (TMF630 attribute selection).
+        const parts = value === 'none' ? [] : value.split(',').map(f => f.trim()).filter(Boolean);
+        const top = f => f.split('.')[0];
+        const fields = parts.filter(f => f.charAt(0) !== '!').map(top);
+        const exclude = parts.filter(f => f.charAt(0) === '!').map(f => top(f.slice(1))).filter(f => ALWAYS.indexOf(f) < 0);
+        if (fields.length || value === 'none') {
+          options.projection = {};
+          fields.concat(ALWAYS, ['_schema']).forEach(f => { options.projection[f] = 1; });
+          options.fields = fields;
+        } else if (exclude.length) {
+          options.exclude = exclude;
+        }
       } else if (key === 'offset' || key === 'limit') {
         if (!/^\d+$/.test(value)) problems.push(`${key}: "${value}" is not a non-negative integer`);
         else options[key === 'offset' ? 'skip' : 'limit'] = parseInt(value, 10);
@@ -90,11 +99,15 @@ function buildQuery(rawQuery) {
   return { criteria, options, problems };
 }
 
-// Keeps only the requested fields (plus id, href, @type) in a response document
-function projectDoc(doc, fields) {
-  if (!fields) return doc;
-  const keep = fields.concat(ALWAYS);
-  Object.keys(doc).forEach(k => { if (keep.indexOf(k) < 0) delete doc[k]; });
+// Keeps only the requested fields (plus id, href, @type) in a response document, or
+// leaves out the excluded ones
+function projectDoc(doc, fields, exclude) {
+  if (fields) {
+    const keep = fields.concat(ALWAYS);
+    Object.keys(doc).forEach(k => { if (keep.indexOf(k) < 0) delete doc[k]; });
+  } else if (exclude) {
+    exclude.forEach(k => { delete doc[k]; });
+  }
   return doc;
 }
 

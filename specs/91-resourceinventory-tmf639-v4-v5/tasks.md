@@ -33,7 +33,12 @@ v4 + v5 side by side and once with v5 only.
 - `ri1` on docker-desktop with locally built `-local` images and the `IfNotPresent` post-renderer.
 - **Result:** `ri1-resourceinventory` reached `Complete` with the ExposedAPIs `…-resource-inventory-management-v4` and `…-v5`. The BDD suite passes through the gateway: 176/176 scenarios.
 - The business and compatibility counters both go up.
-- **Not run:** the TMF639 CTKs. Pulling `tmf639-v4.0.0-ctk:1.0.2` and `tmf639-v5.0.0-ctk:1.0.1` needs the maintainer's go-ahead.
+- **CTKs** (2026-11-29, against `ri1` through the gateway):
+  - v4 `tmf639-v4.0.0-ctk:1.0.2`: 10/10 requests, 91/91 assertions.
+  - v5 `tmf639-v5.0.0-ctk:1.0.1`: 51/51 tests, after two fixes to the v5 service template. The first run gave 36/51.
+  - **Fix 1:** the CTK's own POST was refused with 400. Its `supportingResource` entries have `@type: LogicalResource`, which the `ResourceRefOrValue_FVO` discriminator maps to `LogicalResource_FVO`, but that schema is not one of the `oneOf` branches. `withDiscriminatedOneOf` now adds a branch for each mapped schema, as the discriminator says. The CTK then fell back to its minimal payload, so every attribute check failed on that one resource.
+  - **Fix 2:** `?fields=none` returned every attribute; it now returns only `id`, `href` and `@type`. `?fields=!a` leaves `a` out.
+  - After the fixes, the BDD suite still passes through the gateway: 176/176.
 
 ## T4. v5 only (scratch, not committed)
 - `make_v5.py` without `--compat`. The chart has one `specification[]` entry, no v4 deployment, and the init Job uses `TMF639_V5_API_URL`.
