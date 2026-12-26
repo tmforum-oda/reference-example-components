@@ -88,8 +88,17 @@ class Spec:
                 if s.get('type') == 'array':
                     s = s.get('items', {})
                 if '$ref' in s:
-                    return refname(s['$ref'])
+                    return self.unwrap(refname(s['$ref']))
         return None
+
+    def unwrap(self, name):
+        """A response wrapper that adds nothing but `required` and a discriminator
+        (TMF639 v5 Resource_RES: allOf [Resource]) stands for the schema it wraps."""
+        s = self.schemas.get(name) or {}
+        parts = s.get('allOf') or []
+        if len(parts) == 1 and '$ref' in parts[0] and not s.get('properties'):
+            return refname(parts[0]['$ref'])
+        return name
 
     def request_schema(self, op):
         if self.kind == 'v4':
@@ -304,13 +313,27 @@ def lines(node, prefix=''):
 
 # ---------------------------------------------------------------- pairing
 
-def pair_resources(v4, v5, manual=None):
+def pair_resources(v4, v5, manual=None, subtypes=None):
     """Pair v4 and v5 resources. Same segment first, then a v5 schema that extends
-    the v4 one (e.g. ProductCatalog extends Catalog), then manual pairs."""
+    the v4 one (e.g. ProductCatalog extends Catalog), then manual pairs.
+
+    subtypes: {v4 segment: (v5 segment, v5 schema)} for a v4 endpoint whose resources
+    v5 keeps as a subtype under another path (TMF639 v4 /physicalResource is a v5
+    /resource with @type PhysicalResource). It is paired with that v5 path, compared
+    against the subtype schema, and doesn't use the v5 path up."""
     r4, r5 = v4.resources(), v5.resources()
     manual = dict(manual or {})
+    subtypes = dict(subtypes or {})
     pairs, used5 = [], set()
     for seg4, info4 in r4.items():
+        if seg4 in subtypes:
+            seg5, schema5 = subtypes[seg4]
+            if seg5 not in r5 or schema5 not in v5.schemas:
+                raise SystemExit(f"--subtype {seg4}={seg5}:{schema5}: v5 has no path /{seg5} or no schema {schema5}")
+            info5 = dict(r5[seg5], schema=schema5)
+            pairs.append({'v4': dict(path=seg4, **info4), 'v5': dict(path=seg5, **info5),
+                          'paired': f'subtype: v5 /{seg5} with @type {schema5}', 'v5Type': schema5})
+            continue
         seg5 = manual.get(seg4)
         how = 'manual' if seg5 else None
         if not seg5 and seg4 in r5:

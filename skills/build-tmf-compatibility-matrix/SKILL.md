@@ -29,6 +29,9 @@ python skills/build-tmf-compatibility-matrix/scripts/classify.py <v4 spec> <v5 s
 - `--resources individual,organization`: limit the scope. The default is every resource with CRUD paths in both versions, except import and export jobs.
 - `--v4-url`, `--v5-url`: the pinned URL a file was downloaded from. The matrix records it instead of the local path, so the Sources table points at the published file.
 - `--pair catalog=productCatalog`: pair renamed resources the script didn't pair. It pairs by path, then by a v5 schema that extends the v4 one.
+- `--subtype physicalResource=resource:PhysicalResource`: a v4 endpoint whose resources v5 keeps as a subtype under another path (TMF639 v4 `/physicalResource` is v5 `/resource` with `@type PhysicalResource`). Its rows compare the v4 schema with that v5 subtype, and the v4 endpoint becomes a view of the v5 resource, filtered by `@type`. Ask the user before using it: the other choice is a v4-only endpoint that v5 doesn't see.
+
+If the script pairs **no** resources, v5 is a redesign rather than a revision (TMF701: v4 `processFlow`, v5 `process`, `task` and the specifications). Stop and tell the user: dual running needs hand-written rules for nearly everything, and v4 only or v5 only are usually better choices.
 
 It prints the counts: rows, rows to review, hand-written rows, and spec defects. `scripts/flatten.py <v4> <v5> --out DIR` writes the attribute trees as text, which helps when a row is unclear.
 

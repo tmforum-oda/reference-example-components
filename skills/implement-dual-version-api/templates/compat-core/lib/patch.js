@@ -14,7 +14,7 @@
 // they lack attributes v4 requires (v4-required) are kept instead, after the patched ones.
 
 const { config, API, code, rulesFor, allRules } = require('./config');
-const { RESOURCES, v4Shape, v5Props, resolveV5, v4DefFor, v4PropName, extendsSchema, clone } = require('./model');
+const { RESOURCES, keyFor, v4Shape, v5Props, resolveV5, v4DefFor, v4PropName, extendsSchema, clone } = require('./model');
 const { toV5, toV4, hiddenFromV4 } = require('./translate');
 
 // v5 schema -> the attributes that identify an array entry (compat.config.json
@@ -110,6 +110,7 @@ function preserve(stored, fresh, v5Name) {
 }
 
 function v4Patch(resource, storedV5, v4patch, ctx) {
+  resource = keyFor(resource, storedV5);
   const info = RESOURCES[resource];
   const view = toV4(resource, storedV5, ctx);
   const problems = [];

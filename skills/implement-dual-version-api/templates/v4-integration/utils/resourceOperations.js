@@ -53,7 +53,7 @@ async function createResource(req, res, operationId) {
 
   try {
     const db = await mongoUtils.connect();
-    await db.collection(resourceType).insertOne(doc);
+    await db.collection(storage.collectionOf(resourceType)).insertOne(doc);
   } catch (error) {
     console.log(operationId + ": error=" + error);
     return sendError(res, internalError);
@@ -73,7 +73,7 @@ async function patchResource(req, res, operationId) {
   const internalError = new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Unable to update resource");
 
   const id = String(req.swagger.params.id.value);
-  const query = swaggerUtils.updateQueryServiceType({id: id}, req, 'id');
+  const query = Object.assign(swaggerUtils.updateQueryServiceType({id: id}, req, 'id'), storage.typeCriteria(resource));
 
   let payload;
   try {
@@ -88,7 +88,7 @@ async function patchResource(req, res, operationId) {
   let db, stored;
   try {
     db = await mongoUtils.connect();
-    stored = await db.collection(resourceType).findOne(query);
+    stored = await db.collection(storage.collectionOf(resourceType)).findOne(query);
   } catch (error) {
     console.log(operationId + " error=" + error);
     return sendError(res, internalError);
@@ -106,7 +106,7 @@ async function patchResource(req, res, operationId) {
   if (stored._serviceType !== undefined) doc._serviceType = stored._serviceType;
 
   try {
-    await db.collection(resourceType).replaceOne(query, doc, {upsert: false});
+    await db.collection(storage.collectionOf(resourceType)).replaceOne(query, doc, {upsert: false});
   } catch (error) {
     console.log(operationId + " error=" + error);
     return sendError(res, internalError);
@@ -125,16 +125,16 @@ async function deleteResource(req, res, operationId) {
   const resource = storage.resourceOf(resourceType);
   const internalError = new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
   const id = String(req.swagger.params.id.value);
-  const query = swaggerUtils.updateQueryServiceType({id: id}, req, 'id');
+  const query = Object.assign(swaggerUtils.updateQueryServiceType({id: id}, req, 'id'), storage.typeCriteria(resource));
 
   let db, stored;
   try {
     db = await mongoUtils.connect();
-    stored = await db.collection(resourceType).findOne(query);
+    stored = await db.collection(storage.collectionOf(resourceType)).findOne(query);
     if (!stored) {
       return sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, "No resource with given id found"));
     }
-    await db.collection(resourceType).deleteOne(query);
+    await db.collection(storage.collectionOf(resourceType)).deleteOne(query);
   } catch (error) {
     console.log(operationId + " error=" + error);
     return sendError(res, internalError);

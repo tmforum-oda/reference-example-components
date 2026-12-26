@@ -44,12 +44,13 @@ async function retrieveResource(req, res) {
   query.criteria.id = id
 
   query = swaggerUtils.updateQueryServiceType(query, req,'id');
+  if (resource) Object.assign(query.criteria, storage.typeCriteria(resource));
 
   const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
 
   try {
     const db = await mongoUtils.connect();
-    let doc = await db.collection(resourceType).findOne(query.criteria, query.options);
+    let doc = await db.collection(storage.collectionOf(resourceType)).findOne(query.criteria, query.options);
 
 
 

@@ -6,8 +6,20 @@
 const { config } = require('./config');
 const shapes = require('../generated/shapes.json');
 
-// resource key -> {v4Def, v5Def, v4Segment, v5Segment, collection}
+// resource key -> {v4Def, v5Def, v4Segment, v5Segment, collection}, and for a v4
+// endpoint that v5 keeps as a subtype (matrix --subtype, TMF639 physicalResource):
+// subtypeOf (the base resource key, same collection and v5 path) and v5Type (@type)
 const RESOURCES = config.resources;
+
+// The resource key a document belongs to: the subtype entry its @type names, when the
+// key is that subtype's base (v4 GET /resource of a PhysicalResource shows it as one)
+function keyFor(resource, doc) {
+  const info = RESOURCES[resource];
+  const t = doc && typeof doc === 'object' ? doc['@type'] : undefined;
+  if (!info || !t || info.subtypeOf) return resource;
+  for (const [k, r] of Object.entries(RESOURCES)) if (r.subtypeOf === resource && r.v5Type === t) return k;
+  return resource;
+}
 
 // v5 property name -> v4 property name, per v5 schema (matrix rename and id-to-ref rows)
 const RENAMES_V5_TO_V4 = config.renames || {};
@@ -78,7 +90,7 @@ function clone(obj) {
 }
 
 module.exports = {
-  shapes, RESOURCES, RENAMES_V5_TO_V4,
+  shapes, RESOURCES, RENAMES_V5_TO_V4, keyFor,
   v4Shape, v5Shape, v5Props, resolveV5, v4DefFor, isExtensible, extendsSchema,
   v4PropName, v5PropName, clone
 };

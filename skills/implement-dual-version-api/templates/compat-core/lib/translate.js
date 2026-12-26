@@ -17,7 +17,7 @@
 
 const crypto = require('crypto');
 const { config, API, code, rulesFor } = require('./config');
-const { RESOURCES, v4Shape, v5Shape, v5Props, resolveV5, v4DefFor, isExtensible, v4PropName, clone } = require('./model');
+const { RESOURCES, keyFor, v4Shape, v5Shape, v5Props, resolveV5, v4DefFor, isExtensible, v4PropName, clone } = require('./model');
 const { normaliseHref, buildHref, mapHrefs, defaultV4Base } = require('./href');
 const { v4OnlyHint } = require('./messages');
 
@@ -158,6 +158,7 @@ function ruleContext(resource, info, out, ctx) {
 
 function toV5(resource, v4doc, ctx) {
   ctx = ctx || {};
+  resource = keyFor(resource, v4doc);
   const info = resourceInfo(resource);
   const doc = clone(v4doc);
   const out = { problems: [], warnings: [] };
@@ -184,6 +185,7 @@ function stripInternal(doc) {
 
 function toV4(resource, v5doc, ctx) {
   ctx = ctx || {};
+  resource = keyFor(resource, v5doc);
   const info = resourceInfo(resource);
   const doc = stripInternal(clone(v5doc));
   const out = { warnings: [], omitted: [] };

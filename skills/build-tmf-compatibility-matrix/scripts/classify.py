@@ -4,7 +4,8 @@ difference, each with a rule kind, the v4 -> v5 and v5 -> v4 rules, and the
 error or warning code. Also checks the v5 specification for known defects.
 
     python classify.py <v4 spec> <v5 spec> --api TMF620 --out matrix.json
-        [--resources catalog,category,...] [--pair v4seg=v5seg] [--component-name r1-...]
+        [--resources catalog,category,...] [--pair v4seg=v5seg] [--subtype v4seg=v5seg:V5Schema]
+        [--component-name r1-...]
 
 The rule kinds and the codes are described in references/rule-kinds.md, and
 the file format in references/matrix-schema.md. Rows the script can't decide
@@ -489,15 +490,14 @@ def defects(spec):
         suffix = suffix.group(1) if suffix else ''
         direct = []
         for n, t in schemas.items():
-            if n == name or (re.search(r'(_FVO|_MVO)$', n) or [''])[0] != suffix if False else False:
+            m = re.search(r'(_FVO|_MVO)$', n)
+            if n == name or (m.group(1) if m else '') != suffix:
                 continue
-            if (re.search(r'(_FVO|_MVO)$', n).group(1) if re.search(r'(_FVO|_MVO)$', n) else '') != suffix:
-                continue
-            if n == name:
-                continue
-            for part in t.get('allOf') or []:
-                if '$ref' in part and part['$ref'].split('/')[-1] == name:
-                    direct.append(n)
+            parts = t.get('allOf') or []
+            if n.endswith('_RES') and len(parts) == 1 and not t.get('properties'):
+                continue   # a response wrapper (TMF639 Resource_RES), not a subtype
+            if any('$ref' in part and part['$ref'].split('/')[-1] == name for part in parts):
+                direct.append(n)
         missing = sorted(set(direct) - set(mapping))
         if missing:
             out.append({'kind': 'discriminator-mapping-incomplete', 'schema': name, 'missing': missing,
@@ -540,9 +540,9 @@ def range_rows(m):
             r['notes'] = 'Part of the characteristic value pattern (CV). ' + (r.get('notes') or '')
 
 
-def build(v4src, v5src, api, resources=None, manual=None):
+def build(v4src, v5src, api, resources=None, manual=None, subtypes=None):
     v4, v5 = Spec(*load(v4src), source=v4src), Spec(*load(v5src), source=v5src)
-    pairs, only4, only5 = pair_resources(v4, v5, manual)
+    pairs, only4, only5 = pair_resources(v4, v5, manual, subtypes)
     if resources:
         pairs = [p for p in pairs if p['v4']['path'] in resources or p['v5']['path'] in resources]
     else:
@@ -589,7 +589,8 @@ def build(v4src, v5src, api, resources=None, manual=None):
         'storageSchema': f'{api}-{v5.version}',
         'resources': [{'v4': {k: p['v4'][k] for k in ('path', 'schema', 'create', 'update', 'operations')},
                        'v5': {k: p['v5'][k] for k in ('path', 'schema', 'create', 'update', 'operations')},
-                       'group': letters.get(f'RES:{p["v4"]["path"]}'), 'paired': p['paired']} for p in pairs],
+                       'group': letters.get(f'RES:{p["v4"]["path"]}'), 'paired': p['paired'],
+                       **({'v5Type': p['v5Type']} if p.get('v5Type') else {})} for p in pairs],
         'unpaired': {'v4': only4, 'v5': only5},
         'rows': m.rows,
         'defects': defects(v5),
@@ -604,11 +605,20 @@ def main(argv=None):
     p.add_argument('--out', default='matrix.json')
     p.add_argument('--resources', help='comma-separated v4 or v5 path segments (default: all but import/export jobs)')
     p.add_argument('--pair', action='append', default=[], help='v4segment=v5segment, for renames not found')
+    p.add_argument('--subtype', action='append', default=[],
+                   help='v4segment=v5segment:V5Schema, for a v4 endpoint whose resources v5 keeps as a subtype '
+                        '(TMF639: physicalResource=resource:PhysicalResource)')
     p.add_argument('--v4-url', help='the pinned URL the v4 file was downloaded from, recorded instead of a local path')
     p.add_argument('--v5-url', help='the pinned URL the v5 file was downloaded from, recorded instead of a local path')
     args = p.parse_args(argv)
     res = set(args.resources.split(',')) if args.resources else None
-    result = build(args.v4, args.v5, args.api.upper(), res, dict(x.split('=', 1) for x in args.pair))
+    subtypes = {}
+    for x in args.subtype:
+        m = re.fullmatch(r'(\w+)=(\w+):(\w+)', x)
+        if not m:
+            p.error(f'--subtype {x}: expected v4segment=v5segment:V5Schema')
+        subtypes[m.group(1)] = (m.group(2), m.group(3))
+    result = build(args.v4, args.v5, args.api.upper(), res, dict(x.split('=', 1) for x in args.pair), subtypes)
     for side, url in (('v4', args.v4_url), ('v5', args.v5_url)):
         if url:
             result['sources'][side]['url'] = url

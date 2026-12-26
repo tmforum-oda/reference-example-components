@@ -26,7 +26,9 @@
 // ...AttributeValueChangeNotification, ...StateChangeNotification, ...RemoveNotification),
 // so a v4 listener gets the same event whichever service made the change.
 //
-//   resources: { <key>: { v5Def, v4Def? } }
+//   resources: { <key>: { v5Def, v4Def?, subtypeOf?, v5Type? } }: a subtype (TMF639
+//     physicalResource) sends v5 listeners its base's v5 event (ResourceCreateEvent)
+//   keyFor(key, storedV5) -> key       the subtype a stored document's @type names (optional)
 //   toV4(key, storedV5, ctx) -> { doc }      (omitted when v5-only: no v4 events)
 //   v5Hrefs(doc, ctx)                       sets the v5 hrefs in a stored document copy
 
@@ -78,6 +80,7 @@ function makeHub(options) {
   const resources = options.resources;
   const v5Events = new Set(options.v5Events || []);
   const toV4 = options.toV4;
+  const keyFor = options.keyFor || (k => k);
   const v5Hrefs = options.v5Hrefs;
 
   function serviceGroup(version) { return `${apiName}/${version}`; }
@@ -92,16 +95,19 @@ function makeHub(options) {
     const time = (now || (() => new Date().toISOString()))();
     const eventId = crypto.randomUUID();
     if (version === 'v5') {
-      const eventType = info.v5Def + V5_SUFFIX[kind];
+      const v5Def = info.subtypeOf && resources[info.subtypeOf] ? resources[info.subtypeOf].v5Def : info.v5Def;
+      const eventType = v5Def + V5_SUFFIX[kind];
       if (v5Events.size && !v5Events.has(eventType)) return undefined;
       const doc = clean(storedV5);
       if (v5Hrefs && ctx && ctx.v5BaseUrl) v5Hrefs(doc, ctx);
-      return { '@type': eventType, eventId, eventTime: time, eventType, event: { [lowerFirst(info.v5Def)]: doc } };
+      return { '@type': eventType, eventId, eventTime: time, eventType, event: { [lowerFirst(v5Def)]: doc } };
     }
-    if (!toV4 || !info.v4Def) return undefined;
-    const view = toV4(resource, storedV5, ctx || {}).doc;
-    const eventType = info.v4Def + V4_SUFFIX[kind];
-    return { eventId, eventTime: time, eventType, event: { [lowerFirst(info.v4Def)]: clean(view) } };
+    const key4 = keyFor(resource, storedV5);
+    const info4 = resources[key4] || info;
+    if (!toV4 || !info4.v4Def) return undefined;
+    const view = toV4(key4, storedV5, ctx || {}).doc;
+    const eventType = info4.v4Def + V4_SUFFIX[kind];
+    return { eventId, eventTime: time, eventType, event: { [lowerFirst(info4.v4Def)]: clean(view) } };
   }
 
   function createPublisher(opts) {

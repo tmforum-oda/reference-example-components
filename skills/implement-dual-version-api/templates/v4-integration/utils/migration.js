@@ -37,8 +37,10 @@ async function migrate(db, options) {
   const api = compat.API;
   const summary = {};
 
-  for (const collection of Object.keys(storage.RESOURCE_BY_TYPE)) {
-    const resource = storage.RESOURCE_BY_TYPE[collection];
+  // one pass per collection: a subtype's documents (TMF639 PhysicalResource) are in its
+  // base's collection, and the translator picks the subtype from their @type
+  for (const collection of Object.keys(storage.COLLECTION_KEYS)) {
+    const resource = storage.COLLECTION_KEYS[collection];
     const s = summary[resource] = { converted: 0, quarantined: 0, defaulted: 0, failed: 0, skipped: 0 };
     const legacy = await db.collection(collection).find(compat.NOT_MIGRATED).toArray();
 

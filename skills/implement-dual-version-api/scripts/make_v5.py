@@ -133,6 +133,8 @@ def service_config(spec, spec_file, compat_dir, api, component_name, only, api_n
                    defaultLifecycleStatus=cc.get("defaultLifecycleStatus"),
                    characteristicValueBase=cc.get("characteristicValueBase"))
         for key, r in cc["resources"].items():
+            if r.get("subtypeOf"):   # a v4 view of a v5 subtype (TMF639 physicalResource): v5 serves it under its base
+                continue
             resources[r["v5Def"]] = {"key": key, "collection": r.get("collection") or r["v4Def"], "segment": r["v5Segment"]}
     else:
         if not api:

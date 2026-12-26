@@ -15,7 +15,12 @@ Written by `scripts/classify.py`, reviewed by a person, then read by `implement-
     {"v4": {"path": "catalog", "schema": "Catalog", "create": "Catalog_Create", "update": "Catalog_Update", "operations": ["create", "delete", "list", "patch", "retrieve"]},
      "v5": {"path": "productCatalog", "schema": "ProductCatalog", "create": "ProductCatalog_FVO", "update": "ProductCatalog_MVO", "operations": […]},
      "group": "C",                            // the row-id letter for this resource (absent if it has no rows)
-     "paired": "v5 ProductCatalog extends Catalog"}
+     "paired": "v5 ProductCatalog extends Catalog"},
+    // --subtype: a v4 endpoint that is a v5 subtype under another path (TMF639)
+    {"v4": {"path": "physicalResource", "schema": "PhysicalResource", …},
+     "v5": {"path": "resource", "schema": "PhysicalResource", …},
+     "group": "P", "paired": "subtype: v5 /resource with @type PhysicalResource",
+     "v5Type": "PhysicalResource"}         // stored with this @type; the v4 endpoint shows only these
   ],
   "unpaired": {"v4": [], "v5": []},          // resources found in one version only
   "rows": [

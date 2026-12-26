@@ -67,6 +67,30 @@ class Mini(unittest.TestCase):
         self.assertEqual([(x['v4']['path'], x['v5']['path']) for x in r], [('thing', 'thing'), ('widget', 'specialWidget')])
         self.assertTrue(find(self.rows, 'resource-rename', v4='/widget', v5='/specialWidget'))
 
+    def test_subtype_shares_the_v5_path(self):
+        # TMF639: v4 /physicalResource is v5 /resource with @type PhysicalResource
+        m = classify.build(fixture('mini-v4.yaml'), fixture('mini-v5.yaml'), 'TMF999', subtypes={'widget': ('thing', 'SpecialWidget')})
+        r = {x['v4']['path']: x for x in m['resources']}
+        self.assertEqual((r['thing']['v5']['path'], r['thing']['v5']['schema']), ('thing', 'Thing'), 'the v5 path is still paired with its own v4 path')
+        self.assertEqual((r['widget']['v5']['path'], r['widget']['v5']['schema'], r['widget']['v5Type']), ('thing', 'SpecialWidget', 'SpecialWidget'))
+        self.assertNotIn('v5Type', r['thing'])
+        self.assertTrue(find(m['rows'], 'resource-rename', v4='/widget', v5='/thing'))
+        with self.assertRaises(SystemExit):
+            classify.build(fixture('mini-v4.yaml'), fixture('mini-v5.yaml'), 'TMF999', subtypes={'widget': ('thing', 'NoSuchSchema')})
+
+    def test_response_wrapper_stands_for_the_schema_it_wraps(self):
+        # TMF639 v5: GET /resource returns Resource_RES, which is allOf [Resource] plus a discriminator
+        import flatten
+        doc = {'openapi': '3.0.1', 'components': {'schemas': {
+            'Resource': {'type': 'object', 'properties': {'name': {'type': 'string'}},
+                         'discriminator': {'propertyName': '@type', 'mapping': {'Resource': '#/components/schemas/Resource'}}},
+            'Resource_RES': {'allOf': [{'$ref': '#/components/schemas/Resource'}], 'required': ['id']}}}}
+        spec = flatten.Spec(doc)
+        self.assertEqual(spec.unwrap('Resource_RES'), 'Resource')
+        self.assertEqual(spec.unwrap('Resource'), 'Resource')
+        self.assertFalse([d for d in classify.defects(spec) if d['kind'] == 'discriminator-mapping-incomplete'],
+                         'a _RES wrapper is not a subtype missing from the mapping')
+
     def test_rule_kinds(self):
         self.assertTrue(find(self.rows, 'v4-only-attr', v4='legacyCode'))
         self.assertTrue(find(self.rows, 'v5-only-attr', v5='externalIdentifier'))

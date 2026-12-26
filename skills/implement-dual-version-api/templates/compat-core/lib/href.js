@@ -12,7 +12,7 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const SEGMENT_TO_KEY = {};
 for (const [key, r] of Object.entries(RESOURCES)) {
   SEGMENT_TO_KEY[r.v4Segment] = key;
-  SEGMENT_TO_KEY[r.v5Segment] = key;
+  if (!r.subtypeOf) SEGMENT_TO_KEY[r.v5Segment] = key;   // a subtype shares its base's v5 path
 }
 const SEGMENTS = Object.keys(SEGMENT_TO_KEY).map(esc).join('|');
 const BASES = [config.basePaths.v4, config.basePaths.v5].map(b => esc(b.replace(/\/+$/, ''))).join('|');

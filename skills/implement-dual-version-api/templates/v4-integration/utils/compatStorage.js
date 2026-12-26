@@ -11,9 +11,28 @@
 const compat = require('@@COMPAT_PACKAGE@@');
 const metrics = require('./compatMetrics');
 
-// MongoDB collection (the v4 response type) -> compat resource key
+// The v4 response type (getResponseType) -> compat resource key. A v4 endpoint that v5
+// keeps as a subtype (TMF639 /physicalResource) has its own v4 type but its base's
+// collection, and shows only documents of its @type.
+const RESOURCES = compat.RESOURCES;
 const RESOURCE_BY_TYPE = {};
-Object.keys(compat.RESOURCES).forEach(k => { RESOURCE_BY_TYPE[compat.RESOURCES[k].collection || compat.RESOURCES[k].v4Def] = k; });
+Object.keys(RESOURCES).forEach(k => { RESOURCE_BY_TYPE[RESOURCES[k].v4Def] = k; });
+
+// MongoDB collection -> the resource key that owns it (never a subtype)
+const COLLECTION_KEYS = {};
+Object.keys(RESOURCES).forEach(k => { if (!RESOURCES[k].subtypeOf) COLLECTION_KEYS[RESOURCES[k].collection || RESOURCES[k].v4Def] = k; });
+
+// The collection a v4 response type is stored in
+function collectionOf(resourceType) {
+  const k = RESOURCE_BY_TYPE[resourceType];
+  return k ? (RESOURCES[k].collection || RESOURCES[k].v4Def) : resourceType;
+}
+
+// Extra criteria for the documents a resource's v4 endpoint shows: its @type, for a subtype
+function typeCriteria(resource) {
+  const r = RESOURCES[resource];
+  return r && r.subtypeOf ? { '@type': r.v5Type } : {};
+}
 
 function componentName() {
   return process.env.COMPONENT_NAME || compat.CONFIG.defaultComponentName;
@@ -38,7 +57,10 @@ function isV5(doc) {
 // v4 payload -> {doc, problems, warnings}; doc is ready to insert
 function toStorage(resource, v4payload) {
   const r = compat.v4ToV5(resource, v4payload, ctx());
-  if (r.doc) r.doc._schema = compat.STORAGE_SCHEMA;
+  if (r.doc) {
+    r.doc._schema = compat.STORAGE_SCHEMA;
+    if (RESOURCES[resource] && RESOURCES[resource].subtypeOf) r.doc['@type'] = RESOURCES[resource].v5Type;
+  }
   return r;
 }
 
@@ -164,6 +186,9 @@ function warningCollector(resource, operation) {
 
 module.exports = {
   RESOURCE_BY_TYPE,
+  COLLECTION_KEYS,
+  collectionOf,
+  typeCriteria,
   resourceOf,
   isV5,
   toStorage,

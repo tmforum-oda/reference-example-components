@@ -40,6 +40,8 @@ async function listResource(req, res) {
   var query = mongoUtils.getMongoQuery(mongoReq);
 
   query = swaggerUtils.updateQueryServiceType(query, req,'');
+  const typeCriteria = resource ? storage.typeCriteria(resource) : {};
+  Object.assign(query.criteria, typeCriteria);
 
   const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
   
@@ -95,9 +97,10 @@ async function listResource(req, res) {
   // Find some documents based on criteria plus attribute selection
   try {
     const db = await mongoUtils.connect()
-    const stats = await db.collection(resourceType).stats()
-    totalSize=stats.count;
-    doc = await db.collection(resourceType).find(query.criteria, query.options).toArray();
+    const collection = db.collection(resource ? storage.collectionOf(resourceType) : resourceType);
+    // a subtype endpoint shares its base's collection, so count only its own documents
+    totalSize = Object.keys(typeCriteria).length ? await collection.countDocuments(typeCriteria) : (await collection.stats()).count;
+    doc = await collection.find(query.criteria, query.options).toArray();
   } catch (error) {
     console.log("listResource: error=" + error);
     return sendError(res, internalError);

@@ -146,6 +146,22 @@ class Generator:
     def v5def(self, res):
         return self.res[res]['v5']['schema']
 
+    def resources_config(self):
+        """compat.config.json `resources`. A subtype (matrix `v5Type`, TMF639 v4
+        /physicalResource) is stored in its base's collection with that @type."""
+        out = {}
+        for k, r in self.res.items():
+            out[k] = {'v4Def': r['v4']['schema'], 'v5Def': r['v5']['schema'], 'v4Segment': r['v4']['path'],
+                      'v5Segment': r['v5']['path'], 'collection': r['v4']['schema']}
+        for k, r in self.res.items():
+            if not r.get('v5Type'):
+                continue
+            base = next((b for b, x in self.res.items() if not x.get('v5Type') and x['v5']['path'] == r['v5']['path']), None)
+            if not base:
+                raise SystemExit(f"{k}: a subtype of v5 /{r['v5']['path']}, but no resource pairs with that path")
+            out[k].update(subtypeOf=base, v5Type=r['v5Type'], collection=out[base]['collection'])
+        return out
+
     def rows(self, kind=None, pattern=None):
         return [r for r in self.m['rows'] if (kind is None or r['kind'] == kind) and (pattern is None or r.get('pattern') == pattern)]
 
@@ -288,8 +304,7 @@ class Generator:
             'defaultComponentName': self.component_name,
             'basePaths': self.base_paths(),
             'specs': self.spec_paths,
-            'resources': {k: {'v4Def': r['v4']['schema'], 'v5Def': r['v5']['schema'], 'v4Segment': r['v4']['path'],
-                              'v5Segment': r['v5']['path'], 'collection': r['v4']['schema']} for k, r in self.res.items()},
+            'resources': self.resources_config(),
             'renames': renames,
             'v4DefForV5': v4_for_v5,
             'v4DefForSubtypes': v4_subtypes,

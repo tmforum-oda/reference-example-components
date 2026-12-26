@@ -215,7 +215,9 @@ def make_config(v5_service: Path, out: Path, compat: Path | None = None, metrics
                 r["v4"]["defaults"] = {p: v4s.leaf(v4props.get(p, {}), p, "v4", 1) for p in v4req}
                 for p in v4req:
                     review.append(f"resources.{key}.v4.defaults.{p}: required by {r['v4']['create']}")
-        v5 = {"path": sc["resources"][v5def]["segment"], "schema": v5def, "type": v5def}
+        c = cc["resources"][key] if cc else {}
+        served = cc["resources"][c["subtypeOf"]]["v5Def"] if c.get("subtypeOf") else v5def   # a subtype is served under its base
+        v5 = {"path": sc["resources"][served]["segment"], "schema": v5def, "type": c.get("v5Type") or v5def}
         if fvo:
             v5["fvo"] = fvo
         v5["defaults"] = defaults
