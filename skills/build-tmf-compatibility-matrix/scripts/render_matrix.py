@@ -23,6 +23,7 @@ LEGEND = """## Legend
 - **Warn:** a v4 read succeeds without the data and sends an `X-TMF-Compatibility-Warning` header (code `W-…`). A v4 PATCH keeps the data it can't see.
 - **v4-only:** an attribute with no home in v5. The store holds v5 only, so a v4 POST or PATCH that sets one is refused with `422 {api}-COMPAT-422-V4ONLY-ATTR` and nothing is stored. The migration moves existing values to `MigrationQuarantine`.
 - **v4-only, dropped** (`v4-only-drop`): a v4-only attribute with no data v5 needs, for example `@type` on an object that is not Extensible in v5. A reviewer chose to accept it: a v4 write keeps the rest of the request and drops the value, and the migration drops stored values.
+- **v4 requires more** (`v4-required`): a nested v4 schema requires attributes that v5 makes optional, such as a characteristic's `value`. A v5 client can store an entry without them, which v4 can't show: a v4 read leaves the entry out with `W-V4REQUIRED-MISSING`, and a v4 PATCH of the list keeps it.
 - **Error:** the request is refused with a TMF `Error` whose `code` is `{api}-COMPAT-<status>-<rule>` and whose `message` names the resource, the attribute, the reason and what to do instead.
 - **Review:** ⚠ marks a row the generator could not decide on; ✎ marks a row that needs a hand-written rule. Confirm every refuse decision before generating code.
 """
@@ -47,6 +48,7 @@ CORE_CODES = [
 ]
 CORE_WARNINGS = [
     ('W-V5ONLY-ATTR', 'v5-only-attr', 'A v4 read leaves out attributes only v5 has'),
+    ('W-V4REQUIRED-MISSING', 'v4-required', 'A v4 read leaves out an entry that lacks attributes v4 requires'),
     ('W-V4ONLY-QUARANTINED', 'v4-only-attr', 'The startup migration moved v4-only values to MigrationQuarantine'),
 ]
 

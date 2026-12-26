@@ -376,6 +376,10 @@ def lossy(row):
     return bool(row.get("code") or row.get("warning")) or row.get("kind") in ("rename", "id-to-ref", "v4-only-drop")
 
 
+def paths_of(value):
+    return [p.strip() for p in (value or "").split(",") if p.strip()]
+
+
 def merge(a, b):
     for k, v in b.items():
         if k in a and isinstance(a[k], dict) and isinstance(v, dict):
@@ -394,6 +398,7 @@ class Compat:
         self.silent = s.cc.get("silentV5Only", {})
         self.codes = s.cc.get("codes", {})
         self.metrics = True
+        self.required_rows = [r for r in s.matrix["rows"] if r.get("kind") == "v4-required"]
 
     def code(self, c):
         return c if c.startswith(self.s.api) or c.startswith("W-") else f"{self.s.api}-COMPAT-{c}"
@@ -482,6 +487,85 @@ class Compat:
                 cur = cur[0]
         return cur
 
+    @staticmethod
+    def _entries(body, path):
+        """The objects at path in body (every entry of each list)."""
+        nodes = [body]
+        for seg in path.split("."):
+            nxt = []
+            for n in nodes:
+                v = n.get(seg.removesuffix("[]")) if isinstance(n, dict) else None
+                nxt += v if isinstance(v, list) else ([v] if v is not None else [])
+            nodes = nxt
+        return [n for n in nodes if isinstance(n, dict)]
+
+    def v4_sample(self, row, attr):
+        """A value for an attribute v4 requires (a v4-required row): the v4 sample if it is a
+        scalar, else a string."""
+        r = row["resource"]
+        try:
+            b, _ = self.s.specs["v4"].along(self.s.root(r, "v4"), f"{paths_of(row['v4Path'])[0]}.{attr}", "v4")
+            v = self._entries(b, paths_of(row["v4Path"])[0])[0].get(attr)
+        except (NotSampled, KeyError, IndexError):
+            v = None
+        return v if isinstance(v, (str, int, float, bool)) else f"bdd {attr}"
+
+    def complete_for_v4(self, body, r):
+        """Gives a v5 body's entries the attributes v4 requires (v4-required rows), so that
+        its v4 view is valid and shows what the scenario checks."""
+        for row in self.required_rows:
+            if row.get("resource") != r:
+                continue
+            for p in paths_of(row["v5Path"]):
+                for node in self._entries(body, p):
+                    for a in row["attributes"]:
+                        node.setdefault(a, self.v4_sample(row, a))
+        return body
+
+    def v4_required(self, row):
+        s, r, rid = self.s, row["resource"], row["id"]
+        p5, p4 = paths_of(row["v5Path"])[0], paths_of(row["v4Path"])[0]
+        if not (is_path(p5) and is_path(p4) and p5.endswith("[]") and "." not in p5 and "." not in p4):
+            raise NotSampled("only a top-level list is sampled")
+        a5, a4, attrs = p5[:-2], p4[:-2], row["attributes"]
+        body, steps = s.specs["v5"].along(s.root(r, "v5"), f"{p5}.{attrs[0]}", "v5")
+        if any(via for *_, via in steps[:-1]):
+            raise NotSampled(f"{p5} goes through a oneOf")
+        self.strip_name(body, r, "v5")
+        entry = body[a5][0]
+        for a in attrs:
+            entry[a] = self.v4_sample(row, a)
+        first = attrs[0]
+        hidden = {k: v for k, v in entry.items() if k != attrs[-1]}
+        if len(attrs) > 1 and isinstance(entry[first], str):
+            hidden[first] = f"{entry[first]} hidden"
+        changed = {**entry, first: "Changed through v4"} if isinstance(entry[first], str) else None
+        body[a5] = [entry, hidden]
+        lit = lambda v: str(v).lower() if isinstance(v, bool) else v  # noqa: E731
+        alias = f"{rid.lower()} incomplete"
+        missing = " or ".join(", ".join(attrs).rsplit(", ", 1))
+        out = [f"""    Background:
+      Given the 'v5' client has created the '{r}' '{alias}' with:
+{doc(body)}""", f"""    Scenario: {rid} - v4 leaves out a {row.get('schema') or a4} entry without {missing}, with a warning
+      When the 'v4' client retrieves the '{alias}'
+      Then the response status is 200
+      And the response matches the {s.api} 'v4' specification
+      And the response has the compatibility warning 'W-V4REQUIRED-MISSING' for '{a4}[1]'
+      And the response attribute '{a4}.0.{first}' is '{lit(entry[first])}'
+      And the response has no attribute '{a4}.1'""" + self.counter("W-V4REQUIRED-MISSING", r, "read")]
+        if changed:
+            out.append(f"""    Scenario: {rid} - a v4 update of {a4} keeps the entry v4 could not show
+      When the 'v4' client patches the '{alias}' with:
+        \"\"\"
+        {json.dumps({a4: [changed]})}
+        \"\"\"
+      Then the response status is 200
+      And the response matches the {s.api} 'v4' specification
+      When the 'v5' client retrieves the '{alias}'
+      Then the response attribute '{a5}.0.{first}' is 'Changed through v4'
+      And the response attribute '{a5}.1.{first}' is '{lit(hidden.get(first))}'""")
+        return out
+
     def v5_only(self, row):
         s, r = self.s, row["resource"]
         paths = [p.strip() for p in (row.get("v5Path") or "").split(",")]
@@ -493,6 +577,7 @@ class Compat:
             if any(via for *_, via in steps[:-1]):
                 raise NotSampled(f"{p} goes through a oneOf")
             merge(body, self.strip_name(b, r, "v5"))
+            self.complete_for_v4(body, r)
             attr, parent = steps[-1][0], steps[-1][1]
             silent = attr in self.silent.get(parent, [])
             checks.append((p, steps, silent))
@@ -636,7 +721,8 @@ class Compat:
 
     def rule(self, row):
         kind = row.get("kind")
-        handler = {"v4-only-attr": self.v4_only, "v4-only-drop": self.v4_only_drop, "v5-only-attr": self.v5_only, "type-change": self.type_change,
+        handler = {"v4-only-attr": self.v4_only, "v4-only-drop": self.v4_only_drop, "v5-only-attr": self.v5_only,
+                   "v4-required": self.v4_required, "type-change": self.type_change,
                    "rename": self.rename, "id-to-ref": self.id_to_ref}.get(kind)
         try:
             if not handler:

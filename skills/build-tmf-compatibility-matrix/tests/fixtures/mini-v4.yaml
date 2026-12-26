@@ -50,6 +50,7 @@ definitions:
       name: {type: string}
   ThingPart:
     type: object
+    required: [a]
     properties:
       a: {type: string}
       b: {type: string}

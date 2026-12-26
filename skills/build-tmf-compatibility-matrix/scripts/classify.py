@@ -192,6 +192,14 @@ class Matrix:
                 only4.remove(a)
                 only5.remove(best[1])
 
+        # attributes the nested v4 schema requires and v5 does not: a v5 write can leave
+        # them out, and the v4 view could then not be valid. (A resource's own required
+        # attributes are its id, which the server sets, and its _Create attributes.)
+        if path4 and 'requires' in d4 and 'requires' in d5:
+            need = sorted(a for a in set(d4['requires']) - set(d5['requires']) if a in c4 and a in c5 and a not in META)
+            if need:
+                self.add_v4_required(res, group, d4, d5, path4, path5, need)
+
         for a in both:
             self.compare_attr(res, group, a, a, c4[a], c5[a], path)
         for a, b, score in renames:
@@ -225,6 +233,21 @@ class Matrix:
                      v5Path=', '.join(p5(a) for a in rest), v4='—', v5=', '.join(shape(c5[a]) for a in rest),
                      toV5='n/a', toV4='Left out of v4 reads; kept on a v4 PATCH',
                      code=None, warning='W-V5ONLY-ATTR')
+
+    def add_v4_required(self, res, group, d4, d5, path4, path5, need):
+        s4, s5 = d4.get('schema'), d5.get('schema')
+        existing = next((r for r in self.rows if r['kind'] == 'v4-required' and r['group'] == group
+                         and r['schema'] == s4 and r['attributes'] == need), None)
+        if existing:   # the same schema at another place in this resource
+            existing['v4Path'] += ', ' + path4
+            existing['v5Path'] += ', ' + path5
+            return
+        listed = ' or '.join(', '.join(f'`{a}`' for a in need).rsplit(', ', 1))
+        self.add(group, kind='v4-required', resource=res, v4Path=path4, v5Path=path5, schema=s4, attributes=need,
+                 v4=f'{s4} requires {", ".join(need)}', v5=f'{s5}: optional', toV5='Seamless',
+                 toV4=(f'An entry without {listed} is left out of v4 reads, with a warning; a v4 PATCH keeps it'
+                       if d4.get('array') else f'Left out of v4 reads when it has no {listed}, with a warning; a v4 PATCH keeps it'),
+                 code=None, warning='W-V4REQUIRED-MISSING')
 
     def rename_score(self, a, d4, b, d5):
         # v4 `xId` (string) -> v5 `x` (a Ref with id)

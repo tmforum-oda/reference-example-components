@@ -23,6 +23,8 @@ Written by `scripts/classify.py`, reviewed by a person, then read by `implement-
       "id": "S4", "group": "S",
       "kind": "rename",                       // references/rule-kinds.md
       "pattern": null,                         // common pattern id, for kind common-pattern
+      "schema": "Characteristic",             // kind v4-required only: the v4 schema, and
+      "attributes": ["name", "value"],         //   the attributes v4 requires and v5 does not
       "resource": "productSpecification",     // or "resources": [...] for a common pattern; null for global rows
       "v4Path": "productSpecCharacteristic[].charSpecRelationship[].id",
       "v5Path": "productSpecCharacteristic[].charSpecRelationship[].parentSpecificationId",

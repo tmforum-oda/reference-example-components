@@ -268,6 +268,8 @@ def tree(spec, name, depth=0, stack=()):
             for k in ('mapping', 'oneOf', 'extends', 'recursive'):
                 if k in sub:
                     d[k] = sub[k]
+            if 'required' in sub:
+                d['requires'] = sub['required']   # what the referred schema requires
         node['children'][attr] = d
     # A polymorphic schema: its subtypes' attributes belong to it too (e.g. `value`
     # is only defined on StringCharacteristicValueSpecification and the others)

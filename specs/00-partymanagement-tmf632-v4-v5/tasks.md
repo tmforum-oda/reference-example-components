@@ -63,9 +63,32 @@ gate: stop and go through the result with the maintainer before the next task.
 ### T5. BDD suite
 - `generate-dual-version-bdd-tests`.
 - **Review:** `bdd.config.json` (its `review` list) and the drafted test data.
+- **Result:** `source/PartyManagement/tests/bdd`, with 99 scenarios in 6 features:
+
+  | Feature | Scenarios |
+  |---|---|
+  | F000 Connectivity | 16 |
+  | F001 Individual CRUD | 14 |
+  | F002 Organization CRUD | 14 |
+  | F003 Cross-version interoperability | 12 |
+  | F004 Compatibility boundaries | 42 |
+  | F005 End to end | 1 |
+
+  - **Config** accepted as drafted (2026-11-28): `familyName` names an Individual, and the defaults start with `bdd-`.
+  - **Test data:** an example telco, replacing the draft. Organizations `example-telco` and `northwind-reseller` (a reseller of the first, through `organizationParentRelationship`); Individuals `alice-customer` and `bob-reseller-contact` (an employee of the reseller, through `relatedParty`). Each entry gives v4 and v5 shapes where they differ (CM1, I3/I4/O2/O3, I13, RP1). Contact details use reserved ranges.
+  - **Written in review:** the scenarios of the six rows the generator leaves as skeletons (RP1, CM1, AT1, CV1, I1, O1).
 
 ### T6. Green on docker-compose
 - The suite's `docker compose up -d --build --wait`, then every profile.
+- **Result (2026-11-29):** 99/99 scenarios and 646/646 steps pass. The suite's unit tests pass 14/14. The v4 and v5 service tests and the metrics tests each pass 6/6, and the compat package passes 31 with 7 todo.
+- **Found on the way:**
+  1. **The v4 service didn't start:** `index.js` declared `mongoUtils` twice. `apply_v4.py` added a declaration because it missed the one in Party Management's `const fs = ..., mongoUtils = ...` list. Fixed in the skill and re-applied.
+  2. **The v4 image had a broken compat package:** it copied the host's `node_modules`, whose `tmf632-compat` link points at a host path. `apply_v4.py --dockerfile` now writes `partymanagement-v4-dockerfile.dockerignore`. Only local builds were affected; CI builds from a clean checkout.
+  3. **A gap in the matrix (I8, O5 failed):** v4 `Characteristic` requires `name` and `value`, and v5 requires neither. A v5 characteristic without a value made the v4 read invalid.
+     - **Decision (2026-11-29):** a v4 read leaves such an entry out with `W-V4REQUIRED-MISSING`, and a v4 PATCH of the list keeps it.
+     - **Matrix:** new rows I14 and O9, of the new kind `v4-required`.
+     - **Scenarios:** the generated v5-only scenarios (I8, O5) now send the attributes v4 requires, and each new row has a read and a PATCH scenario.
+     - **Checked for other gaps:** no other schema has this problem. RelatedParty's required `id` and `@referredType` are covered by RP1, and the resources' own required attributes are request rules.
 
 ## Phase 3: Verification
 

@@ -28,7 +28,7 @@ from flatten import Spec, load, refname  # noqa: E402
 
 CV_KEYS = ['value', 'unitOfMeasure', 'valueFrom', 'valueTo']
 NO_RULE = {'type-required', 'href', 'format-change', 'create-stricter', 'patch-formats', 'status-codes',
-           'paging-status', 'event', 'v4-only-attr', 'v4-only-drop', 'v5-only-attr', 'enum-change'}
+           'paging-status', 'event', 'v4-only-attr', 'v4-only-drop', 'v5-only-attr', 'enum-change', 'v4-required'}
 
 
 # ---------------------------------------------------------------- spec lookups
@@ -309,6 +309,11 @@ class Generator:
                     'hrefKeys': href_keys})
         if drop:
             cfg['dropV4'] = {k: sorted(v) for k, v in sorted(drop.items())}
+        required = {}
+        for r in self.rows('v4-required'):
+            required[r['schema']] = sorted(set(required.get(r['schema'], [])) | set(r['attributes']))
+        if required:
+            cfg['v4Required'] = dict(sorted(required.items()))
         if lifecycle:
             cfg['defaultLifecycleStatus'] = lifecycle
         ev = next((r.get('events') for r in self.rows('event')), None)
@@ -541,6 +546,25 @@ def tests_js(g):
                 body += [f"{{ const r = toV5({js(res)}, {js(place(p, sample(r['v4'].split(',')[0]) if r['v4'] else 'x'))});",
                          f"  assert.strictEqual(r.problems.length, 0, JSON.stringify(r.problems));",
                          f"  assert.strictEqual(get(r.doc, {js(concrete(p))}), undefined); }}"]
+        elif r['kind'] == 'v4-required' and res:
+            body = []
+            attrs = r['attributes']
+            for p4, p5 in zip(paths(r['v4Path']), paths(r['v5Path'])):
+                if '.' in p5 or not p5.endswith('[]'):
+                    continue    # tested through the top-level lists; the BDD suite covers the rest
+                a4, a5 = p4[:-2], p5[:-2]
+                entry = {'@type': schema_at(g.v5, g.v5def(res), p5) or r['schema'], **{a: f'bdd {a}' for a in attrs}}
+                hidden = {k: (f'bdd hidden {k}' if k == attrs[0] and len(attrs) > 1 else v) for k, v in entry.items() if k != attrs[-1]}
+                changed = {**entry, attrs[0]: 'bdd changed'}
+                body += [f"{{ const stored = {js({a5: [entry, hidden]})};",
+                         f"  const r = toV4({js(res)}, stored);",
+                         f"  assert.strictEqual(r.doc.{a4}.length, 1);",
+                         f"  assert.ok(r.warnings.some(w => w.code === 'W-V4REQUIRED-MISSING' && w.path === {js(a4 + '[1]')}), JSON.stringify(r.warnings));",
+                         "  // a v4 PATCH of the list keeps the entry v4 could not see",
+                         f"  const p = c.v4Patch({js(res)}, stored, {js({a4: [changed]})}, ctx);",
+                         "  assert.deepStrictEqual(p.problems, []);",
+                         f"  assert.deepStrictEqual(p.doc.{a5}.map(e => e[{js(attrs[0])}] ?? null), {js([changed[attrs[0]], hidden.get(attrs[0])])}); }}"]
+            body = body or None
         elif r['kind'] == 'v5-only-attr' and res:
             body = []
             silent = g.config.get('silentV5Only', {})

@@ -342,6 +342,14 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
     - `build-tmf-compatibility-matrix`: `--v4-url`/`--v5-url` record the pinned URL instead of a local path. Review decisions are shown in the notes. SKILL.md says to check that a rename target isn't already used by v4.
     - **New kind `v4-only-drop`**, for v4-only attributes with no data v5 needs, accepted and dropped. It covers classify docs, the legend, `compat-core` `translate.js` (`dropV4`), `generate_rules.py` (config and row tests) and `generate_features.py` (a BDD scenario).
     - **Gap:** `common.contactMedium` is recognised but has no rule in the shared library. It is written in that work's T2.
+  - **BDD suite** (that work's T5/T6): 99/99 scenarios pass on docker-compose. The suite is on the component branch. Skill changes the run showed:
+    - `apply_v4.py` finds a `mongoUtils` declaration anywhere in `index.js`, including in a `const` list. Before, it added a second one and the v4 service stopped with a SyntaxError. There's a test with `node --check`.
+    - `apply_v4.py --dockerfile` also writes `<dockerfile>.dockerignore`, so a host `node_modules` can't replace the image's.
+    - **New kind `v4-required`:** a nested v4 schema requires attributes that v5 makes optional (TMF632 `Characteristic`: `name`, `value`).
+      - **Matrix:** `classify.py` finds it (`flatten.tree()` now records each referred schema's required list), with a fixture test, rule-kinds.md, the matrix schema, the legend and a SKILL.md review step.
+      - **`compat-core`:** `translate.js` leaves such entries out of v4 reads, with `W-V4REQUIRED-MISSING`, and `patch.js` keeps them on a v4 PATCH.
+      - **`generate_rules.py`:** writes the `v4Required` config and row tests for the read and the PATCH.
+      - **`generate_features.py`:** a read and a PATCH scenario per row. v5-only scenarios now send what v4 requires, so their v4 read is valid.
 
 ### T19. Greenfield pilot
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.

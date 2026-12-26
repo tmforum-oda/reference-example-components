@@ -45,9 +45,10 @@ Keep both files in the work's spec folder, for example `specs/<n>-<component>-tm
 Show the user, in this order:
 
 1. **Every refuse decision:** the `v4-only-attr` rows. A v4 client that sends one gets a 422, and the migration moves existing values to quarantine. Ask whether any has a v5 home, which would make it a rename. A row whose attribute carries no data, such as `@type` on an object that is not Extensible in v5, can be changed to `v4-only-drop`: accepted, and the value dropped. Check that the v5 home of a proposed rename isn't already taken by an attribute v4 also has (TMF632's `taxDefinition[].@referredType` couldn't become `@type`, because v4 has `@type` there too).
-2. **Every `handWritten` row** (✎). No generator writes these, so they become stubs with failing tests.
-3. **Every other `needsReview` row** (⚠): renames found by similarity, type and enum changes, and the event mapping.
-4. **The spec defects**, and whether to post the drafts upstream (the user's call).
+2. **Every `v4-required` row:** data a v5 client may store that v4 can't show (TMF632: a characteristic without `value`). The default leaves such an entry out of v4 reads with a warning and keeps it on a v4 PATCH; confirm that, since a v4 client then doesn't see it at all.
+3. **Every `handWritten` row** (✎). No generator writes these, so they become stubs with failing tests.
+4. **Every other `needsReview` row** (⚠): renames found by similarity, type and enum changes, and the event mapping.
+5. **The spec defects**, and whether to post the drafts upstream (the user's call).
 
 Change `matrix.json` as agreed. Edit a row's `toV5`/`toV4`/`kind`, set `needsReview: false`, and add `"decision"` and `"reviewed"`. Then re-render the markdown. **Don't continue to code generation until the user confirms the matrix.**
 

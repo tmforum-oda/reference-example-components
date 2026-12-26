@@ -76,6 +76,14 @@ class Mini(unittest.TestCase):
         self.assertTrue(find(self.rows, pattern='common.relatedParty'))
         self.assertTrue(find(self.rows, 'event'))
 
+    def test_v4_required(self):
+        # v4 ThingPart requires `a`, v5 Part doesn't: a v5 part without it has no valid v4 form
+        rows = [r for r in self.rows if r['kind'] == 'v4-required']
+        self.assertEqual([(r['v4Path'], r['v5Path'], r['attributes'], r['warning']) for r in rows],
+                         [('thingPart', 'part', ['a'], 'W-V4REQUIRED-MISSING')])
+        # a resource's own required attributes (the _Create body, the id) are not rows
+        self.assertFalse(any(r['kind'] == 'v4-required' and not r['v4Path'] for r in self.rows))
+
     def test_v4_only_rows_need_review(self):
         self.assertTrue(all(r['needsReview'] for r in self.rows if r['kind'] == 'v4-only-attr'))
 
