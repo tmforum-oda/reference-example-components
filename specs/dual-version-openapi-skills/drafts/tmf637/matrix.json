@@ -1,0 +1,886 @@
+{
+ "api": "TMF637",
+ "versions": {
+  "v4": "4.0.0",
+  "v5": "5.0.0"
+ },
+ "sources": {
+  "v4": {
+   "file": "https://raw.githubusercontent.com/tmforum-apis/TMF637_ProductInventory/f598b4a02186071f2794b8f9b4f6904ef0a8aa52/TMF637-ProductInventory-v4.0.0.swagger.json",
+   "sha256": "ab24403bf2b9fa6f122acad55042bb3cde0112ca2c84c614d74c6133708feded",
+   "title": "Product Inventory",
+   "basePath": "/tmf-api/productInventory/v4/",
+   "definitions": 43
+  },
+  "v5": {
+   "file": "https://raw.githubusercontent.com/tmforum-apis/TMF637_ProductInventory/f598b4a02186071f2794b8f9b4f6904ef0a8aa52/TMF637-ProductInventory-v5.0.0.oas.yaml",
+   "sha256": "e3904d0788266b7005d63fce826e0cd07551d7611fc11e15ed42cd414d27c977",
+   "title": "ProductInventory",
+   "basePath": "",
+   "schemas": 290
+  }
+ },
+ "storageSchema": "TMF637-5.0.0",
+ "resources": [
+  {
+   "v4": {
+    "path": "product",
+    "schema": "Product",
+    "create": "Product_Create",
+    "update": "Product_Update",
+    "operations": [
+     "create",
+     "delete",
+     "list",
+     "patch",
+     "retrieve"
+    ]
+   },
+   "v5": {
+    "path": "product",
+    "schema": "Product",
+    "create": "Product_FVO",
+    "update": "Product_MVO",
+    "operations": [
+     "create",
+     "delete",
+     "list",
+     "patch",
+     "retrieve"
+    ]
+   },
+   "group": "P",
+   "paired": "same path"
+  }
+ ],
+ "unpaired": {
+  "v4": [],
+  "v5": []
+ },
+ "rows": [
+  {
+   "id": "G1",
+   "group": "G",
+   "kind": "type-required",
+   "resource": null,
+   "v4Path": null,
+   "v5Path": "every nested object",
+   "v4": "optional",
+   "v5": "required",
+   "toV5": "Fill in a missing `@type` with the v5 schema name for that position (generated table)",
+   "toV4": "Keep it",
+   "code": null,
+   "warning": null,
+   "notes": "84 v5 schemas extend Extensible",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G2",
+   "group": "G",
+   "kind": "href",
+   "resource": null,
+   "v4Path": "href",
+   "v5Path": "href",
+   "v4": "/tmf-api/productInventory/v4/{resource}/{id}",
+   "v5": "/{resource}/{id}",
+   "toV5": "Store version-neutral `/{resource}/{id}`",
+   "toV4": "Rebuild with the v4 base and the v4 resource name",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G3",
+   "group": "G",
+   "kind": "format-change",
+   "resource": null,
+   "v4Path": "@schemaLocation, agreementItem[].@schemaLocation, billingAccount.@schemaLocation, productCharacteristic[].@schemaLocation, productOffering.@schemaLocation, productOrderItem[].@schemaLocation \u2026",
+   "v5Path": null,
+   "v4": "format",
+   "v5": "format",
+   "toV5": "Seamless",
+   "toV4": "Passed through",
+   "code": null,
+   "warning": null,
+   "notes": "18 attributes differ only in format (e.g. uri vs plain string)",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G4",
+   "group": "G",
+   "kind": "patch-formats",
+   "resource": null,
+   "v4Path": null,
+   "v5Path": "application/json-patch+json, application/json-patch-query+json",
+   "v4": "merge patch",
+   "v5": "merge patch + application/json-patch+json, application/json-patch-query+json",
+   "toV5": "n/a",
+   "toV4": "n/a",
+   "code": null,
+   "warning": null,
+   "notes": "v5 service only",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G5",
+   "group": "G",
+   "kind": "status-codes",
+   "resource": null,
+   "v4Path": "DELETE",
+   "v5Path": "DELETE",
+   "v4": "204",
+   "v5": "202, 204",
+   "toV5": "Both services return 204",
+   "toV4": "",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G6",
+   "group": "G",
+   "kind": "v5-only-attr",
+   "resource": null,
+   "v4Path": null,
+   "v5Path": "version on ProductOfferingPriceRef, ProductOfferingRef",
+   "v4": "\u2014",
+   "v5": "string",
+   "toV5": "n/a",
+   "toV4": "Left out; kept on PATCH by the array merge",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "notes": "Refs gain `version` in v5",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "G7",
+   "group": "G",
+   "kind": "v5-only-attr",
+   "resource": null,
+   "v4Path": null,
+   "v5Path": "@referredType on ProductRelationship",
+   "v4": "\u2014",
+   "v5": "string",
+   "toV5": "Seamless",
+   "toV4": "Left out",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "E1",
+   "group": "E",
+   "kind": "event",
+   "resource": null,
+   "v4Path": "5 event schemas",
+   "v5Path": "5 event schemas",
+   "v4": "ProductAttributeValueChangeEvent, ProductBatchEvent, ProductCreateEvent, ProductDeleteEvent \u2026",
+   "v5": "ProductAttributeValueChangeEvent, ProductBatchEvent, ProductCreateEvent, ProductDeleteEvent \u2026",
+   "toV5": "Each change is published once to every listener, in the listener's version (spec \u00a73, rule 12)",
+   "toV4": "A v4 listener gets the v4 event with the resource translated to v4",
+   "code": null,
+   "warning": null,
+   "events": {
+    "v4ToV5": {
+     "ProductAttributeValueChangeEvent": "ProductAttributeValueChangeEvent",
+     "ProductBatchEvent": "ProductBatchEvent",
+     "ProductCreateEvent": "ProductCreateEvent",
+     "ProductDeleteEvent": "ProductDeleteEvent",
+     "ProductStateChangeEvent": "ProductStateChangeEvent"
+    },
+    "onlyV4": [],
+    "onlyV5": []
+   },
+   "hub": {
+    "v4": true,
+    "v5": true
+   },
+   "needsReview": false,
+   "notes": "",
+   "handWritten": false
+  },
+  {
+   "id": "RP1",
+   "group": "RP",
+   "kind": "common-pattern",
+   "pattern": "common.relatedParty",
+   "resource": null,
+   "resources": [
+    "product"
+   ],
+   "v4Path": "relatedParty",
+   "v5Path": "relatedParty",
+   "v4": "[RelatedParty]",
+   "v5": "[RelatedPartyOrPartyRole]",
+   "title": "RelatedParty becomes RelatedPartyRefOrPartyRoleRef",
+   "toV5": "`role` goes to the wrapper; `id`/`href`/`name`/`@referredType` go to `partyOrPartyRole`, which is a `PartyRoleRef` when `@referredType` is `PartyRole` (or ends in `Role`), otherwise a `PartyRef`",
+   "toV4": "Flatten. `@referredType` comes from `partyOrPartyRole.@referredType`, or else from its `@type` without `Ref`; `partyId`/`partyName` of a PartyRoleRef are left out with `W-PARTYROLE`",
+   "code": null,
+   "warning": "W-PARTYROLE",
+   "needsReview": false,
+   "handWritten": false,
+   "notes": "PartyRoleRef also has partyId, partyName (v5 only)"
+  },
+  {
+   "id": "RW1",
+   "group": "RW",
+   "kind": "common-pattern",
+   "pattern": "common.relatedEntityWrapper",
+   "resource": null,
+   "resources": [
+    "product"
+   ],
+   "v4Path": "place",
+   "v5Path": "place",
+   "v4": "[RelatedPlaceRefOrValue]",
+   "v5": "[RelatedPlaceRefOrValue]",
+   "title": "A related entity becomes a {role, <entity>} wrapper (RelatedPlaceRefOrValue, RelatedEntityRefOrValue, ...)",
+   "toV5": "`role` stays on the wrapper; the reference (`id`, `href`, `name`, `@referredType`) moves into the inner attribute, typed from `@referredType`",
+   "toV4": "Flatten the inner reference back next to `role`",
+   "code": "TMF637-COMPAT-422-WRAPPER-AMBIGUOUS",
+   "warning": null,
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "CV1",
+   "group": "CV",
+   "kind": "common-pattern",
+   "pattern": "common.characteristicValue",
+   "resource": null,
+   "resources": [
+    "product"
+   ],
+   "v4Path": "productCharacteristic",
+   "v5Path": "productCharacteristic",
+   "v4": "[Characteristic]",
+   "v5": "[Characteristic]",
+   "title": "Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value",
+   "toV5": "`@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type",
+   "toV4": "`value` and `valueType` pass through; `@type` is kept",
+   "code": "TMF637-COMPAT-422-CHARVALUE-TYPE",
+   "warning": null,
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "P1",
+   "group": "P",
+   "kind": "v5-only-attr",
+   "resource": "product",
+   "v4Path": null,
+   "v5Path": "billingAccount.ratingType",
+   "v4": "\u2014",
+   "v5": "string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "P2",
+   "group": "P",
+   "kind": "oneOf-by-content",
+   "resource": "product",
+   "v4Path": "product",
+   "v5Path": "product",
+   "v4": "[ProductRefOrValue]",
+   "v5": "oneOf Product | ProductRef",
+   "toV5": "Choose the alternative from `@type`, else from the attributes present",
+   "toV4": "Flatten",
+   "code": "TMF637-COMPAT-422-AMBIGUOUS",
+   "warning": null,
+   "handWritten": true,
+   "needsReview": true
+  },
+  {
+   "id": "P3",
+   "group": "P",
+   "kind": "v5-only-attr",
+   "resource": "product",
+   "v4Path": null,
+   "v5Path": "productCharacteristic[].characteristicRelationship, productCharacteristic[].id",
+   "v4": "\u2014",
+   "v5": "[CharacteristicRelationship], string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "P4",
+   "group": "P",
+   "kind": "shape-change",
+   "resource": "product",
+   "v4Path": "productOrderItem[].orderItemAction",
+   "v5Path": "productOrderItem[].orderItemAction",
+   "v4": "string",
+   "v5": "ItemActionType",
+   "toV5": "Hand-written",
+   "toV4": "Hand-written",
+   "code": "TMF637-COMPAT-422-SHAPE",
+   "warning": null,
+   "handWritten": true,
+   "needsReview": true
+  },
+  {
+   "id": "P5",
+   "group": "P",
+   "kind": "rename",
+   "resource": "product",
+   "v4Path": "productOrderItem[].productOrderHref",
+   "v5Path": "productOrderItem[].orderHref",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `productOrderHref` to `orderHref`",
+   "toV4": "Rename back to `productOrderHref`",
+   "code": null,
+   "warning": null,
+   "needsReview": true,
+   "notes": "rename detected (score 0.90)",
+   "handWritten": false
+  },
+  {
+   "id": "P6",
+   "group": "P",
+   "kind": "rename",
+   "resource": "product",
+   "v4Path": "productOrderItem[].productOrderId",
+   "v5Path": "productOrderItem[].orderId",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `productOrderId` to `orderId`",
+   "toV4": "Rename back to `productOrderId`",
+   "code": null,
+   "warning": null,
+   "needsReview": true,
+   "notes": "rename detected (score 0.90)",
+   "handWritten": false
+  },
+  {
+   "id": "P7",
+   "group": "P",
+   "kind": "rename",
+   "resource": "product",
+   "v4Path": "productPrice[].productPriceAlteration",
+   "v5Path": "productPrice[].priceAlteration",
+   "v4": "[PriceAlteration]",
+   "v5": "[PriceAlteration]",
+   "toV5": "Rename `productPriceAlteration` to `priceAlteration`",
+   "toV4": "Rename back to `productPriceAlteration`",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "rename detected (score 1.00)",
+   "handWritten": false
+  },
+  {
+   "id": "P8",
+   "group": "P",
+   "kind": "v4-only-attr",
+   "resource": "product",
+   "v4Path": "productPrice[].billingAccount",
+   "v5Path": null,
+   "v4": "BillingAccountRef",
+   "v5": "\u2014",
+   "toV5": "Refused (the store holds v5 only); moved to MigrationQuarantine by the migration",
+   "toV4": "n/a",
+   "code": "TMF637-COMPAT-422-V4ONLY-ATTR",
+   "warning": null,
+   "needsReview": true,
+   "notes": "Confirm there is no v5 home for it",
+   "handWritten": false
+  },
+  {
+   "id": "P9",
+   "group": "P",
+   "kind": "v4-only-attr",
+   "resource": "product",
+   "v4Path": "productRelationship[].product",
+   "v5Path": null,
+   "v4": "ProductRefOrValue",
+   "v5": "\u2014",
+   "toV5": "Refused (the store holds v5 only); moved to MigrationQuarantine by the migration",
+   "toV4": "n/a",
+   "code": "TMF637-COMPAT-422-V4ONLY-ATTR",
+   "warning": null,
+   "needsReview": true,
+   "notes": "Confirm there is no v5 home for it",
+   "handWritten": false
+  },
+  {
+   "id": "P10",
+   "group": "P",
+   "kind": "v5-only-attr",
+   "resource": "product",
+   "v4Path": null,
+   "v5Path": "productRelationship[].href, productRelationship[].id, productRelationship[].name",
+   "v4": "\u2014",
+   "v5": "string, string, string",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  },
+  {
+   "id": "P11",
+   "group": "P",
+   "kind": "v4-only-attr",
+   "resource": "product",
+   "v4Path": "productSpecification.targetProductSchema.@baseType",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Refused; moved to MigrationQuarantine by the migration",
+   "toV4": "n/a",
+   "code": "TMF637-COMPAT-422-V4ONLY-ATTR",
+   "warning": null,
+   "needsReview": true,
+   "notes": "v5 `TargetProductSchema` is not Extensible, so it has no @baseType",
+   "handWritten": false
+  },
+  {
+   "id": "P12",
+   "group": "P",
+   "kind": "type-change",
+   "resource": "product",
+   "v4Path": "productTerm[].duration.amount",
+   "v5Path": "productTerm[].duration.amount",
+   "v4": "number",
+   "v5": "integer",
+   "toV5": "Convert number to integer; refuse values that don't convert",
+   "toV4": "Convert integer to number",
+   "code": "TMF637-COMPAT-422-TYPE",
+   "warning": null,
+   "needsReview": true,
+   "notes": "A v4 filter on it with a value that does not convert gives 400 FILTER-VALUE",
+   "handWritten": false
+  },
+  {
+   "id": "P13",
+   "group": "P",
+   "kind": "v4-only-attr",
+   "resource": "product",
+   "v4Path": "realizingResource[].value",
+   "v5Path": null,
+   "v4": "string",
+   "v5": "\u2014",
+   "toV5": "Refused (the store holds v5 only); moved to MigrationQuarantine by the migration",
+   "toV4": "n/a",
+   "code": "TMF637-COMPAT-422-V4ONLY-ATTR",
+   "warning": null,
+   "needsReview": true,
+   "notes": "Confirm there is no v5 home for it",
+   "handWritten": false
+  },
+  {
+   "id": "P14",
+   "group": "P",
+   "kind": "rename",
+   "resource": "product",
+   "v4Path": "agreement",
+   "v5Path": "agreementItem",
+   "v4": "[AgreementItemRef]",
+   "v5": "[AgreementItemRef]",
+   "toV5": "Rename `agreement` to `agreementItem`",
+   "toV4": "Rename back to `agreement`",
+   "code": null,
+   "warning": null,
+   "needsReview": false,
+   "notes": "rename detected (score 1.00)",
+   "handWritten": false
+  },
+  {
+   "id": "P15",
+   "group": "P",
+   "kind": "rename",
+   "resource": "product",
+   "v4Path": "agreementItem[].href",
+   "v5Path": "agreementItem[].agreementHref",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `href` to `agreementHref`",
+   "toV4": "Rename back to `href`",
+   "code": null,
+   "warning": null,
+   "needsReview": true,
+   "notes": "rename detected (score 0.90)",
+   "handWritten": false
+  },
+  {
+   "id": "P16",
+   "group": "P",
+   "kind": "rename",
+   "resource": "product",
+   "v4Path": "agreementItem[].id",
+   "v5Path": "agreementItem[].agreementId",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `id` to `agreementId`",
+   "toV4": "Rename back to `id`",
+   "code": null,
+   "warning": null,
+   "needsReview": true,
+   "notes": "rename detected (score 0.90)",
+   "handWritten": false
+  },
+  {
+   "id": "P17",
+   "group": "P",
+   "kind": "rename",
+   "resource": "product",
+   "v4Path": "agreementItem[].name",
+   "v5Path": "agreementItem[].agreementName",
+   "v4": "string",
+   "v5": "string",
+   "toV5": "Rename `name` to `agreementName`",
+   "toV4": "Rename back to `name`",
+   "code": null,
+   "warning": null,
+   "needsReview": true,
+   "notes": "rename detected (score 0.90)",
+   "handWritten": false
+  },
+  {
+   "id": "P18",
+   "group": "P",
+   "kind": "v5-only-attr",
+   "resource": "product",
+   "v4Path": null,
+   "v5Path": "creationDate, intent",
+   "v4": "\u2014",
+   "v5": "string(date-time), IntentRefOrValue",
+   "toV5": "n/a",
+   "toV4": "Left out of v4 reads; kept on a v4 PATCH",
+   "code": null,
+   "warning": "W-V5ONLY-ATTR",
+   "needsReview": false,
+   "handWritten": false
+  }
+ ],
+ "defects": [
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Characteristic_FVO",
+   "missing": [
+    "BooleanArrayCharacteristic_FVO",
+    "BooleanCharacteristic_FVO",
+    "IntegerArrayCharacteristic_FVO",
+    "IntegerCharacteristic_FVO",
+    "NumberArrayCharacteristic_FVO",
+    "NumberCharacteristic_FVO",
+    "ObjectArrayCharacteristic_FVO",
+    "ObjectCharacteristic_FVO",
+    "StringArrayCharacteristic_FVO",
+    "StringCharacteristic_FVO"
+   ],
+   "detail": "Characteristic_FVO has a discriminator mapping that leaves out 10 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Characteristic_MVO",
+   "missing": [
+    "BooleanArrayCharacteristic_MVO",
+    "BooleanCharacteristic_MVO",
+    "IntegerArrayCharacteristic_MVO",
+    "IntegerCharacteristic_MVO",
+    "NumberArrayCharacteristic_MVO",
+    "NumberCharacteristic_MVO",
+    "ObjectArrayCharacteristic_MVO",
+    "ObjectCharacteristic_MVO",
+    "StringArrayCharacteristic_MVO",
+    "StringCharacteristic_MVO"
+   ],
+   "detail": "Characteristic_MVO has a discriminator mapping that leaves out 10 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "PartyRole_FVO",
+   "missing": [
+    "BusinessPartner_FVO",
+    "Consumer_FVO",
+    "Producer_FVO",
+    "Supplier_FVO"
+   ],
+   "detail": "PartyRole_FVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "PartyRole_MVO",
+   "missing": [
+    "BusinessPartner_MVO",
+    "Consumer_MVO",
+    "Producer_MVO",
+    "Supplier_MVO"
+   ],
+   "detail": "PartyRole_MVO has a discriminator mapping that leaves out 4 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Party_FVO",
+   "missing": [
+    "Individual_FVO",
+    "Organization_FVO"
+   ],
+   "detail": "Party_FVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Party_MVO",
+   "missing": [
+    "Individual_MVO",
+    "Organization_MVO"
+   ],
+   "detail": "Party_MVO has a discriminator mapping that leaves out 2 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Place_FVO",
+   "missing": [
+    "GeographicAddress_FVO",
+    "GeographicLocation_FVO",
+    "GeographicSite_FVO"
+   ],
+   "detail": "Place_FVO has a discriminator mapping that leaves out 3 subtype(s) that extend it"
+  },
+  {
+   "kind": "discriminator-mapping-incomplete",
+   "schema": "Place_MVO",
+   "missing": [
+    "GeographicAddress_MVO",
+    "GeographicLocation_MVO",
+    "GeographicSite_MVO"
+   ],
+   "detail": "Place_MVO has a discriminator mapping that leaves out 3 subtype(s) that extend it"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "AttachmentRefOrValue",
+   "members": [
+    "Attachment",
+    "AttachmentRef"
+   ],
+   "detail": "AttachmentRefOrValue: the alternatives Attachment, AttachmentRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "AttachmentRefOrValue_FVO",
+   "members": [
+    "Attachment_FVO",
+    "AttachmentRef_FVO"
+   ],
+   "detail": "AttachmentRefOrValue_FVO: the alternatives Attachment_FVO, AttachmentRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "AttachmentRefOrValue_MVO",
+   "members": [
+    "Attachment_MVO",
+    "AttachmentRef_MVO"
+   ],
+   "detail": "AttachmentRefOrValue_MVO: the alternatives Attachment_MVO, AttachmentRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "GeographicLocationRefOrValue",
+   "members": [
+    "GeographicLocation",
+    "GeographicLocationRef"
+   ],
+   "detail": "GeographicLocationRefOrValue: the alternatives GeographicLocation, GeographicLocationRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "GeographicLocationRefOrValue_FVO",
+   "members": [
+    "GeographicLocation_FVO",
+    "GeographicLocationRef_FVO"
+   ],
+   "detail": "GeographicLocationRefOrValue_FVO: the alternatives GeographicLocation_FVO, GeographicLocationRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "GeographicLocationRefOrValue_MVO",
+   "members": [
+    "GeographicLocation_MVO",
+    "GeographicLocationRef_MVO"
+   ],
+   "detail": "GeographicLocationRefOrValue_MVO: the alternatives GeographicLocation_MVO, GeographicLocationRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "IntentRefOrValue",
+   "members": [
+    "IntentRef",
+    "Intent"
+   ],
+   "detail": "IntentRefOrValue: the alternatives IntentRef, Intent do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "IntentRefOrValue_FVO",
+   "members": [
+    "IntentRef_FVO",
+    "Intent_FVO"
+   ],
+   "detail": "IntentRefOrValue_FVO: the alternatives IntentRef_FVO, Intent_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "IntentRefOrValue_MVO",
+   "members": [
+    "IntentRef_MVO",
+    "Intent_MVO"
+   ],
+   "detail": "IntentRefOrValue_MVO: the alternatives IntentRef_MVO, Intent_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyOrPartyRole",
+   "members": [
+    "PartyRef",
+    "PartyRoleRef",
+    "Individual",
+    "Organization",
+    "PartyRole",
+    "Supplier",
+    "BusinessPartner",
+    "Consumer",
+    "Producer"
+   ],
+   "detail": "PartyOrPartyRole: the alternatives PartyRef, PartyRoleRef, Individual, Organization, PartyRole, Supplier, BusinessPartner, Consumer, Producer do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyOrPartyRole_FVO",
+   "members": [
+    "PartyRef_FVO",
+    "PartyRoleRef_FVO",
+    "Individual_FVO",
+    "Organization_FVO",
+    "PartyRole_FVO",
+    "Supplier_FVO",
+    "BusinessPartner_FVO",
+    "Consumer_FVO",
+    "Producer_FVO"
+   ],
+   "detail": "PartyOrPartyRole_FVO: the alternatives PartyRef_FVO, PartyRoleRef_FVO, Individual_FVO, Organization_FVO, PartyRole_FVO, Supplier_FVO, BusinessPartner_FVO, Consumer_FVO, Producer_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyOrPartyRole_MVO",
+   "members": [
+    "PartyRef_MVO",
+    "PartyRoleRef_MVO",
+    "Individual_MVO",
+    "Organization_MVO",
+    "PartyRole_MVO",
+    "Supplier_MVO",
+    "BusinessPartner_MVO",
+    "Consumer_MVO",
+    "Producer_MVO"
+   ],
+   "detail": "PartyOrPartyRole_MVO: the alternatives PartyRef_MVO, PartyRoleRef_MVO, Individual_MVO, Organization_MVO, PartyRole_MVO, Supplier_MVO, BusinessPartner_MVO, Consumer_MVO, Producer_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyRefOrPartyRoleRef",
+   "members": [
+    "PartyRef",
+    "PartyRoleRef"
+   ],
+   "detail": "PartyRefOrPartyRoleRef: the alternatives PartyRef, PartyRoleRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyRefOrPartyRoleRef_FVO",
+   "members": [
+    "PartyRef_FVO",
+    "PartyRoleRef_FVO"
+   ],
+   "detail": "PartyRefOrPartyRoleRef_FVO: the alternatives PartyRef_FVO, PartyRoleRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PartyRefOrPartyRoleRef_MVO",
+   "members": [
+    "PartyRef_MVO",
+    "PartyRoleRef_MVO"
+   ],
+   "detail": "PartyRefOrPartyRoleRef_MVO: the alternatives PartyRef_MVO, PartyRoleRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PlaceRefOrValue",
+   "members": [
+    "GeographicLocation",
+    "GeographicSite",
+    "GeographicAddress",
+    "PlaceRef"
+   ],
+   "detail": "PlaceRefOrValue: the alternatives GeographicLocation, GeographicSite, GeographicAddress, PlaceRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PlaceRefOrValue_FVO",
+   "members": [
+    "GeographicLocation_FVO",
+    "GeographicSite_FVO",
+    "GeographicAddress_FVO",
+    "PlaceRef_FVO"
+   ],
+   "detail": "PlaceRefOrValue_FVO: the alternatives GeographicLocation_FVO, GeographicSite_FVO, GeographicAddress_FVO, PlaceRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "PlaceRefOrValue_MVO",
+   "members": [
+    "GeographicLocation_MVO",
+    "GeographicSite_MVO",
+    "GeographicAddress_MVO",
+    "PlaceRef_MVO"
+   ],
+   "detail": "PlaceRefOrValue_MVO: the alternatives GeographicLocation_MVO, GeographicSite_MVO, GeographicAddress_MVO, PlaceRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "ProductRefOrValue",
+   "members": [
+    "Product",
+    "ProductRef"
+   ],
+   "detail": "ProductRefOrValue: the alternatives Product, ProductRef do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "ProductRefOrValue_FVO",
+   "members": [
+    "Product_FVO",
+    "ProductRef_FVO"
+   ],
+   "detail": "ProductRefOrValue_FVO: the alternatives Product_FVO, ProductRef_FVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  },
+  {
+   "kind": "oneOf-not-exclusive",
+   "schema": "ProductRefOrValue_MVO",
+   "members": [
+    "Product_MVO",
+    "ProductRef_MVO"
+   ],
+   "detail": "ProductRefOrValue_MVO: the alternatives Product_MVO, ProductRef_MVO do not exclude each other, so a JSON Schema validator that ignores the discriminator finds more than one match"
+  }
+ ]
+}

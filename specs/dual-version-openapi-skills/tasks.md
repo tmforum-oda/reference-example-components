@@ -32,13 +32,24 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - Each spec URL is pinned to the repository commit, for example TMF620 at `24e69f3`.
   - Found along the way: the network here drops some TLS connections, so the script retries with backoff. One `--component TMFC001` run still failed after four attempts and worked on a rerun.
 
-### T2. Matrix flattener and classifier
+### T2. Matrix flattener and classifier ✅ done
 - Generalise `flatten_tmf620.py` into `flatten.py`. It takes the resource list from the paths that both specifications define.
 - `classify.py` sorts each difference into the rule kinds in spec §4.2 and writes `matrix.json`, with a schema for it in `references/matrix-schema.md`.
 - `references/rule-kinds.md` gives one TMF620 example per kind, from the #87 matrix.
 - **Done:** on TMF620 v4.0.0 → v5.0.0, `matrix.json` contains every row of the #87 matrix (G1–G10, R1–R2, K1–K2, S1–S9, and the O and P rows), each with the same rule kind.
+- **Result (2026-11-28):**
+  - `scripts/flatten.py`:
+    - finds the resources from the paths both specs define (`/{x}` with `/{x}/{id}`) and resolves v5 `components/responses` and `requestBodies`;
+    - pairs renamed resources through inheritance (`ProductCatalog extends Catalog`), or by `--pair`;
+    - follows `allOf`, `$ref`, inline and schema-level `oneOf`, arrays and discriminator subtypes, 4 levels deep, and marks schemas that contain themselves (`Service` inside `ServiceRefOrValue`).
+  - `scripts/classify.py` writes `matrix.json` (format in `references/matrix-schema.md`), with 18 rule kinds (`references/rule-kinds.md`). Renames are found from shared attributes and name tokens, and from prefix or suffix changes (`id` → `parentSpecificationId`, `productOrderId` → `orderId`). Two Refs only match by name, which keeps `constraint` → `policy` (P1) a refusal.
+  - **Golden test passes** (`tests/golden-tmf620.json`) on the official TMF620 v4.0.0 JSON and v5.0.0 OAS, pinned to commit `24e69f3`. The v5 file's SHA-256 is the same as #87's. Every #87 row is found (G1–G10, R1–R2, K1–K2, S1–S11, O1–O5, P1–P5, and both spec defects), except G3, which is behaviour rather than a spec difference.
+  - **Found beyond #87:**
+    - `productOfferingTerm[].duration.amount` is a float in v4 (`Quantity`) and an integer in v5 (`Duration`). #87 has no row for it, so a v4 client can store `1.5`, which isn't valid v5. That needs a fix in #88.
+    - S7 (`targetProductSchema.@baseType`) also applies inside `prodSpecCharValueUse[].productSpecification`.
+  - 6 unit tests on a small fixture pair, plus the 3 golden tests.
 
-### T3. Common-model patterns and spec defect checks
+### T3. Common-model patterns and spec defect checks ✅ done
 - Recognise the v5 common-model patterns by schema name: RelatedParty, characteristics, attachments, `Extensible` / `@type`, and ref `version`. Each maps to a shared rule id, so the same code is used for every API.
 - Spec defect checks:
   - subtypes missing from a discriminator `mapping`;
@@ -46,12 +57,30 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
   - `required` attributes not defined in the schema.
 - Each defect found gets an upstream issue draft from a template.
 - **Done:** finds both TMF620 v5.0.0 defects that #87 found. Run on TMF632, TMF637 and TMF638, it lists their defects, if any, and the rows it doesn't recognise.
+- **Result (2026-11-28):**
+  - **Common patterns:** `common.relatedParty`, `common.attachment` and `common.characteristicValue` from #87. Two new ones were found on the other APIs: `common.relatedEntityWrapper` (v4 flat ref + `role` → v5 `{role, <entity>}`, for `place` and `relatedEntity` in TMF637 and TMF638) and `common.contactMedium` (TMF632: `mediumType` + `characteristic` → polymorphic subtypes).
+  - **Defect checks:** incomplete discriminator mappings, `oneOf` alternatives that don't exclude each other, and `required` attributes that aren't defined. They find both #87 TMF620 defects (S5 and the `oneOf` draft).
+  - **Draft matrices** in [drafts/](drafts/), generated from the pinned official files:
 
-### T4. Matrix markdown and the `build-tmf-compatibility-matrix` skill
+    | API | Resources | Rows | To review | Hand-written | v5 defects |
+    |---|---|---|---|---|---|
+    | TMF620 | 5 | 47 | 22 | 1 | 16 |
+    | TMF632 | 2 | 32 | 12 | 0 | 16 |
+    | TMF637 | 1 | 29 | 12 | 2 | 29 |
+    | TMF638 | 1 | 13 | 4 | 2 | 32 |
+
+  - Before the recursion and wrapper fixes, TMF638 showed 54 false v4-only rows and TMF637 32.
+
+### T4. Matrix markdown and the `build-tmf-compatibility-matrix` skill ✅ done
 - Template for `compatibility-matrix.md`, in the #87 layout (sources with SHAs, legend, rows by group, error and warning codes).
 - `SKILL.md` covers the inputs, running the scripts, and the **review gate**: show the refuse rows and the hand-written rows, and stop.
 - Evals in the `skills/skill-creator` format.
 - **Done:** produces a TMF620 matrix that matches #87 except in wording. A TMF632 matrix is drafted, ready for the pilot's review.
+- **Result (2026-11-28):**
+  - `scripts/render_matrix.py` writes `compatibility-matrix.md` in the #87 layout: sources with SHA-256, resources, legend, rows by group with ⚠ (review) and ✎ (hand-written) flags, codes, and v5 defects. With `--drafts` it writes one upstream issue draft per defect kind. The template is built into the renderer, not kept as a separate file.
+  - The rendered TMF620 matrix matches #87's rows. The wording is generic, and #87's hand-written explanations (such as the S3 error code name `RANGE-NOT-INTEGER`) are what the review step adds.
+  - `SKILL.md` covers fetching, classifying, rendering and the review gate (refusals first, then hand-written rows, then other review rows, then defects). There are also 3 evals. `quick_validate.py` passes.
+  - The TMF632 matrix is drafted for the pilot's review: [drafts/tmf632/compatibility-matrix.md](drafts/tmf632/compatibility-matrix.md).
 
 ## Phase 2: Implementation skill
 

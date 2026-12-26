@@ -1,0 +1,133 @@
+"""Tests for the matrix scripts.
+
+- Unit tests on a small v4/v5 pair (tests/fixtures/mini-v4.yaml, mini-v5.yaml).
+- The golden test: run on the official TMF620 v4.0.0 and v5.0.0 files and check
+  that every row of the hand-built #87 matrix is found (tests/golden-tmf620.json).
+  The two files are downloaded once (pinned to a commit) into ~/.cache; set
+  TMF620_V4 / TMF620_V5 to local copies to run offline. Skipped if neither works.
+
+    python -m unittest discover -s tests -p "test_*.py"
+"""
+import json
+import os
+import sys
+import unittest
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'scripts'))
+import classify  # noqa: E402
+import render_matrix  # noqa: E402
+
+CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'tmf-compat-matrix')
+
+
+def fixture(name):
+    return os.path.join(HERE, 'fixtures', name)
+
+
+def spec_file(url, env):
+    if os.environ.get(env):
+        return os.environ[env]
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, url.rsplit('/', 2)[-2][:12] + '-' + url.rsplit('/', 1)[-1])
+    if not os.path.exists(path):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp, open(path, 'wb') as f:
+                f.write(resp.read())
+        except OSError:
+            return None
+    return path
+
+
+def find(rows, kind=None, v4=None, v5=None, pattern=None, notes=None):
+    for r in rows:
+        if kind and r['kind'] != kind:
+            continue
+        if pattern and r.get('pattern') != pattern:
+            continue
+        if v4 and v4 not in (r.get('v4Path') or ''):
+            continue
+        if v5 and v5 not in (r.get('v5Path') or ''):
+            continue
+        if notes and notes not in (r.get('notes') or ''):
+            continue
+        return r
+    return None
+
+
+class Mini(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.m = classify.build(fixture('mini-v4.yaml'), fixture('mini-v5.yaml'), 'TMF999')
+        cls.rows = cls.m['rows']
+
+    def test_resources_paired_by_inheritance(self):
+        r = self.m['resources']
+        self.assertEqual([(x['v4']['path'], x['v5']['path']) for x in r], [('thing', 'thing'), ('widget', 'specialWidget')])
+        self.assertTrue(find(self.rows, 'resource-rename', v4='/widget', v5='/specialWidget'))
+
+    def test_rule_kinds(self):
+        self.assertTrue(find(self.rows, 'v4-only-attr', v4='legacyCode'))
+        self.assertTrue(find(self.rows, 'v5-only-attr', v5='externalIdentifier'))
+        self.assertTrue(find(self.rows, 'type-change', v4='size', v5='size'))
+        self.assertTrue(find(self.rows, 'id-to-ref', v4='ownerId', v5='owner'))
+        self.assertTrue(find(self.rows, 'rename', v4='thingPart', v5='part'))
+        self.assertTrue(find(self.rows, pattern='common.relatedParty'))
+        self.assertTrue(find(self.rows, 'event'))
+
+    def test_v4_only_rows_need_review(self):
+        self.assertTrue(all(r['needsReview'] for r in self.rows if r['kind'] == 'v4-only-attr'))
+
+    def test_codes_use_api_prefix(self):
+        self.assertEqual(find(self.rows, 'v4-only-attr')['code'], 'TMF999-COMPAT-422-V4ONLY-ATTR')
+
+    def test_defects(self):
+        kinds = {(d['kind'], d['schema']) for d in self.m['defects']}
+        self.assertIn(('discriminator-mapping-incomplete', 'Value'), kinds)
+        self.assertIn(('required-not-defined', 'Thing'), kinds)
+
+    def test_markdown(self):
+        md = render_matrix.render(self.m)
+        self.assertIn('# TMF999 v4 ⇄ v5 compatibility matrix', md)
+        self.assertIn('TMF999-COMPAT-422-V4ONLY-ATTR', md)
+        for r in self.rows:
+            self.assertIn(f"| {r['id']}", md)
+
+
+class GoldenTMF620(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(HERE, 'golden-tmf620.json'), encoding='utf-8') as f:
+            cls.golden = json.load(f)
+        v4 = spec_file(cls.golden['sources']['v4'], 'TMF620_V4')
+        v5 = spec_file(cls.golden['sources']['v5'], 'TMF620_V5')
+        if not v4 or not v5:
+            raise unittest.SkipTest('TMF620 specifications not available (offline?)')
+        cls.m = classify.build(v4, v5, 'TMF620')
+
+    def test_every_87_row_is_found(self):
+        missing = []
+        for row_id, expects in self.golden['rows'].items():
+            for e in expects:
+                if 'none' in e:
+                    continue
+                if 'defect' in e:
+                    ok = any(d['kind'] == e['defect'] and d['schema'] == e['schema'] and
+                             (not e.get('missing') or e['missing'] in d.get('missing', [])) for d in self.m['defects'])
+                else:
+                    ok = find(self.m['rows'], e.get('kind'), e.get('v4'), e.get('v5'), e.get('pattern'), e.get('notes'))
+                if not ok:
+                    missing.append(f'{row_id}: {e}')
+        self.assertEqual(missing, [], 'rows of the #87 matrix not found')
+
+    def test_rows_found_beyond_87(self):
+        for e in self.golden['foundBeyond87']:
+            self.assertTrue(find(self.m['rows'], e['kind'], e.get('v4')), e)
+
+    def test_v5_storage_schema(self):
+        self.assertEqual(self.m['storageSchema'], 'TMF620-5.0.0')
+
+
+if __name__ == '__main__':
+    unittest.main()
