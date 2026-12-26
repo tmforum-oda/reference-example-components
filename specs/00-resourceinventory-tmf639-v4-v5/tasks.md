@@ -1,4 +1,4 @@
-# Tasks: TMFC012 Resource Inventory, TMF639 v4 + v5 (greenfield pilot, T19)
+# Tasks: TMFC012 Resource Inventory, TMF639 v4 + v5 (issue #91, greenfield pilot T19)
 
 The greenfield pilot of the dual-version skills (T19 in
 [../dual-version-openapi-skills/tasks.md](../dual-version-openapi-skills/tasks.md)): a component

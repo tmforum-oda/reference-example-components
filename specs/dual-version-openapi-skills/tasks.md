@@ -361,7 +361,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - Generate a component with a qualifying API through `create-oda-component` twice: once choosing v4 + v5, once choosing v5 only. Use one that isn't already in this repository, so the result is clean.
 - **Done:** spec §7, criterion 4.
 - **Result (2026-11-29):** TMFC012 Resource Inventory with TMF639 ([its tasks](../00-resourceinventory-tmf639-v4-v5/tasks.md)).
-  - **v4 + v5:** on `feature/resourceinventory-tmf639-v4-v5`, not pushed. On docker-desktop, `ri1-resourceinventory` reached `Complete` with two TMF639 ExposedAPIs. Its BDD suite passes on docker-compose and through the gateway: 176/176 scenarios.
+  - **v4 + v5:** on `feature/resourceinventory-tmf639-v4-v5`, not pushed; issue [#91](https://github.com/tmforum-oda/reference-example-components/issues/91). On docker-desktop, `ri1-resourceinventory` reached `Complete` with two TMF639 ExposedAPIs. Its BDD suite passes on docker-compose and through the gateway: 176/176 scenarios.
   - **v5 only** (scratch): `ri5-resourceinventory` reached `Complete` with one v5 ExposedAPI. CRUD works through the gateway, and the business-event counter went up (0 → 3).
   - **Not run:** the TMF639 CTKs, which wait for the go-ahead to pull the images.
   - **Skill changes the pilot showed** (`d2524b8`, `cb850ec`):
