@@ -268,9 +268,11 @@
    "toV4": "`mediumType` from `@type` (email, phone, fax, postal, social); the subtype attributes and `contactType` go back into `characteristic`. A v5 `geographicAddress` ref is left out with `W-V5ONLY-ATTR`",
    "code": "TMF632-COMPAT-422-CONTACTMEDIUM-TYPE",
    "warning": "W-CONTACTMEDIUM-TYPE",
-   "needsReview": true,
+   "needsReview": false,
    "handWritten": true,
-   "notes": "Proposed in review, to confirm: v5 has no home for the v4 mediumType string, so a v4 'mobile' or 'telephone' reads back as 'phone' (W-CONTACTMEDIUM-TYPE on the read). The shared rule library has no ContactMedium rule yet: it is written in the implement step, as a new common pattern for every API that uses ContactMedium"
+   "notes": "v5 has no home for the v4 mediumType string, so a v4 'mobile' or 'telephone' reads back as 'phone' (W-CONTACTMEDIUM-TYPE on the read). The shared rule library has no ContactMedium rule yet: it is written in the implement step, as a new common pattern for every API that uses ContactMedium",
+   "decision": "Mapping accepted by the maintainer, including mediumType values such as mobile reading back as phone. handWritten until the shared library has a ContactMedium rule (T2).",
+   "reviewed": "2026-11-28"
   },
   {
    "id": "AT1",
@@ -496,7 +498,7 @@
    "needsReview": false,
    "notes": "Confirm there is no v5 home for it",
    "handWritten": false,
-   "decision": "v4 TaxDefinition is a ref with both @type and @referredType; v5 TaxDefinition is Extensible and has @type only, which maps to v4 @type directly. @referredType repeats the type, so it is dropped. (The review first chose rename to @type; that collides with v4 @type, so changed to drop. To confirm.)",
+   "decision": "v4 TaxDefinition is a ref with both @type and @referredType; v5 TaxDefinition is Extensible and has @type only, which maps to v4 @type directly. @referredType repeats the type, so it is dropped. The review first chose a rename to @type, which collides with v4 @type; drop confirmed by the maintainer.",
    "reviewed": "2026-11-28"
   },
   {
@@ -654,7 +656,7 @@
    "needsReview": false,
    "notes": "Confirm there is no v5 home for it",
    "handWritten": false,
-   "decision": "v4 TaxDefinition is a ref with both @type and @referredType; v5 TaxDefinition is Extensible and has @type only, which maps to v4 @type directly. @referredType repeats the type, so it is dropped. (The review first chose rename to @type; that collides with v4 @type, so changed to drop. To confirm.)",
+   "decision": "v4 TaxDefinition is a ref with both @type and @referredType; v5 TaxDefinition is Extensible and has @type only, which maps to v4 @type directly. @referredType repeats the type, so it is dropped. The review first chose a rename to @type, which collides with v4 @type; drop confirmed by the maintainer.",
    "reviewed": "2026-11-28"
   },
   {

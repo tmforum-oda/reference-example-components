@@ -332,7 +332,7 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
     - **Checked on `pm1`** (rebuilt `1.0.1-local`): PATCH 200 with the same id, the change reads back, 404 for an unknown id, and one `IndividualAttributeValueChangeNotification` (counter 1 → 2).
     - **Not fixed (separate, pre-existing):** a PATCH sent as `application/merge-patch+json` returns 200 but changes nothing, because the body isn't parsed. The v4 swagger only `consumes` `application/json`.
   - `pm1` is still installed.
-  - **TMF632 matrix** in `specs/00-partymanagement-tmf632-v4-v5/` (T1 there has the results and decisions). 32 rows; the review gate is still open on CM1 ContactMedium, and on I10/O6, where the answer had to change.
+  - **TMF632 matrix** in `specs/00-partymanagement-tmf632-v4-v5/` (T1 there has the results and decisions). 32 rows; the review was closed on 2026-11-28 (CM1 mapping and the I10/O6 drop accepted). Next: implement-dual-version-api, starting with the ContactMedium rule.
   - **Skill changes the matrix showed:**
     - `build-tmf-compatibility-matrix`: `--v4-url`/`--v5-url` record the pinned URL instead of a local path. Review decisions are shown in the notes. SKILL.md says to check that a rename target isn't already used by v4.
     - **New kind `v4-only-drop`**, for v4-only attributes with no data v5 needs, accepted and dropped. It covers classify docs, the legend, `compat-core` `translate.js` (`dropV4`), `generate_rules.py` (config and row tests) and `generate_features.py` (a BDD scenario).

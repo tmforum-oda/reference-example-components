@@ -21,8 +21,9 @@ gate: stop and go through the result with the maintainer before the next task.
     - **Renames:** `externalReference[].name` → `id` and `externalReferenceType` → `externalIdentifierType` (I3, I4, O2, O3), so only `owner` is v5-only.
     - **Accepted and dropped** (the new kind `v4-only-drop`): the `@` attributes on `disability[]`, `languageAbility[]`, `otherName[]` and `skill[]` (I2, I6, I7, I9), which aren't Extensible in v5.
     - **Confirmed:** `fullName` → `name` (I13), and G4.
-  - **Changed from the review answer, to confirm:** `taxDefinition[].@referredType` (I10, O6). It was chosen as a rename to `@type`, but v4 `TaxDefinition` already has `@type`, so it is dropped instead.
-  - **Open:** CM1 ContactMedium. The mapping is proposed in the row. v4 `mediumType` values such as `mobile` read back as `phone`. The shared library has no ContactMedium rule yet; it is written in T2.
+  - **Dropped:** `taxDefinition[].@referredType` (I10, O6). It was first chosen as a rename to `@type`, but v4 `TaxDefinition` already has `@type`, so the maintainer confirmed a drop instead.
+  - **CM1 ContactMedium:** the mapping in the row is accepted, including v4 `mediumType` values such as `mobile` reading back as `phone`. It stays hand-written until T2 adds a ContactMedium rule to the shared library.
+  - **Review closed (2026-11-28):** no rows are left to review. The upstream drafts are not posted.
   - **Dry run** (scratchpad, nothing in the component): `generate_rules.py` and `instantiate.py` on this matrix give 36 tests: 28 pass, 7 todo, and 1 fails, the CM1 stub.
 
 ## Phase 1: Implementation
