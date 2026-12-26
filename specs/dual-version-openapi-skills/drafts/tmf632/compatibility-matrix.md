@@ -30,86 +30,91 @@ Stored documents are v5, marked `_schema: 'TMF632-5.0.0'`.
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| G1 | **type-required** `every nested object` | optional | required | Fill in a missing `@type` with the v5 schema name for that position (generated table) | Keep it | — | 63 v5 schemas extend Extensible |
-| G2 | **href** `href` | /tmf-api/party/v4/{resource}/{id} | /partyManagement/v5/{resource}/{id} | Store version-neutral `/{resource}/{id}` | Rebuild with the v4 base and the v4 resource name | — | — |
-| G3 | **format-change** `@schemaLocation, creditRating[].@schemaLocation, creditRating[].ratingScore, externalReference[].@schemaLocation, individualIdentification[].@schemaLocation, individualIdentification[].attachment.@schemaLocation …` | format | format | Seamless | Passed through | — | 29 attributes differ only in format (e.g. uri vs plain string) |
-| G4 ⚠ | **create-stricter** `organization: name` | v4 create requires less | v5 create (FVO) requires more | The stored document only has to be valid against the v5 resource schema; fill in server-side defaults | Seamless | — | The v5 service enforces the FVO for v5 clients |
-| G5 | **patch-formats** `application/json-patch+json, application/json-patch-query+json` | merge patch | merge patch + application/json-patch+json, application/json-patch-query+json | n/a | n/a | — | v5 service only |
-| G6 | **status-codes** `DELETE` | 204 | 202, 204 | Both services return 204 | — | — | — |
+| <a id="g1"></a>G1 | **type-required** `every nested object` | optional | required | Fill in a missing `@type` with the v5 schema name for that position (generated table) | Keep it | — | 63 v5 schemas extend Extensible |
+| <a id="g2"></a>G2 | **href** `href` | /tmf-api/party/v4/{resource}/{id} | /partyManagement/v5/{resource}/{id} | Store version-neutral `/{resource}/{id}` | Rebuild with the v4 base and the v4 resource name | — | — |
+| <a id="g3"></a>G3 | **format-change** `@schemaLocation, creditRating[].@schemaLocation, creditRating[].ratingScore, externalReference[].@schemaLocation, individualIdentification[].@schemaLocation, individualIdentification[].attachment.@schemaLocation …` | format | format | Seamless | Passed through | — | 29 attributes differ only in format (e.g. uri vs plain string) |
+| <a id="g4"></a>G4 ⚠ | **create-stricter** `organization: name` | v4 create requires less | v5 create (FVO) requires more | The stored document only has to be valid against the v5 resource schema; fill in server-side defaults | Seamless | — | The v5 service enforces the FVO for v5 clients |
+| <a id="g5"></a>G5 | **patch-formats** `application/json-patch+json, application/json-patch-query+json` | merge patch | merge patch + application/json-patch+json, application/json-patch-query+json | n/a | n/a | — | v5 service only |
+| <a id="g6"></a>G6 | **status-codes** `DELETE` | 204 | 202, 204 | Both services return 204 | — | — | — |
 
 ## E: events and /hub
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| E1 | **event** `8 event schemas` | IndividualAttributeValueChangeEvent, IndividualCreateEvent, IndividualDeleteEvent, IndividualStateChangeEvent … | IndividualAttributeValueChangeEvent, IndividualCreateEvent, IndividualDeleteEvent, IndividualStateChangeEvent … | Each change is published once to every listener, in the listener's version (spec §3, rule 12) | A v4 listener gets the v4 event with the resource translated to v4 | — | — |
+| <a id="e1"></a>E1 | **event** `8 event schemas` | IndividualAttributeValueChangeEvent, IndividualCreateEvent, IndividualDeleteEvent, IndividualStateChangeEvent … | IndividualAttributeValueChangeEvent, IndividualCreateEvent, IndividualDeleteEvent, IndividualStateChangeEvent … | Each change is published once to every listener, in the listener's version (spec §3, rule 12) | A v4 listener gets the v4 event with the resource translated to v4 | — | — |
 
 ## RP: RelatedParty (common v5 pattern)
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| RP1 | **RelatedParty becomes RelatedPartyRefOrPartyRoleRef** `relatedParty` (individual, organization) | [RelatedParty] | [RelatedPartyOrPartyRole] | `role` goes to the wrapper; `id`/`href`/`name`/`@referredType` go to `partyOrPartyRole`, which is a `PartyRoleRef` when `@referredType` is `PartyRole` (or ends in `Role`), otherwise a `PartyRef` | Flatten. `@referredType` comes from `partyOrPartyRole.@referredType`, or else from its `@type` without `Ref`; `partyId`/`partyName` of a PartyRoleRef are left out with `W-PARTYROLE` | `W-PARTYROLE` | PartyRoleRef also has partyId, partyName (v5 only) |
+| <a id="rp1"></a>RP1 | **RelatedParty becomes RelatedPartyRefOrPartyRoleRef** `relatedParty` (individual, organization) | [RelatedParty] | [RelatedPartyOrPartyRole] | `role` goes to the wrapper; `id`/`href`/`name`/`@referredType` go to `partyOrPartyRole`, which is a `PartyRoleRef` when `@referredType` is `PartyRole` (or ends in `Role`), otherwise a `PartyRef` | Flatten. `@referredType` comes from `partyOrPartyRole.@referredType`, or else from its `@type` without `Ref`; `partyId`/`partyName` of a PartyRoleRef are left out with `W-PARTYROLE` | `W-PARTYROLE` | PartyRoleRef also has partyId, partyName (v5 only) |
 
 ## CM: CM
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| CM1 | **ContactMedium becomes polymorphic in v5: the subtype comes from mediumType, and characteristic is flattened into it** `contactMedium` (individual, organization) | [ContactMedium] | [ContactMedium] | `@type` from `mediumType` (email -> EmailContactMedium, phone/mobile/fax -> PhoneContactMedium/FaxContactMedium, postal -> GeographicAddressContactMedium, ...); the attributes of `characteristic` move up into the subtype | `mediumType` from `@type`; the subtype attributes go back into `characteristic` | `TMF632-COMPAT-422-CONTACTMEDIUM-TYPE` | — |
+| <a id="cm1"></a>CM1 | **ContactMedium becomes polymorphic in v5: the subtype comes from mediumType, and characteristic is flattened into it** `contactMedium` (individual, organization) | [ContactMedium] | [ContactMedium] | `@type` from `mediumType` (email -> EmailContactMedium, phone/mobile/fax -> PhoneContactMedium/FaxContactMedium, postal -> GeographicAddressContactMedium, ...); the attributes of `characteristic` move up into the subtype | `mediumType` from `@type`; the subtype attributes go back into `characteristic` | `TMF632-COMPAT-422-CONTACTMEDIUM-TYPE` | — |
 
 ## AT: Attachment (common v5 pattern)
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| AT1 | **Attachment becomes oneOf Attachment \| AttachmentRef, chosen by @type** `individualIdentification[].attachment` → `individualIdentification[].attachment, organizationIdentification[].attachment, taxExemptionCertificate[].attachment` (individual, organization) | AttachmentRefOrValue | AttachmentRefOrValue | Use the given `@type` if it is `Attachment`/`AttachmentRef`; otherwise `Attachment` if any of `content`, `url`, `mimeType`, `attachmentType` or `size` is present, else `AttachmentRef` (needs `id`) | Flatten | `TMF632-COMPAT-422-ATTACHMENT-AMBIGUOUS` | — |
+| <a id="at1"></a>AT1 | **Attachment becomes oneOf Attachment \| AttachmentRef, chosen by @type** `individualIdentification[].attachment` → `individualIdentification[].attachment, organizationIdentification[].attachment, taxExemptionCertificate[].attachment` (individual, organization) | AttachmentRefOrValue | AttachmentRefOrValue | Use the given `@type` if it is `Attachment`/`AttachmentRef`; otherwise `Attachment` if any of `content`, `url`, `mimeType`, `attachmentType` or `size` is present, else `AttachmentRef` (needs `id`) | Flatten | `TMF632-COMPAT-422-ATTACHMENT-AMBIGUOUS` | — |
 
 ## CV: characteristic values (common v5 pattern)
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| CV1 | **Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value** `partyCharacteristic` (individual, organization) | [Characteristic] | [Characteristic] | `@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type | `value` and `valueType` pass through; `@type` is kept | `TMF632-COMPAT-422-CHARVALUE-TYPE` | — |
+| <a id="cv1"></a>CV1 | **Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value** `partyCharacteristic` (individual, organization) | [Characteristic] | [Characteristic] | `@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type | `value` and `valueType` pass through; `@type` is kept | `TMF632-COMPAT-422-CHARVALUE-TYPE`, `W-CHARVALUE-TYPE` | — |
 
 ## I: Individual
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| I1 | **v5-only-attr** `creditRating[].href, creditRating[].id` | — | string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| I2 ⚠ | **v4-only-attr** `disability[].@baseType, disability[].@schemaLocation, disability[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `Disability` is not Extensible, so it has no @baseType, @schemaLocation, @type |
-| I3 ⚠ | **v4-only-attr** `externalReference[].externalReferenceType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| I4 ⚠ | **v4-only-attr** `externalReference[].name` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| I5 | **v5-only-attr** `externalReference[].externalIdentifierType, externalReference[].id, externalReference[].owner` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| I6 ⚠ | **v4-only-attr** `languageAbility[].@baseType, languageAbility[].@schemaLocation, languageAbility[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `LanguageAbility` is not Extensible, so it has no @baseType, @schemaLocation, @type |
-| I7 ⚠ | **v4-only-attr** `otherName[].@baseType, otherName[].@schemaLocation, otherName[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `OtherNameIndividual` is not Extensible, so it has no @baseType, @schemaLocation, @type |
-| I8 | **v5-only-attr** `partyCharacteristic[].characteristicRelationship, partyCharacteristic[].id` | — | [CharacteristicRelationship], string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| I9 ⚠ | **v4-only-attr** `skill[].@baseType, skill[].@schemaLocation, skill[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `Skill` is not Extensible, so it has no @baseType, @schemaLocation, @type |
-| I10 ⚠ | **v4-only-attr** `taxExemptionCertificate[].taxDefinition[].@referredType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| I11 | **v5-only-attr** `taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor` | — | string, string, TimePeriod | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| I12 | **v5-only-attr** `taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| I13 ⚠ | **rename** `fullName` → `name` | string | string | Rename `fullName` to `name` | Rename back to `fullName` | — | rename detected (score 0.90) |
+| <a id="i1"></a>I1 | **v5-only-attr** `creditRating[].href, creditRating[].id` | — | string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="i2"></a>I2 ⚠ | **v4-only-attr** `disability[].@baseType, disability[].@schemaLocation, disability[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `Disability` is not Extensible, so it has no @baseType, @schemaLocation, @type |
+| <a id="i3"></a>I3 ⚠ | **v4-only-attr** `externalReference[].externalReferenceType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="i4"></a>I4 ⚠ | **v4-only-attr** `externalReference[].name` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="i5"></a>I5 | **v5-only-attr** `externalReference[].externalIdentifierType, externalReference[].id, externalReference[].owner` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="i6"></a>I6 ⚠ | **v4-only-attr** `languageAbility[].@baseType, languageAbility[].@schemaLocation, languageAbility[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `LanguageAbility` is not Extensible, so it has no @baseType, @schemaLocation, @type |
+| <a id="i7"></a>I7 ⚠ | **v4-only-attr** `otherName[].@baseType, otherName[].@schemaLocation, otherName[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `OtherNameIndividual` is not Extensible, so it has no @baseType, @schemaLocation, @type |
+| <a id="i8"></a>I8 | **v5-only-attr** `partyCharacteristic[].characteristicRelationship, partyCharacteristic[].id` | — | [CharacteristicRelationship], string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="i9"></a>I9 ⚠ | **v4-only-attr** `skill[].@baseType, skill[].@schemaLocation, skill[].@type` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | v5 `Skill` is not Extensible, so it has no @baseType, @schemaLocation, @type |
+| <a id="i10"></a>I10 ⚠ | **v4-only-attr** `taxExemptionCertificate[].taxDefinition[].@referredType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="i11"></a>I11 | **v5-only-attr** `taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor` | — | string, string, TimePeriod | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="i12"></a>I12 | **v5-only-attr** `taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="i13"></a>I13 ⚠ | **rename** `fullName` → `name` | string | string | Rename `fullName` to `name` | Rename back to `fullName` | — | rename detected (score 0.90) |
 
 ## O: Organization
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| O1 | **v5-only-attr** `creditRating[].href, creditRating[].id` | — | string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| O2 ⚠ | **v4-only-attr** `externalReference[].externalReferenceType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| O3 ⚠ | **v4-only-attr** `externalReference[].name` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| O4 | **v5-only-attr** `externalReference[].externalIdentifierType, externalReference[].id, externalReference[].owner` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| O5 | **v5-only-attr** `partyCharacteristic[].characteristicRelationship, partyCharacteristic[].id` | — | [CharacteristicRelationship], string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| O6 ⚠ | **v4-only-attr** `taxExemptionCertificate[].taxDefinition[].@referredType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| O7 | **v5-only-attr** `taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor` | — | string, string, TimePeriod | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| O8 | **v5-only-attr** `taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="o1"></a>O1 | **v5-only-attr** `creditRating[].href, creditRating[].id` | — | string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="o2"></a>O2 ⚠ | **v4-only-attr** `externalReference[].externalReferenceType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="o3"></a>O3 ⚠ | **v4-only-attr** `externalReference[].name` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="o4"></a>O4 | **v5-only-attr** `externalReference[].externalIdentifierType, externalReference[].id, externalReference[].owner` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="o5"></a>O5 | **v5-only-attr** `partyCharacteristic[].characteristicRelationship, partyCharacteristic[].id` | — | [CharacteristicRelationship], string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="o6"></a>O6 ⚠ | **v4-only-attr** `taxExemptionCertificate[].taxDefinition[].@referredType` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF632-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="o7"></a>O7 | **v5-only-attr** `taxExemptionCertificate[].taxDefinition[].jurisdictionLevel, taxExemptionCertificate[].taxDefinition[].jurisdictionName, taxExemptionCertificate[].taxDefinition[].validFor` | — | string, string, TimePeriod | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="o8"></a>O8 | **v5-only-attr** `taxExemptionCertificate[].certificateNumber, taxExemptionCertificate[].issuingJurisdiction, taxExemptionCertificate[].reason` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
 
-## Codes
+## Error and warning codes
 
-| Code | Rows |
-|---|---|
-| `TMF632-COMPAT-422-ATTACHMENT-AMBIGUOUS` | AT1 |
-| `TMF632-COMPAT-422-CHARVALUE-TYPE` | CV1 |
-| `TMF632-COMPAT-422-CONTACTMEDIUM-TYPE` | CM1 |
-| `TMF632-COMPAT-422-V4ONLY-ATTR` | I2, I3, I4, I6, I7, I9, I10, O2, O3, O6 |
-| `W-PARTYROLE` | RP1 |
-| `W-V5ONLY-ATTR` | I1, I5, I8, I11, I12, O1, O4, O5, O7, O8 |
+| Code | Status | When | Row |
+|---|---|---|---|
+| `TMF632-COMPAT-422-V4ONLY-ATTR` | 422 | A v4 write sets an attribute v5 has no home for | [I2](#i2) |
+| `TMF632-COMPAT-400-V4ONLY-FILTER` | 400 | A v4 filter or `fields` names an attribute v5 does not have | [I2](#i2) |
+| `TMF632-COMPAT-400-FILTER-VALUE` | 400 | A v4 filter value does not convert to the v5 type | — |
+| `TMF632-COMPAT-409-UNMATCHED` | 409 | A v4 PATCH would delete entries the v4 view left out | — |
+| `W-V5ONLY-ATTR` | warning | A v4 read leaves out attributes only v5 has | [I1](#i1) |
+| `W-V4ONLY-QUARANTINED` | warning | The startup migration moved v4-only values to MigrationQuarantine | [I2](#i2) |
+| `W-PARTYROLE` | warning | RelatedParty becomes RelatedPartyRefOrPartyRoleRef | [RP1](#rp1) |
+| `TMF632-COMPAT-422-CONTACTMEDIUM-TYPE` | 422 | ContactMedium becomes polymorphic in v5: the subtype comes from mediumType, and characteristic is flattened into it | [CM1](#cm1) |
+| `TMF632-COMPAT-422-ATTACHMENT-AMBIGUOUS` | 422 | Attachment becomes oneOf Attachment \| AttachmentRef, chosen by @type | [AT1](#at1) |
+| `TMF632-COMPAT-422-CHARVALUE-TYPE` | 422 | Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value | [CV1](#cv1) |
+| `W-CHARVALUE-TYPE` | warning | Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value | [CV1](#cv1) |
 
-Also: `TMF632-COMPAT-409-V5-DATA` (a v4 PATCH that would delete v5 data), `TMF632-COMPAT-400-FILTER` (a v4 filter that can't be converted) and `TMF632-V5-500-UNMIGRATED` (v5 read of a document the migration could not convert).
+The v5 service also answers `500 TMF632-V5-500-UNMIGRATED` for a stored document the migration could not convert (it is logged at startup with the reason).
 
 ## Defects found in the v5 specification
 

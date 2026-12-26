@@ -92,7 +92,7 @@ class Mini(unittest.TestCase):
         self.assertIn('# TMF999 v4 ⇄ v5 compatibility matrix', md)
         self.assertIn('TMF999-COMPAT-422-V4ONLY-ATTR', md)
         for r in self.rows:
-            self.assertIn(f"| {r['id']}", md)
+            self.assertIn(f"</a>{r['id']}", md)
 
 
 class GoldenTMF620(unittest.TestCase):

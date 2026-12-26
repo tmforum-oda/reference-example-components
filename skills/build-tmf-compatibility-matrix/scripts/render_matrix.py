@@ -37,6 +37,47 @@ def flag(r):
     return (' ✎' if r.get('handWritten') else '') + (' ⚠' if r.get('needsReview') else '')
 
 
+# Codes every API has: written by the translation core, not by a row
+CORE_CODES = [
+    ('422-V4ONLY-ATTR', 'v4-only-attr', 'A v4 write sets an attribute v5 has no home for'),
+    ('400-V4ONLY-FILTER', 'v4-only-attr', 'A v4 filter or `fields` names an attribute v5 does not have'),
+    ('400-FILTER-VALUE', 'type-change', 'A v4 filter value does not convert to the v5 type'),
+    ('409-UNMATCHED', 'oneOf-by-content', 'A v4 PATCH would delete entries the v4 view left out'),
+]
+CORE_WARNINGS = [
+    ('W-V5ONLY-ATTR', 'v5-only-attr', 'A v4 read leaves out attributes only v5 has'),
+    ('W-V4ONLY-QUARANTINED', 'v4-only-attr', 'The startup migration moved v4-only values to MigrationQuarantine'),
+]
+
+
+def codes_section(m):
+    """Every error and warning code, with the row it comes from."""
+    api = m['api']
+    first = {}
+    for r in m['rows']:
+        for c in (r.get('code'), r.get('warning')):
+            if c and c not in first:
+                first[c] = r
+        first.setdefault(('kind', r['kind']), r)
+    rows = []
+    for short, kind, text in CORE_CODES:
+        c = f'{api}-COMPAT-{short}'
+        r = first.get(c) or first.get(('kind', kind))
+        rows.append((c, text, r))
+        first.pop(c, None)
+    for c, kind, text in CORE_WARNINGS:
+        rows.append((c, text, first.pop(c, None) or first.get(('kind', kind))))
+    for c, r in first.items():
+        if isinstance(c, str):
+            rows.append((c, r.get('title') or r['kind'], r))
+    out = ['## Error and warning codes', '', '| Code | Status | When | Row |', '|---|---|---|---|']
+    for c, text, r in rows:
+        status = c.split('-COMPAT-')[1][:3] if '-COMPAT-' in c else 'warning'
+        link = f"[{r['id']}](#{r['id'].lower()})" if r else '—'
+        out.append(f'| `{c}` | {status} | {cell(text)} | {link} |')
+    return out + ['']
+
+
 def render(m):
     api, v = m['api'], m['versions']
     out = [f"# {api} v4 ⇄ v5 compatibility matrix", '',
@@ -75,19 +116,13 @@ def render(m):
             if r.get('resources'):
                 where += f" ({', '.join(r['resources'])})"
             codes = ', '.join(f'`{c}`' for c in (r.get('code'), r.get('warning')) if c)
-            out.append(f"| {r['id']}{flag(r)} | **{cell(what)}** {cell(where)} | {cell(r['v4'])} | {cell(r['v5'])} | "
+            out.append(f"| <a id=\"{r['id'].lower()}\"></a>{r['id']}{flag(r)} | **{cell(what)}** {cell(where)} | {cell(r['v4'])} | {cell(r['v5'])} | "
                        f"{cell(r['toV5'])} | {cell(r['toV4'])} | {codes or '—'} | {cell(r.get('notes'))} |")
         out.append('')
 
-    codes = sorted({r['code'] for r in m['rows'] if r.get('code')})
-    warns = sorted({r['warning'] for r in m['rows'] if r.get('warning')})
-    out += ['## Codes', '', '| Code | Rows |', '|---|---|']
-    for c in codes + warns:
-        rows = [r['id'] for r in m['rows'] if c in (r.get('code'), r.get('warning'))]
-        out.append(f"| `{c}` | {', '.join(rows)} |")
-    out += ['', f'Also: `{api}-COMPAT-409-V5-DATA` (a v4 PATCH that would delete v5 data), `{api}-COMPAT-400-FILTER` '
-            f'(a v4 filter that can\'t be converted) and `{api}-V5-500-UNMIGRATED` (v5 read of a document the migration '
-            'could not convert).', '']
+    out += codes_section(m)
+    out += [f'The v5 service also answers `500 {api}-V5-500-UNMIGRATED` for a stored document the migration could not '
+            'convert (it is logged at startup with the reason).', '']
 
     if m['defects']:
         out += ['## Defects found in the v5 specification', '',

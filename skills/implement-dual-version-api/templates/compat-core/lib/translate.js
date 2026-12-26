@@ -61,7 +61,10 @@ function walk(node, v5Name, v4Name, mode, path, out) {
 
   if (props4) {
     for (const key of Object.keys(node)) {
-      if (key === '@type' || key.charAt(0) === '_') continue;
+      if (key.charAt(0) === '_') continue;
+      // @type is checked only on write, and only where v4 defines it and v5 does not
+      // (a v5 object that is not Extensible); the walk never removes it on read
+      if (key === '@type' && (mode !== 'toV5' || !props4['@type'] || props5['@type'])) continue;
       const key4 = v4PropName(concrete, key);
       const d5 = props5[key];
       const d4 = props4[key4];

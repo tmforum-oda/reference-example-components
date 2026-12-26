@@ -29,75 +29,80 @@ Stored documents are v5, marked `_schema: 'TMF637-5.0.0'`.
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| G1 | **type-required** `every nested object` | optional | required | Fill in a missing `@type` with the v5 schema name for that position (generated table) | Keep it | — | 84 v5 schemas extend Extensible |
-| G2 | **href** `href` | /tmf-api/productInventory/v4/{resource}/{id} | /{resource}/{id} | Store version-neutral `/{resource}/{id}` | Rebuild with the v4 base and the v4 resource name | — | — |
-| G3 | **format-change** `@schemaLocation, agreementItem[].@schemaLocation, billingAccount.@schemaLocation, productCharacteristic[].@schemaLocation, productOffering.@schemaLocation, productOrderItem[].@schemaLocation …` | format | format | Seamless | Passed through | — | 18 attributes differ only in format (e.g. uri vs plain string) |
-| G4 | **patch-formats** `application/json-patch+json, application/json-patch-query+json` | merge patch | merge patch + application/json-patch+json, application/json-patch-query+json | n/a | n/a | — | v5 service only |
-| G5 | **status-codes** `DELETE` | 204 | 202, 204 | Both services return 204 | — | — | — |
-| G6 | **v5-only-attr** `version on ProductOfferingPriceRef, ProductOfferingRef` | — | string | n/a | Left out; kept on PATCH by the array merge | `W-V5ONLY-ATTR` | Refs gain `version` in v5 |
-| G7 | **v5-only-attr** `@referredType on ProductRelationship` | — | string | Seamless | Left out | `W-V5ONLY-ATTR` | — |
+| <a id="g1"></a>G1 | **type-required** `every nested object` | optional | required | Fill in a missing `@type` with the v5 schema name for that position (generated table) | Keep it | — | 84 v5 schemas extend Extensible |
+| <a id="g2"></a>G2 | **href** `href` | /tmf-api/productInventory/v4/{resource}/{id} | /{resource}/{id} | Store version-neutral `/{resource}/{id}` | Rebuild with the v4 base and the v4 resource name | — | — |
+| <a id="g3"></a>G3 | **format-change** `@schemaLocation, agreement[].@schemaLocation, billingAccount.@schemaLocation, productCharacteristic[].@schemaLocation, productOffering.@schemaLocation, productOrderItem[].@schemaLocation …` | format | format | Seamless | Passed through | — | 18 attributes differ only in format (e.g. uri vs plain string) |
+| <a id="g4"></a>G4 | **patch-formats** `application/json-patch+json, application/json-patch-query+json` | merge patch | merge patch + application/json-patch+json, application/json-patch-query+json | n/a | n/a | — | v5 service only |
+| <a id="g5"></a>G5 | **status-codes** `DELETE` | 204 | 202, 204 | Both services return 204 | — | — | — |
+| <a id="g6"></a>G6 | **v5-only-attr** `version on ProductOfferingPriceRef, ProductOfferingRef` | — | string | n/a | Left out; kept on PATCH by the array merge | `W-V5ONLY-ATTR` | Refs gain `version` in v5 |
+| <a id="g7"></a>G7 | **v5-only-attr** `@referredType on ProductRelationship` | — | string | Seamless | Left out | `W-V5ONLY-ATTR` | — |
 
 ## E: events and /hub
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| E1 | **event** `5 event schemas` | ProductAttributeValueChangeEvent, ProductBatchEvent, ProductCreateEvent, ProductDeleteEvent … | ProductAttributeValueChangeEvent, ProductBatchEvent, ProductCreateEvent, ProductDeleteEvent … | Each change is published once to every listener, in the listener's version (spec §3, rule 12) | A v4 listener gets the v4 event with the resource translated to v4 | — | — |
+| <a id="e1"></a>E1 | **event** `5 event schemas` | ProductAttributeValueChangeEvent, ProductBatchEvent, ProductCreateEvent, ProductDeleteEvent … | ProductAttributeValueChangeEvent, ProductBatchEvent, ProductCreateEvent, ProductDeleteEvent … | Each change is published once to every listener, in the listener's version (spec §3, rule 12) | A v4 listener gets the v4 event with the resource translated to v4 | — | — |
 
 ## RP: RelatedParty (common v5 pattern)
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| RP1 | **RelatedParty becomes RelatedPartyRefOrPartyRoleRef** `relatedParty` (product) | [RelatedParty] | [RelatedPartyOrPartyRole] | `role` goes to the wrapper; `id`/`href`/`name`/`@referredType` go to `partyOrPartyRole`, which is a `PartyRoleRef` when `@referredType` is `PartyRole` (or ends in `Role`), otherwise a `PartyRef` | Flatten. `@referredType` comes from `partyOrPartyRole.@referredType`, or else from its `@type` without `Ref`; `partyId`/`partyName` of a PartyRoleRef are left out with `W-PARTYROLE` | `W-PARTYROLE` | PartyRoleRef also has partyId, partyName (v5 only) |
+| <a id="rp1"></a>RP1 | **RelatedParty becomes RelatedPartyRefOrPartyRoleRef** `relatedParty` (product) | [RelatedParty] | [RelatedPartyOrPartyRole] | `role` goes to the wrapper; `id`/`href`/`name`/`@referredType` go to `partyOrPartyRole`, which is a `PartyRoleRef` when `@referredType` is `PartyRole` (or ends in `Role`), otherwise a `PartyRef` | Flatten. `@referredType` comes from `partyOrPartyRole.@referredType`, or else from its `@type` without `Ref`; `partyId`/`partyName` of a PartyRoleRef are left out with `W-PARTYROLE` | `W-PARTYROLE` | PartyRoleRef also has partyId, partyName (v5 only) |
 
 ## RW: RW
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| RW1 | **A related entity becomes a {role, <entity>} wrapper (RelatedPlaceRefOrValue, RelatedEntityRefOrValue, ...)** `place` (product) | [RelatedPlaceRefOrValue] | [RelatedPlaceRefOrValue] | `role` stays on the wrapper; the reference (`id`, `href`, `name`, `@referredType`) moves into the inner attribute, typed from `@referredType` | Flatten the inner reference back next to `role` | `TMF637-COMPAT-422-WRAPPER-AMBIGUOUS` | — |
+| <a id="rw1"></a>RW1 | **A related entity becomes a {role, <entity>} wrapper (RelatedPlaceRefOrValue, RelatedEntityRefOrValue, ...)** `place` (product) | [RelatedPlaceRefOrValue] | [RelatedPlaceRefOrValue] | `role` stays on the wrapper; the reference (`id`, `href`, `name`, `@referredType`) moves into the inner attribute, typed from `@referredType` | Flatten the inner reference back next to `role` | `TMF637-COMPAT-422-WRAPPER-AMBIGUOUS` | — |
 
 ## CV: characteristic values (common v5 pattern)
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| CV1 | **Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value** `productCharacteristic` (product) | [Characteristic] | [Characteristic] | `@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type | `value` and `valueType` pass through; `@type` is kept | `TMF637-COMPAT-422-CHARVALUE-TYPE` | — |
+| <a id="cv1"></a>CV1 | **Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value** `productCharacteristic` (product) | [Characteristic] | [Characteristic] | `@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type | `value` and `valueType` pass through; `@type` is kept | `TMF637-COMPAT-422-CHARVALUE-TYPE`, `W-CHARVALUE-TYPE` | — |
 
 ## P: Product
 
 | # | Difference | v4 | v5 | v4 → v5 (write) | v5 → v4 (read) | Error / warning | Notes |
 |---|---|---|---|---|---|---|---|
-| P1 | **v5-only-attr** `billingAccount.ratingType` | — | string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| P2 ✎ ⚠ | **oneOf-by-content** `product` | [ProductRefOrValue] | oneOf Product \| ProductRef | Choose the alternative from `@type`, else from the attributes present | Flatten | `TMF637-COMPAT-422-AMBIGUOUS` | — |
-| P3 | **v5-only-attr** `productCharacteristic[].characteristicRelationship, productCharacteristic[].id` | — | [CharacteristicRelationship], string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| P4 ✎ ⚠ | **shape-change** `productOrderItem[].orderItemAction` | string | ItemActionType | Hand-written | Hand-written | `TMF637-COMPAT-422-SHAPE` | — |
-| P5 ⚠ | **rename** `productOrderItem[].productOrderHref` → `productOrderItem[].orderHref` | string | string | Rename `productOrderHref` to `orderHref` | Rename back to `productOrderHref` | — | rename detected (score 0.90) |
-| P6 ⚠ | **rename** `productOrderItem[].productOrderId` → `productOrderItem[].orderId` | string | string | Rename `productOrderId` to `orderId` | Rename back to `productOrderId` | — | rename detected (score 0.90) |
-| P7 | **rename** `productPrice[].productPriceAlteration` → `productPrice[].priceAlteration` | [PriceAlteration] | [PriceAlteration] | Rename `productPriceAlteration` to `priceAlteration` | Rename back to `productPriceAlteration` | — | rename detected (score 1.00) |
-| P8 ⚠ | **v4-only-attr** `productPrice[].billingAccount` | BillingAccountRef | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| P9 ⚠ | **v4-only-attr** `productRelationship[].product` | ProductRefOrValue | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| P10 | **v5-only-attr** `productRelationship[].href, productRelationship[].id, productRelationship[].name` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
-| P11 ⚠ | **v4-only-attr** `productSpecification.targetProductSchema.@baseType` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | v5 `TargetProductSchema` is not Extensible, so it has no @baseType |
-| P12 ⚠ | **type-change** `productTerm[].duration.amount` | number | integer | Convert number to integer; refuse values that don't convert | Convert integer to number | `TMF637-COMPAT-422-TYPE` | A v4 filter on it with a value that does not convert gives 400 FILTER-VALUE |
-| P13 ⚠ | **v4-only-attr** `realizingResource[].value` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
-| P14 | **rename** `agreement` → `agreementItem` | [AgreementItemRef] | [AgreementItemRef] | Rename `agreement` to `agreementItem` | Rename back to `agreement` | — | rename detected (score 1.00) |
-| P15 ⚠ | **rename** `agreementItem[].href` → `agreementItem[].agreementHref` | string | string | Rename `href` to `agreementHref` | Rename back to `href` | — | rename detected (score 0.90) |
-| P16 ⚠ | **rename** `agreementItem[].id` → `agreementItem[].agreementId` | string | string | Rename `id` to `agreementId` | Rename back to `id` | — | rename detected (score 0.90) |
-| P17 ⚠ | **rename** `agreementItem[].name` → `agreementItem[].agreementName` | string | string | Rename `name` to `agreementName` | Rename back to `name` | — | rename detected (score 0.90) |
-| P18 | **v5-only-attr** `creationDate, intent` | — | string(date-time), IntentRefOrValue | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="p1"></a>P1 | **v5-only-attr** `billingAccount.ratingType` | — | string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="p2"></a>P2 ✎ ⚠ | **oneOf-by-content** `product` | [ProductRefOrValue] | oneOf Product \| ProductRef | Choose the alternative from `@type`, else from the attributes present | Flatten | `TMF637-COMPAT-422-AMBIGUOUS` | — |
+| <a id="p3"></a>P3 | **v5-only-attr** `productCharacteristic[].characteristicRelationship, productCharacteristic[].id` | — | [CharacteristicRelationship], string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="p4"></a>P4 ✎ ⚠ | **shape-change** `productOrderItem[].orderItemAction` | string | ItemActionType | Hand-written | Hand-written | `TMF637-COMPAT-422-SHAPE` | — |
+| <a id="p5"></a>P5 ⚠ | **rename** `productOrderItem[].productOrderHref` → `productOrderItem[].orderHref` | string | string | Rename `productOrderHref` to `orderHref` | Rename back to `productOrderHref` | — | rename detected (score 0.90) |
+| <a id="p6"></a>P6 ⚠ | **rename** `productOrderItem[].productOrderId` → `productOrderItem[].orderId` | string | string | Rename `productOrderId` to `orderId` | Rename back to `productOrderId` | — | rename detected (score 0.90) |
+| <a id="p7"></a>P7 | **rename** `productPrice[].productPriceAlteration` → `productPrice[].priceAlteration` | [PriceAlteration] | [PriceAlteration] | Rename `productPriceAlteration` to `priceAlteration` | Rename back to `productPriceAlteration` | — | rename detected (score 1.00) |
+| <a id="p8"></a>P8 ⚠ | **v4-only-attr** `productPrice[].billingAccount` | BillingAccountRef | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="p9"></a>P9 ⚠ | **v4-only-attr** `productRelationship[].product` | ProductRefOrValue | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="p10"></a>P10 | **v5-only-attr** `productRelationship[].href, productRelationship[].id, productRelationship[].name` | — | string, string, string | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
+| <a id="p11"></a>P11 ⚠ | **v4-only-attr** `productSpecification.targetProductSchema.@baseType` | string | — | Refused; moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | v5 `TargetProductSchema` is not Extensible, so it has no @baseType |
+| <a id="p12"></a>P12 ⚠ | **type-change** `productTerm[].duration.amount` | number | integer | Convert number to integer; refuse values that don't convert | Convert integer to number | `TMF637-COMPAT-422-TYPE` | A v4 filter on it with a value that does not convert gives 400 FILTER-VALUE |
+| <a id="p13"></a>P13 ⚠ | **v4-only-attr** `realizingResource[].value` | string | — | Refused (the store holds v5 only); moved to MigrationQuarantine by the migration | n/a | `TMF637-COMPAT-422-V4ONLY-ATTR` | Confirm there is no v5 home for it |
+| <a id="p14"></a>P14 | **rename** `agreement` → `agreementItem` | [AgreementItemRef] | [AgreementItemRef] | Rename `agreement` to `agreementItem` | Rename back to `agreement` | — | rename detected (score 1.00) |
+| <a id="p15"></a>P15 ⚠ | **rename** `agreement[].href` → `agreementItem[].agreementHref` | string | string | Rename `href` to `agreementHref` | Rename back to `href` | — | rename detected (score 0.90) |
+| <a id="p16"></a>P16 ⚠ | **rename** `agreement[].id` → `agreementItem[].agreementId` | string | string | Rename `id` to `agreementId` | Rename back to `id` | — | rename detected (score 0.90) |
+| <a id="p17"></a>P17 ⚠ | **rename** `agreement[].name` → `agreementItem[].agreementName` | string | string | Rename `name` to `agreementName` | Rename back to `name` | — | rename detected (score 0.90) |
+| <a id="p18"></a>P18 | **v5-only-attr** `creationDate, intent` | — | string(date-time), IntentRefOrValue | n/a | Left out of v4 reads; kept on a v4 PATCH | `W-V5ONLY-ATTR` | — |
 
-## Codes
+## Error and warning codes
 
-| Code | Rows |
-|---|---|
-| `TMF637-COMPAT-422-AMBIGUOUS` | P2 |
-| `TMF637-COMPAT-422-CHARVALUE-TYPE` | CV1 |
-| `TMF637-COMPAT-422-SHAPE` | P4 |
-| `TMF637-COMPAT-422-TYPE` | P12 |
-| `TMF637-COMPAT-422-V4ONLY-ATTR` | P8, P9, P11, P13 |
-| `TMF637-COMPAT-422-WRAPPER-AMBIGUOUS` | RW1 |
-| `W-PARTYROLE` | RP1 |
-| `W-V5ONLY-ATTR` | G6, G7, P1, P3, P10, P18 |
+| Code | Status | When | Row |
+|---|---|---|---|
+| `TMF637-COMPAT-422-V4ONLY-ATTR` | 422 | A v4 write sets an attribute v5 has no home for | [P8](#p8) |
+| `TMF637-COMPAT-400-V4ONLY-FILTER` | 400 | A v4 filter or `fields` names an attribute v5 does not have | [P8](#p8) |
+| `TMF637-COMPAT-400-FILTER-VALUE` | 400 | A v4 filter value does not convert to the v5 type | [P12](#p12) |
+| `TMF637-COMPAT-409-UNMATCHED` | 409 | A v4 PATCH would delete entries the v4 view left out | [P2](#p2) |
+| `W-V5ONLY-ATTR` | warning | A v4 read leaves out attributes only v5 has | [G6](#g6) |
+| `W-V4ONLY-QUARANTINED` | warning | The startup migration moved v4-only values to MigrationQuarantine | [P8](#p8) |
+| `W-PARTYROLE` | warning | RelatedParty becomes RelatedPartyRefOrPartyRoleRef | [RP1](#rp1) |
+| `TMF637-COMPAT-422-WRAPPER-AMBIGUOUS` | 422 | A related entity becomes a {role, <entity>} wrapper (RelatedPlaceRefOrValue, RelatedEntityRefOrValue, ...) | [RW1](#rw1) |
+| `TMF637-COMPAT-422-CHARVALUE-TYPE` | 422 | Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value | [CV1](#cv1) |
+| `W-CHARVALUE-TYPE` | warning | Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value | [CV1](#cv1) |
+| `TMF637-COMPAT-422-AMBIGUOUS` | 422 | oneOf-by-content | [P2](#p2) |
+| `TMF637-COMPAT-422-SHAPE` | 422 | shape-change | [P4](#p4) |
+| `TMF637-COMPAT-422-TYPE` | 422 | type-change | [P12](#p12) |
 
-Also: `TMF637-COMPAT-409-V5-DATA` (a v4 PATCH that would delete v5 data), `TMF637-COMPAT-400-FILTER` (a v4 filter that can't be converted) and `TMF637-V5-500-UNMIGRATED` (v5 read of a document the migration could not convert).
+The v5 service also answers `500 TMF637-V5-500-UNMIGRATED` for a stored document the migration could not convert (it is logged at startup with the reason).
 
 ## Defects found in the v5 specification
 

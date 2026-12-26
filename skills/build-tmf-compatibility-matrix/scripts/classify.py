@@ -122,7 +122,7 @@ PATTERN_TEXT = {
         title='Characteristic values are polymorphic in v5: @type picks the subtype, and the subtype fixes the type of value',
         toV5="`@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type",
         toV4='`value` and `valueType` pass through; `@type` is kept',
-        code='422-CHARVALUE-TYPE'),
+        code='422-CHARVALUE-TYPE', warning='W-CHARVALUE-TYPE'),
 }
 
 
@@ -149,6 +149,8 @@ class Matrix:
 
     # ---- one pair of nodes
     def compare(self, res, group, d4, d5, path):
+        # path: (v4 path, v5 path) of the parent; they differ inside a renamed attribute
+        path4, path5 = path if isinstance(path, tuple) else (path, path)
         c4, c5 = d4.get('children') or {}, d5.get('children') or {}
         both = sorted(set(c4) & set(c5))
         only4 = sorted(set(c4) - set(c5))
@@ -195,15 +197,16 @@ class Matrix:
         for a, b, score in renames:
             self.compare_attr(res, group, a, b, c4[a], c5[b], path, renamed=score)
 
-        p = lambda a: f'{path}.{a}' if path else a  # noqa: E731
+        p4 = lambda a: f'{path4}.{a}' if path4 else a  # noqa: E731
+        p5 = lambda a: f'{path5}.{a}' if path5 else a  # noqa: E731
         meta4 = [a for a in only4 if a in META]
         if meta4:
-            self.add(group, kind='v4-only-attr', resource=res, v4Path=', '.join(p(a) for a in meta4), v5Path=None,
+            self.add(group, kind='v4-only-attr', resource=res, v4Path=', '.join(p4(a) for a in meta4), v5Path=None,
                      v4='string', v5='—', toV5='Refused; moved to MigrationQuarantine by the migration', toV4='n/a',
                      code=self.code('422-V4ONLY-ATTR'), warning=None, needsReview=True,
                      notes=f"v5 `{d5.get('schema')}` is not Extensible, so it has no {', '.join(meta4)}")
         for a in (x for x in only4 if x not in META):
-            self.add(group, kind='v4-only-attr', resource=res, v4Path=p(a), v5Path=None,
+            self.add(group, kind='v4-only-attr', resource=res, v4Path=p4(a), v5Path=None,
                      v4=shape(c4[a]), v5='—',
                      toV5='Refused (the store holds v5 only); moved to MigrationQuarantine by the migration',
                      toV4='n/a', code=self.code('422-V4ONLY-ATTR'), warning=None,
@@ -219,7 +222,7 @@ class Matrix:
                 rest.append(a)
         if rest:
             self.add(group, kind='v5-only-attr', resource=res, v4Path=None,
-                     v5Path=', '.join(p(a) for a in rest), v4='—', v5=', '.join(shape(c5[a]) for a in rest),
+                     v5Path=', '.join(p5(a) for a in rest), v4='—', v5=', '.join(shape(c5[a]) for a in rest),
                      toV5='n/a', toV4='Left out of v4 reads; kept on a v4 PATCH',
                      code=None, warning='W-V5ONLY-ATTR')
 
@@ -246,9 +249,10 @@ class Matrix:
         return None
 
     def compare_attr(self, res, group, a, b, d4, d5, path, renamed=None):
-        p4 = f'{path}.{a}' if path else a
-        p5 = f'{path}.{b}' if path else b
-        sub = (p5 + '[]') if d5.get('array') else p5
+        path4, path5 = path if isinstance(path, tuple) else (path, path)
+        p4 = f'{path4}.{a}' if path4 else a
+        p5 = f'{path5}.{b}' if path5 else b
+        sub = (p4 + ('[]' if d4.get('array') else ''), p5 + ('[]' if d5.get('array') else ''))
 
         pattern = common_pattern(a, d4, d5)
         if renamed is not None:
@@ -293,10 +297,22 @@ class Matrix:
         v4_oneof = d4['kind'] == 'oneOf' or (d4.get('oneOf') and len(d4['oneOf']) > 1)
         if v5_oneof and not v4_oneof:
             members = d5.get('members') or d5.get('oneOf')
-            self.add(group, kind='oneOf-by-content', resource=res, v4Path=p4, v5Path=p5, v4=shape(d4),
-                     v5='oneOf ' + ' | '.join(members),
-                     toV5='Choose the alternative from `@type`, else from the attributes present', toV4='Flatten',
-                     code=self.code('422-AMBIGUOUS'), warning=None, handWritten=True, needsReview=True)
+            ref4 = d4.get('schema')
+            values = [x for x in members if x != ref4]
+            if ref4 in members and is_ref_schema(ref4) and len(values) == 1:
+                # v4 has the ref, v5 the ref or the value itself (generated: embeddedRefs)
+                acr = ''.join(w[0] for w in tokens(values[0])).upper()
+                self.add(group, kind='oneOf-by-content', resource=res, v4Path=p4, v5Path=p5, v4=shape(d4),
+                         v5='oneOf ' + ' | '.join(members), refType=ref4, valueType=values[0],
+                         toV5=f'Store as `{ref4}` (the only choice v4 has)',
+                         toV4=f'A `{values[0]}` embedded by value is shown as a `{ref4}` when it has an `id` (warning); '
+                              f'one without `id` is left out, and a v4 PATCH of `{p4}` is then refused (409)',
+                         code=self.code('409-UNMATCHED'), warning=f'W-EMBEDDED-{acr}', needsReview=True)
+            else:
+                self.add(group, kind='oneOf-by-content', resource=res, v4Path=p4, v5Path=p5, v4=shape(d4),
+                         v5='oneOf ' + ' | '.join(members),
+                         toV5='Choose the alternative from `@type`, else from the attributes present', toV4='Flatten',
+                         code=self.code('422-AMBIGUOUS'), warning=None, handWritten=True, needsReview=True)
         # polymorphism by @type (a discriminator with several subtypes in v5 only)
         if d5.get('mapping') and len(d5['mapping']) > 1 and not d4.get('mapping') and not is_ref_schema(d5.get('schema'), d5):
             self.add(group, kind='polymorphism', resource=res, v4Path=p4, v5Path=p5, v4=shape(d4),
@@ -487,6 +503,20 @@ def defects(spec):
 
 # ---------------------------------------------------------------- main
 
+def range_rows(m):
+    """valueFrom/valueTo type changes inside a characteristic value list are part of
+    the CV pattern: they get its range code."""
+    cv = [x.strip() for r in m.rows if r.get('pattern') == 'common.characteristicValue'
+          for x in (r.get('v5Path') or '').split(',')]
+    for r in m.rows:
+        if r['kind'] != 'type-change' or not r.get('v5Path'):
+            continue
+        parent, _, attr = r['v5Path'].rpartition('.')
+        if attr in ('valueFrom', 'valueTo') and parent.rstrip('[]') in cv:
+            r['code'] = m.code('422-RANGE-NOT-INTEGER')
+            r['notes'] = 'Part of the characteristic value pattern (CV). ' + (r.get('notes') or '')
+
+
 def build(v4src, v5src, api, resources=None, manual=None):
     v4, v5 = Spec(*load(v4src), source=v4src), Spec(*load(v5src), source=v5src)
     pairs, only4, only5 = pair_resources(v4, v5, manual)
@@ -523,6 +553,7 @@ def build(v4src, v5src, api, resources=None, manual=None):
             row['group'], row['id'] = letter, f'{letter}{counters[letter]}'
     global_rows(m, pairs)
     event_rows(m, pairs)
+    range_rows(m)
     order = {'G': 0, 'E': 1, 'RP': 2, 'RW': 3, 'CM': 4, 'AT': 5, 'CV': 6}
     m.rows.sort(key=lambda r: (order.get(r['group'], 10), r['group'], int(re.sub(r'\D', '', r['id']) or 0)))
     return {

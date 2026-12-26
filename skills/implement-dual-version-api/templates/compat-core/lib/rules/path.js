@@ -52,4 +52,16 @@ function getEither(node, attr) {
   return v5 ? node[v5] : undefined;
 }
 
-module.exports = { parse, forEachAt, getEither };
+// Whether the document has a value at the location (its last attribute set)
+function has(doc, at) {
+  const segs = parse(at);
+  if (!segs.length) return false;
+  const last = segs[segs.length - 1];
+  let found = false;
+  forEachAt(doc, segs.slice(0, -1), node => {
+    if (node[last.v4] !== undefined || node[last.v5] !== undefined) found = true;
+  });
+  return found;
+}
+
+module.exports = { parse, forEachAt, getEither, has };

@@ -16,7 +16,7 @@
 //
 // Locations (`at`) are described in ./path.js.
 
-const { forEachAt, getEither } = require('./path');
+const { forEachAt, getEither, has } = require('./path');
 const { forBase, toIntegerRange } = require('./charValue');
 const { clone, resolveV5 } = require('../model');
 
@@ -353,7 +353,22 @@ function typeChange({ at = '', attr, v4, v5, codeSuffix = '422-TYPE' }) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// A row no builder writes: throws until a person replaces it with a rule (the
+// generated test for the row fails until then)
+
+function handWritten({ row, kind, todo, v4Path, v5Path }) {
+  const fail = () => { throw new Error(`TODO(handWritten) matrix row ${row} (${kind}): ${todo}`); };
+  // Only documents that have data at the row's attribute fail; the rest translate
+  const at = (p, doc) => (p ? p.split(',').some(x => has(doc, x.trim())) : true);
+  return {
+    kind, handWritten: row,
+    toV5(doc) { if (at(v4Path, doc)) fail(); },
+    toV4(doc) { if (at(v5Path, doc)) fail(); }
+  };
+}
+
 module.exports = {
-  rootType, rename, ensureId, idToRef, relatedParty, relatedEntityWrapper,
+  handWritten, rootType, rename, ensureId, idToRef, relatedParty, relatedEntityWrapper,
   attachment, characteristicValues, embeddedRefs, typeChange, forEachAt
 };

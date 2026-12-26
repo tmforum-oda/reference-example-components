@@ -93,14 +93,24 @@ Spec: [spec.md](spec.md). Each task says what "done" means. The phases run in or
 - Keep the shape generator's check that ignores line endings.
 - Parameters come from one `compat.config.json`: API id, versions, resources, collections and component name.
 - **Done:** with a TMF620 config, the #87 unit tests pass against the template (54 tests).
-`skills/implement-dual-version-api/templates/compat-core/` names no API. Everything API-specific is in `compat.config.json`: resources, renames, codes and their matrix rows, hints, match keys, base paths, storage schema, and the default lifecycle status. Structural rows are in `rules/index.js`, built from the shared rule library `lib/rules`. `scripts/instantiate.py` copies the template into a component. `tests/test_compat_core.py` runs #87's 54 tests against the template, using the TMF620 config and rules in `tests/tmf620/`: all 54 pass, none is skipped, and the generated `shapes.json` is identical to #87's.
+- **Result (2026-11-28):** `skills/implement-dual-version-api/templates/compat-core/` names no API. Everything API-specific is in `compat.config.json`: resources, renames, codes and their matrix rows, hints, match keys, base paths, storage schema, and the default lifecycle status. Structural rows are in `rules/index.js`, built from the shared rule library `lib/rules`. `scripts/instantiate.py` copies the template into a component. `tests/test_compat_core.py` runs #87's 54 tests against the template, using the TMF620 config and rules in `tests/tmf620/`: all 54 pass, none is skipped, and the generated `shapes.json` is identical to #87's.
 
-### T6. Rule generator and shared rule library
+### T6. Rule generator and shared rule library ✅ done
 - `scripts/generate_rules.py` turns `matrix.json` into `rules/*.js`, one module per resource, for the mechanical rule kinds.
 - `references/common-rules/` holds the RelatedParty, characteristic-value, attachment and ref rules, moved out of `translate.js` and `charValue.js`.
 - For hand-written rows, it generates a stub that throws, plus a failing test named after the row.
 - It also generates one unit test per matrix row, with fixtures from the published samples where there are any.
 - **Done:** for TMF620, generated rules plus the common rules pass the #87 translate, patch and migrate tests, and no stubs are left.
+- **Result (2026-11-28):** `scripts/generate_rules.py matrix.json --out DIR` writes `compat.config.json`, `rules/index.js` and `test/matrix-rows.test.js`, with one test per row; rows the services check are `test.todo`. The shared rule library is `templates/compat-core/lib/rules` (not `references/common-rules/`), so a component gets it with the template. It holds rootType, rename, ensureId, idToRef, relatedParty, relatedEntityWrapper, attachment, characteristicValues, embeddedRefs, typeChange and handWritten. A handWritten stub throws only for documents that have data at its row's path, and its row test fails.
+  - **TMF620:** from the reviewed matrix (`tests/tmf620/matrix.json`, the draft plus #87's hints), the generated package passes all 54 #87 tests and its row tests, with 0 stubs. It also gets the `duration.amount` number→integer rule (O8, P6) that #87 missed.
+  - **Other drafts:** every row test passes except the hand-written rows. TMF632 has CM1 contactMedium, TMF637 has P2 and P4, and TMF638 has S2 and S3.
+  - **Matrix skill changes:**
+    - Row anchors in the markdown.
+    - An "Error and warning codes" section.
+    - Ref-or-value `oneOf` rows are generated, not hand-written.
+    - valueFrom/valueTo type changes get the CV pattern's range code.
+    - Paths inside a renamed parent now use the v4 name in `v4Path`. This fixes S3, S4 and S5.
+  - **Template fix:** a v4 `@type` on a v5 object that isn't Extensible is now refused.
 
 ### T7. v4 integration template
 - Generalise the storage layer (`tmf620Storage.js`), the startup migration with quarantine, and the idempotent `/hub` dedupe.

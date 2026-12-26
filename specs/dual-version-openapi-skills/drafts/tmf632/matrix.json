@@ -308,7 +308,7 @@
    "toV5": "`@type` from `valueType` (string/text, integer/int, number/decimal/float/double, boolean/bool, object, map), else from the JSON type of `value` (arrays use the element type; mixed gives ObjectArray); no value and no valueType gives the base type",
    "toV4": "`value` and `valueType` pass through; `@type` is kept",
    "code": "TMF632-COMPAT-422-CHARVALUE-TYPE",
-   "warning": null,
+   "warning": "W-CHARVALUE-TYPE",
    "needsReview": false,
    "handWritten": false
   },

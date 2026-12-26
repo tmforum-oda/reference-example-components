@@ -12,6 +12,7 @@ generator must reproduce exactly, and TMF620_MCP_PAYLOADS (or the branch) the MC
 server's example payloads.
 """
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -55,8 +56,15 @@ def run(cmd, cwd, env=None):
     return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, shell=shell)
 
 
-@unittest.skipUnless(shutil.which("node") and shutil.which("npm"), "node and npm are needed")
-class TMF620Golden(unittest.TestCase):
+class Golden:
+    """Builds a TMF620 compat package and runs the #87 tests on it. Subclasses say where
+    compat.config.json and rules/ come from."""
+    EXPECTED_PASS = 54
+
+    @classmethod
+    def config_and_rules(cls, inputs):
+        raise NotImplementedError
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="compat-core-"))
@@ -65,8 +73,12 @@ class TMF620Golden(unittest.TestCase):
         cls.src = {v: source(v, inputs) for v in FILES}
         if not (cls.src["TMF620_V4"] and cls.src["TMF620_V5"]):
             raise unittest.SkipTest("TMF620 specs not found: set TMF620_V4 and TMF620_V5")
-        cls.pkg = instantiate(HERE / "tmf620" / "compat.config.json", HERE / "tmf620" / "rules",
-                              cls.tmp / "tmf620-compat", HERE / "tmf620" / "test")
+        config, rules, extra_tests, matrix_md = cls.config_and_rules(inputs)
+        cls.pkg = instantiate(config, rules, cls.tmp / "tmf620-compat", HERE / "tmf620" / "test")
+        for f in extra_tests:
+            shutil.copy2(f, cls.pkg / "test" / f.name)
+        if matrix_md:
+            cls.src["TMF620_MATRIX_MD"] = matrix_md
         cls.env = dict(os.environ, COMPAT_V4_SPEC=str(cls.src["TMF620_V4"]), COMPAT_V5_SPEC=str(cls.src["TMF620_V5"]))
         payloads = cls.mcp_payloads(inputs / "example_payloads")
         if payloads:
@@ -107,12 +119,45 @@ class TMF620Golden(unittest.TestCase):
     def test_87_unit_tests_pass(self):
         files = sorted(str(f.relative_to(self.pkg)) for f in (self.pkg / "test").glob("*.test.js"))
         r = run(["node", "--test", *files], self.pkg, self.env)
-        tail = (r.stdout + r.stderr)[-6000:]
+        out = r.stdout + r.stderr
+        failed = re.findall(r"^not ok .*?(?=^(?:ok|not ok) |\Z)", out, re.M | re.S)
+        tail = "\n".join(failed)[:8000] or out[-6000:]
         self.assertEqual(r.returncode, 0, tail)
         self.assertIn("# fail 0", r.stdout, tail)
-        self.assertIn("# pass 54", r.stdout, tail)
+        passed = int(re.search(r"# pass (\d+)", r.stdout).group(1))
+        self.assertGreaterEqual(passed, self.EXPECTED_PASS, tail)
         if all(self.src.values()) and "MCP_PAYLOADS" in self.env:
             self.assertIn("# skipped 0", r.stdout, tail)
+
+
+@unittest.skipUnless(shutil.which("node") and shutil.which("npm"), "node and npm are needed")
+class TMF620Template(Golden, unittest.TestCase):
+    """T5: the template with the hand-written TMF620 config and rules (tests/tmf620)."""
+
+    @classmethod
+    def config_and_rules(cls, inputs):
+        return HERE / "tmf620" / "compat.config.json", HERE / "tmf620" / "rules", [], None
+
+
+@unittest.skipUnless(shutil.which("node") and shutil.which("npm"), "node and npm are needed")
+class TMF620Generated(Golden, unittest.TestCase):
+    """T6: config, rules and per-row tests generated from the reviewed TMF620 matrix
+    (tests/tmf620/matrix.json, the draft plus #87's review decisions). The codes must be
+    documented in the matrix rendered from it."""
+
+    @classmethod
+    def config_and_rules(cls, inputs):
+        from generate_rules import generate
+        sys.path.insert(0, str(SKILL.parent / "build-tmf-compatibility-matrix" / "scripts"))
+        from render_matrix import render
+        out = inputs / "generated"
+        g = generate(HERE / "tmf620" / "matrix.json", out, cls.src["TMF620_V4"], cls.src["TMF620_V5"],
+                     component_name="r1-productcatalogmanagement",
+                     matrix_url="https://github.com/tmforum-oda/reference-example-components/blob/master/specs/87-productcatalog-tmf620-v4-v5/compatibility-matrix.md")
+        assert not g.stubs, g.stubs
+        md = inputs / "compatibility-matrix.md"
+        md.write_text(render(json.loads((HERE / "tmf620" / "matrix.json").read_text(encoding="utf-8"))), encoding="utf-8")
+        return out / "compat.config.json", out / "rules", [out / "test" / "matrix-rows.test.js"], md
 
 
 if __name__ == "__main__":
