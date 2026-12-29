@@ -3050,4 +3050,4 @@ if __name__ == "__main__":
         logger.info("Server shutting down")
     except Exception as e:
         logger.exception("Server error")
-        sys.exit(1) 
+        sys.exit(1)
