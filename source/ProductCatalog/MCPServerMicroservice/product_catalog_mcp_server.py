@@ -20,14 +20,12 @@ import argparse
 from pathlib import Path
 
 # MCP Server imports
-from typing import Annotated, Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Optional
 import re
 from mcp.server.caching import CacheHint
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
-from pydantic import Field
 import uvicorn
 from starlette.applications import Starlette
 from starlette.datastructures import Headers
@@ -35,15 +33,6 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount
 from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
-
-# OAuth protection, only active when MCP_AUTH_ENABLED is true (the Helm value mcp.auth.enabled)
-from auth.audit import audit_decision
-from auth.config import load_auth_config
-from auth.context import current_caller
-from auth.middleware import McpAuthMiddleware
-from auth.policy import SEARCH_TOOL
-from auth.token_verifier import JwtTokenVerifier
-from offer_search import SearchProductOffersResult, search_offerings
 
 
 # Import API functionality
@@ -83,10 +72,6 @@ logging.basicConfig(
 
 logger = logging.getLogger("product-catalog-mcp")
 logger.info("Product Catalog MCP Server")
-
-# None unless MCP_AUTH_ENABLED=true; with auth off the server behaves as before
-AUTH_CONFIG = load_auth_config()
-logger.info(f"OAuth protection: {'enabled for ' + AUTH_CONFIG.resource if AUTH_CONFIG else 'disabled'}")
 
 # ---------------------------------------------------------------------------------------------
 # MCP server code
@@ -176,59 +161,6 @@ CREATE = ToolAnnotations(
 )
 UPDATE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
 DELETE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
-
-
-# ---------------------------------------------------------------------------------------------
-# Delegated product offer search (only registered when OAuth protection is on)
-
-
-async def search_product_offers(
-    productCategory: Literal["small-business-broadband"],
-    requiredDownloadMbps: Annotated[int, Field(ge=1)] | None = None,
-    contractTermMonths: Literal[12, 24, 36] | None = None,
-) -> SearchProductOffersResult:
-    """Search for product offers matching a customer's connectivity requirements.
-    Results are restricted by the caller's delegated authorization.
-    """
-    # The auth middleware has already validated the token and the delegation for this call
-    caller = current_caller.get()
-    if AUTH_CONFIG is None or caller is None or caller.constraints is None:
-        raise ToolError("Delegated authorization required")
-    constraints = caller.constraints
-
-    def audit(decision: str, returned_ids: list[str], reason: str | None = None) -> None:
-        audit_decision(
-            decision=decision,
-            tool=SEARCH_TOOL,
-            correlation_id=caller.correlation_id,
-            resource=AUTH_CONFIG.resource,
-            access_token=caller.access_token,
-            constraints=constraints.as_audit(),
-            returned_ids=returned_ids,
-            reason=reason,
-        )
-
-    if productCategory != constraints.product_category:
-        audit("DENY", [], "productCategory is outside the delegated authorization")
-        raise ToolError("productCategory is outside the delegated authorization")
-
-    returned_ids: list[str] = []
-    try:
-        offerings = await search_offerings(constraints, requiredDownloadMbps, contractTermMonths)
-        returned_ids = [offering["id"] for offering in offerings]
-    finally:
-        audit("PERMIT", returned_ids)
-    return SearchProductOffersResult(productOfferings=offerings)
-
-
-if AUTH_CONFIG is not None:
-    mcp.add_tool(search_product_offers, annotations=READ_ONLY)
-    # The SDK ignores unknown arguments. The input schema forbids them, so that the model cannot pass
-    # a price range, brands or a user to the tool: those come only from the token.
-    _search_tool = mcp._tool_manager.get_tool(SEARCH_TOOL)
-    _search_tool.fn_metadata.arg_model.model_config["extra"] = "forbid"
-    _search_tool.fn_metadata.arg_model.model_rebuild(force=True)
-    _search_tool.parameters["additionalProperties"] = False
 
 
 @mcp.tool(annotations=READ_ONLY)
@@ -3095,15 +3027,6 @@ if __name__ == "__main__":
         else:
             app = mcp_sub_app
 
-        # Validate the access token and the delegation ahead of the SDK (innermost, so after the transport guard).
-        if AUTH_CONFIG is not None:
-            app.add_middleware(
-                McpAuthMiddleware,
-                config=AUTH_CONFIG,
-                verifier=JwtTokenVerifier(AUTH_CONFIG),
-                mcp_path=mcp_path,
-            )
-
         # Enforce the transport rules (Origin and MCP-Protocol-Version) ahead of the SDK.
         app.add_middleware(
             McpRequestGuard, mcp_path=mcp_path, allowed_origins=get_allowed_origins()
@@ -3127,4 +3050,4 @@ if __name__ == "__main__":
         logger.info("Server shutting down")
     except Exception as e:
         logger.exception("Server error")
-        sys.exit(1)
+        sys.exit(1) 
