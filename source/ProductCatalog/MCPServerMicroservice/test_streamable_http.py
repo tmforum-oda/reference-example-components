@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
 """
-Test script for the Product Catalog MCP Server using Streamable HTTP transport.
+Test script for the Product Catalog MCP Server using stateless Streamable HTTP (MCP 2026-07-28).
 
-This script tests the MCP server's streamable HTTP endpoint to verify:
-1. Server is running and accessible
-2. MCP protocol initialization works
-3. Tools can be discovered and called
-4. Resources can be accessed
+This script sends raw HTTP requests to the MCP server's endpoint to verify:
+1. server/discover works, with no session (no Mcp-Session-Id) and no initialize handshake
+2. Tools can be discovered, and tools/list returns ttlMs and cacheScope
+3. Tools can be called
+4. The MCP-Protocol-Version, Mcp-Method and Mcp-Name headers are required and checked
+5. The Origin header is validated
 
 Usage:
     python test_streamable_http.py [--url http://localhost:8000/mcp]
+    pytest -m mcp [--url http://localhost:8000/mcp]
 """
 
 import argparse
-import asyncio
 import json
 import logging
 import sys
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import httpx
+import pytest
+
+pytestmark = pytest.mark.mcp
+
+PROTOCOL_VERSION = "2026-07-28"
 
 # Configure logging
 logging.basicConfig(
@@ -29,237 +35,201 @@ logging.basicConfig(
 logger = logging.getLogger("test_streamable_http")
 
 
-class MCPStreamableHTTPClient:
-    """Simple MCP client using Streamable HTTP transport."""
+def parse_body(response: httpx.Response) -> Dict[str, Any]:
+    """Parse a JSON-RPC response sent either as JSON or as a single server-sent event."""
+    text = response.text
+    if response.headers.get("content-type", "").startswith("text/event-stream"):
+        data_lines = [
+            line[5:].strip() for line in text.splitlines() if line.startswith("data:")
+        ]
+        text = data_lines[-1]
+    return json.loads(text)
+
+
+class MCPStatelessClient:
+    """Simple MCP client sending raw stateless Streamable HTTP requests."""
 
     def __init__(self, url: str):
         """Initialize the client with the MCP server URL."""
         self.url = url
-        self.session_id = None
         self.request_id = 0
 
-    def _get_next_request_id(self) -> int:
-        """Get the next request ID."""
-        self.request_id += 1
-        return self.request_id
-
-    async def send_request(self, method: str, params: Dict[str, Any] = None) -> Dict[str, Any]:
-        """
-        Send a JSON-RPC request to the MCP server.
-        
-        Args:
-            method: The JSON-RPC method name
-            params: Optional parameters for the request
-            
-        Returns:
-            The JSON-RPC response
-            
-        Raises:
-            httpx.HTTPError: If the HTTP request fails
-            json.JSONDecodeError: If the response cannot be parsed as JSON
-        """
-        request_id = self._get_next_request_id()
-        
-        request = {
-            "jsonrpc": "2.0",
-            "id": request_id,
-            "method": method,
-        }
-        
-        if params:
-            request["params"] = params
-            
+    def build_headers(
+        self,
+        method: str,
+        params: Optional[Dict[str, Any]] = None,
+        **overrides: Optional[str],
+    ) -> Dict[str, str]:
+        """Build the headers a 2026-07-28 client sends. An override of None drops the header."""
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json, text/event-stream",
+            "MCP-Protocol-Version": PROTOCOL_VERSION,
+            "Mcp-Method": method,
         }
-        
-        if self.session_id:
-            headers["Mcp-Session-Id"] = self.session_id
+        if method == "tools/call":
+            headers["Mcp-Name"] = (params or {})["name"]
+        headers.update(overrides)
+        return {name: value for name, value in headers.items() if value is not None}
 
-        logger.debug(f"Sending request: {json.dumps(request, indent=2)}")
-
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            try:
-                response = await client.post(
-                    self.url,
-                    json=request,
-                    headers=headers,
-                )
-                response.raise_for_status()
-                
-                # Store session ID if provided
-                if "Mcp-Session-Id" in response.headers:
-                    self.session_id = response.headers["Mcp-Session-Id"]
-                
-                result = response.json()
-                logger.debug(f"Received response: {json.dumps(result, indent=2)}")
-                
-                if "error" in result:
-                    logger.error(f"RPC Error: {result['error']}")
-                    return result
-                    
-                return result
-                
-            except httpx.HTTPError as e:
-                logger.error(f"HTTP Error: {e}")
-                raise
-            except json.JSONDecodeError as e:
-                logger.error(f"JSON Decode Error: {e}")
-                logger.error(f"Response text: {response.text}")
-                raise
-
-    async def initialize(self) -> Dict[str, Any]:
-        """Initialize the MCP session."""
-        logger.info("Initializing MCP session...")
-        result = await self.send_request(
-            "initialize",
-            {
-                "protocolVersion": "2024-11-05",
-                "capabilities": {
-                    "roots": {"listChanged": True},
-                    "sampling": {},
-                },
-                "clientInfo": {
-                    "name": "test-client",
-                    "version": "1.0.0",
-                },
+    def build_request(
+        self, method: str, params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Build a JSON-RPC request carrying the per-request protocol envelope in _meta."""
+        self.request_id += 1
+        body_params = dict(params or {})
+        body_params["_meta"] = {
+            "io.modelcontextprotocol/protocolVersion": PROTOCOL_VERSION,
+            "io.modelcontextprotocol/clientInfo": {
+                "name": "test-client",
+                "version": "1.0.0",
             },
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        return {
+            "jsonrpc": "2.0",
+            "id": self.request_id,
+            "method": method,
+            "params": body_params,
+        }
+
+    def post(
+        self,
+        method: str,
+        params: Optional[Dict[str, Any]] = None,
+        **header_overrides: Optional[str],
+    ) -> httpx.Response:
+        """Send one request and return the raw HTTP response."""
+        request = self.build_request(method, params)
+        headers = self.build_headers(method, params, **header_overrides)
+        logger.debug(f"Sending request: {json.dumps(request, indent=2)}")
+        return httpx.post(self.url, json=request, headers=headers, timeout=30.0)
+
+    def send_request(
+        self, method: str, params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Send one request and return the parsed JSON-RPC response."""
+        response = self.post(method, params)
+        response.raise_for_status()
+        assert "mcp-session-id" not in response.headers, (
+            "The server must not create sessions"
         )
-        
-        if "result" in result:
-            logger.info("✓ MCP session initialized successfully")
-            logger.info(f"  Server: {result['result'].get('serverInfo', {}).get('name', 'Unknown')}")
-            logger.info(f"  Version: {result['result'].get('serverInfo', {}).get('version', 'Unknown')}")
-        
-        return result
-
-    async def list_tools(self) -> Dict[str, Any]:
-        """List available tools from the MCP server."""
-        logger.info("Listing available tools...")
-        result = await self.send_request("tools/list")
-        
-        if "result" in result:
-            tools = result["result"].get("tools", [])
-            logger.info(f"✓ Found {len(tools)} tools")
-            for tool in tools[:5]:  # Show first 5
-                logger.info(f"  - {tool['name']}: {tool.get('description', 'No description')[:60]}...")
-        
-        return result
-
-    async def list_resources(self) -> Dict[str, Any]:
-        """List available resources from the MCP server."""
-        logger.info("Listing available resources...")
-        result = await self.send_request("resources/list")
-        
-        if "result" in result:
-            resources = result["result"].get("resources", [])
-            logger.info(f"✓ Found {len(resources)} resources")
-            for resource in resources[:5]:  # Show first 5
-                logger.info(f"  - {resource['uri']}: {resource.get('name', 'No name')}")
-        
-        return result
-
-    async def list_prompts(self) -> Dict[str, Any]:
-        """List available prompts from the MCP server."""
-        logger.info("Listing available prompts...")
-        result = await self.send_request("prompts/list")
-        
-        if "result" in result:
-            prompts = result["result"].get("prompts", [])
-            logger.info(f"✓ Found {len(prompts)} prompts")
-            for prompt in prompts[:5]:  # Show first 5
-                logger.info(f"  - {prompt['name']}: {prompt.get('description', 'No description')[:60]}...")
-        
-        return result
-
-    async def call_tool(self, tool_name: str, arguments: Dict[str, Any] = None) -> Dict[str, Any]:
-        """
-        Call a tool on the MCP server.
-        
-        Args:
-            tool_name: Name of the tool to call
-            arguments: Arguments to pass to the tool
-            
-        Returns:
-            The tool response
-        """
-        logger.info(f"Calling tool: {tool_name}")
-        result = await self.send_request(
-            "tools/call",
-            {"name": tool_name, "arguments": arguments or {}},
-        )
-        
-        if "result" in result:
-            logger.info(f"✓ Tool '{tool_name}' executed successfully")
-            
-        return result
+        return parse_body(response)
 
 
-async def run_tests(server_url: str):
-    """Run a series of tests against the MCP server."""
+@pytest.fixture
+def client(mcp_url) -> MCPStatelessClient:
+    return MCPStatelessClient(mcp_url)
+
+
+def test_server_discover(client):
+    """server/discover works without a session or an initialize handshake."""
+    result = client.send_request("server/discover")
+    assert "result" in result, result
+    discovered = result["result"]
+    assert PROTOCOL_VERSION in discovered["supportedVersions"]
+    assert "tools" in discovered["capabilities"]
+    logger.info(f"✓ Server: {discovered.get('serverInfo', {}).get('name', 'Unknown')}")
+
+
+def test_tools_list_has_cache_hints(client):
+    """tools/list returns ttlMs and cacheScope."""
+    result = client.send_request("tools/list")["result"]
+    assert result["tools"]
+    assert isinstance(result["ttlMs"], int) and result["ttlMs"] > 0
+    assert result["cacheScope"] in ("public", "private")
+    logger.info(
+        f"✓ {len(result['tools'])} tools, ttlMs={result['ttlMs']}, cacheScope={result['cacheScope']}"
+    )
+
+
+def test_resources_and_prompts_list(client):
+    """Resources and prompts can be listed."""
+    assert client.send_request("resources/list")["result"]["resources"]
+    assert client.send_request("prompts/list")["result"]["prompts"]
+
+
+def test_call_tool(client):
+    """A tool can be called, with the Mcp-Name header naming it."""
+    result = client.send_request("tools/call", {"name": "catalog_get", "arguments": {}})
+    assert "result" in result, result
+    assert not result["result"].get("isError"), result
+
+
+def test_missing_protocol_version_header_is_rejected(client):
+    """A request without MCP-Protocol-Version gets HTTP 400."""
+    response = client.post("tools/list", **{"MCP-Protocol-Version": None})
+    assert response.status_code == 400
+
+
+def test_mismatched_method_header_is_rejected(client):
+    """A request whose Mcp-Method header disagrees with the body gets HTTP 400."""
+    response = client.post("tools/list", **{"Mcp-Method": "prompts/list"})
+    assert response.status_code == 400
+
+
+def test_mismatched_name_header_is_rejected(client):
+    """A tools/call whose Mcp-Name header disagrees with the body gets HTTP 400."""
+    response = client.post(
+        "tools/call",
+        {"name": "catalog_get", "arguments": {}},
+        **{"Mcp-Name": "category_get"},
+    )
+    assert response.status_code == 400
+
+
+def test_disallowed_origin_is_rejected(client):
+    """A browser request from an origin that is not allowed gets HTTP 403."""
+    response = client.post("tools/list", Origin="https://evil.example.com")
+    assert response.status_code == 403
+
+
+def test_loopback_origin_is_accepted(client):
+    """A browser request from localhost (for example MCP Inspector) is accepted."""
+    response = client.post("tools/list", Origin="http://localhost:6274")
+    assert response.status_code == 200
+
+
+def run_tests(server_url: str) -> bool:
+    """Run all the tests from the command line."""
     logger.info(f"Testing MCP Server at: {server_url}")
     logger.info("=" * 70)
-    
-    client = MCPStreamableHTTPClient(server_url)
-    
-    try:
-        # Test 1: Initialize
-        logger.info("\nTest 1: Initialize MCP Session")
+
+    stateless_client = MCPStatelessClient(server_url)
+    tests = [
+        test_server_discover,
+        test_tools_list_has_cache_hints,
+        test_resources_and_prompts_list,
+        test_call_tool,
+        test_missing_protocol_version_header_is_rejected,
+        test_mismatched_method_header_is_rejected,
+        test_mismatched_name_header_is_rejected,
+        test_disallowed_origin_is_rejected,
+        test_loopback_origin_is_accepted,
+    ]
+    failed = 0
+    for test in tests:
+        logger.info(f"\n{test.__name__}")
         logger.info("-" * 70)
-        init_result = await client.initialize()
-        if "error" in init_result:
-            logger.error("Failed to initialize MCP session")
-            return False
-        
-        # Test 2: List Tools
-        logger.info("\nTest 2: List Available Tools")
-        logger.info("-" * 70)
-        tools_result = await client.list_tools()
-        if "error" in tools_result:
-            logger.error("Failed to list tools")
-            return False
-        
-        # Test 3: List Resources
-        logger.info("\nTest 3: List Available Resources")
-        logger.info("-" * 70)
-        resources_result = await client.list_resources()
-        if "error" in resources_result:
-            logger.error("Failed to list resources")
-            return False
-        
-        # Test 4: List Prompts
-        logger.info("\nTest 4: List Available Prompts")
-        logger.info("-" * 70)
-        prompts_result = await client.list_prompts()
-        if "error" in prompts_result:
-            logger.error("Failed to list prompts")
-            return False
-        
-        # Test 5: Call a simple tool (catalog_get)
-        logger.info("\nTest 5: Call catalog_get Tool")
-        logger.info("-" * 70)
-        tool_result = await client.call_tool("catalog_get")
-        if "error" in tool_result:
-            logger.error("Failed to call tool")
-            return False
-        
-        logger.info("\n" + "=" * 70)
-        logger.info("✓ All tests passed!")
-        logger.info("=" * 70)
-        return True
-        
-    except Exception as e:
-        logger.error(f"\n✗ Test failed with exception: {e}")
-        import traceback
-        traceback.print_exc()
+        try:
+            test(stateless_client)
+            logger.info("✓ passed")
+        except Exception as e:
+            failed += 1
+            logger.error(f"✗ failed: {e}")
+
+    logger.info("\n" + "=" * 70)
+    if failed:
+        logger.error(f"✗ {failed} of {len(tests)} test(s) failed")
         return False
+    logger.info("✓ All tests passed!")
+    return True
 
 
 def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
-        description="Test Product Catalog MCP Server with Streamable HTTP"
+        description="Test Product Catalog MCP Server with stateless Streamable HTTP"
     )
     parser.add_argument(
         "--url",
@@ -272,15 +242,15 @@ def main():
         action="store_true",
         help="Enable verbose debug logging",
     )
-    
+
     args = parser.parse_args()
-    
+
     if args.verbose:
         logging.getLogger().setLevel(logging.DEBUG)
-    
+
     # Run the tests
-    success = asyncio.run(run_tests(args.url))
-    
+    success = run_tests(args.url)
+
     sys.exit(0 if success else 1)
 
 
