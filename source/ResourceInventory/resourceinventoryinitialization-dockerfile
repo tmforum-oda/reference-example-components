@@ -1,0 +1,6 @@
+FROM node:10.19
+COPY resourceInventoryInitializationMicroservice/implementation/package*.json /src/
+WORKDIR /src
+RUN npm install
+COPY resourceInventoryInitializationMicroservice/implementation ./
+CMD ["node", "initialization.js"]

@@ -1,0 +1,69 @@
+{
+  "api": "TMF639",
+  "envPrefix": "TMF639",
+  "versions": [
+    "v4",
+    "v5"
+  ],
+  "componentName": "resourceinventory",
+  "basePaths": {
+    "v4": "/tmf-api/resourceInventoryManagement/v4",
+    "v5": "/tmf-api/resourceInventory/v5"
+  },
+  "specFiles": {
+    "v4": "../../resourceInventoryV4Microservice/implementation/api/swagger.yaml",
+    "v5": "../../resourceInventoryV5Microservice/implementation/api/TMF639-Resource_Inventory_Management-v5.0.0.oas.yaml"
+  },
+  "resources": {
+    "resource": {
+      "v4": {
+        "path": "resource",
+        "schema": "Resource",
+        "create": "Resource_Create"
+      },
+      "v5": {
+        "path": "resource",
+        "schema": "Resource",
+        "type": "Resource",
+        "fvo": "Resource_FVO",
+        "defaults": {},
+        "lastUpdate": false
+      }
+    },
+    "physicalResource": {
+      "v4": {
+        "path": "physicalResource",
+        "schema": "PhysicalResource",
+        "create": "PhysicalResource_Create"
+      },
+      "v5": {
+        "path": "resource",
+        "schema": "PhysicalResource",
+        "type": "PhysicalResource",
+        "fvo": "PhysicalResource_FVO",
+        "defaults": {},
+        "lastUpdate": false
+      }
+    },
+    "logicalResource": {
+      "v4": {
+        "path": "logicalResource",
+        "schema": "LogicalResource",
+        "create": "LogicalResource_Create"
+      },
+      "v5": {
+        "path": "resource",
+        "schema": "LogicalResource",
+        "type": "LogicalResource",
+        "fvo": "LogicalResource_FVO",
+        "defaults": {},
+        "lastUpdate": false
+      }
+    }
+  },
+  "cleanupOrder": [
+    "resource",
+    "physicalResource",
+    "logicalResource"
+  ]
+}
