@@ -24,7 +24,7 @@ spec:
     - name: party-management
       specification:
       - url: "https://raw.githubusercontent.com/tmforum-apis/TMF632_Party/master/TMF632-Party-v4.0.0.swagger.json"
-      implementation: {{.Release.Name}}-partymanagementapi
+      implementation: {{.Release.Name}}-partymanagementapiv4
       apiType: openapi
       id: TMF632
       gatewayConfiguration:

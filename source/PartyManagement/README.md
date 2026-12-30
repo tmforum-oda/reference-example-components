@@ -88,9 +88,9 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 
 | Image | Dockerfile |
 |-------|------------|
-| `tmforumodacanvas/partymanagementapi:1.0.0` | `partymanagement-dockerfile` |
+| `tmforumodacanvas/partymanagementapi:1.0.1` | `partymanagement-dockerfile` |
 | `tmforumodacanvas/partymanagementmetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
-| `tmforumodacanvas/partymanagementinitialization:1.0.0` | `partymanagementinitialization-dockerfile` |
+| `tmforumodacanvas/partymanagementinitialization:1.1.0` | `partymanagementinitialization-dockerfile` |
 | `tmforumodacanvas/partymanagement-roleinitialization:1.0.0` | `roleinitialization-dockerfile` |
 
 To publish a change, bump the image's `version` in `dockerbuild-config.yaml` and in the chart's
