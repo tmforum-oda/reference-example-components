@@ -17,7 +17,8 @@ function connectHelper(callback) {
   const database = process.env.MONGODB_DATABASE;
   const credentials_uri = `mongodb://${process.env.MONGODB_HOST}:${process.env.MONGODB_PORT}/${database}`
   let options = {
-    useNewUrlParser: true
+    useNewUrlParser: true,
+    useUnifiedTopology: true
   };
   MongoClient.connect(credentials_uri, options, function (err, db) {
     if (err) {
@@ -112,7 +113,8 @@ function getMongoQuery(req) {
   // test for date-time in query and allow partial equality matching, e.g. ="2018-08-21"
   //
   try {
-    const requestType = getPayloadType(req);
+    // list (GET) requests have no body, so derive the type from the response, not the payload
+    const requestType = getResponseType(req);
     const properties = Object.keys(res.criteria);
 
     var typeDefinition = getTypeDefinition(requestType);
@@ -120,15 +122,28 @@ function getMongoQuery(req) {
       typeDefinition = typeDefinition.properties;
     }
 
+    // query-to-mongo converts ISO date strings into Date objects, but date-time
+    // attributes are stored as strings, so match against the raw query value
+    const rawQuery = (req instanceof Object) ? querystring.parse(req._parsedUrl.query || '') : querystring.parse(req);
+
     properties.forEach(prop => {
       var paramDef = typeDefinition[prop];
       if(paramDef!==undefined && paramDef.type === "string" && paramDef.format === "date-time") {
-        const propVal = res.criteria[prop];
+        let propVal = res.criteria[prop];
+        if(propVal instanceof Date) {
+          propVal = (typeof rawQuery[prop] === 'string') ? rawQuery[prop] : propVal.toISOString();
+        }
         // equality test if not the value is an object
         if(!(propVal instanceof Object)) {
           if(!isNaN(Date.parse(propVal))) {
             res.criteria[prop] = {$regex: '^' + propVal + '.*' };
           }
+        } else {
+          // range operators ($gt, $gte, $lt, $lte, $ne): compare as ISO 8601 strings,
+          // which order the same way as the instants they stand for (issue #87)
+          Object.keys(propVal).forEach(op => {
+            if(propVal[op] instanceof Date) propVal[op] = propVal[op].toISOString();
+          });
         }
       }
     });
@@ -174,7 +189,7 @@ function connect() {
     });
 };
 
-function sendDoc(res,code,doc) {
+function sendDoc(res, code, doc) {
   // delete internal mongo _id from all documents
   if(Array.isArray(doc)) {
     // remove _id from all documents
@@ -185,8 +200,8 @@ function sendDoc(res,code,doc) {
     delete doc._id;
   }
 
-  if(doc.href) {
-    res.setHeader('Location',  doc.href);
+  if(!Array.isArray(doc) && doc.href) {
+    res.setHeader('Location', doc.href);
   }
 
   res.statusCode = code;
@@ -195,5 +210,11 @@ function sendDoc(res,code,doc) {
 }
 
 
-module.exports = { connect, connectDb, getMongoQuery, sendDoc };
+// Attributes that start with an underscore are for the database only
+function withoutInternalAttributes(doc) {
+  return Object.keys(doc).filter(key => !key.startsWith('_'))
+    .reduce((clean, key) => Object.assign(clean, { [key]: doc[key] }), {});
+}
+
+module.exports = { connect, connectDb, getMongoQuery, sendDoc, withoutInternalAttributes };
 

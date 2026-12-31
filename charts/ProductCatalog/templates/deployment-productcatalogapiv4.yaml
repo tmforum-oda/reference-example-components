@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-prodcatapiv4
         version: {{.Values.api.versionLabel}}
     spec:
+      {{- include "productcatalog.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-prodcatapiv4
         image: {{.Values.api.image}}
@@ -48,13 +49,21 @@ spec:
           value: "{{.Values.canvasinfo.host}}" 
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}" 
+        {{- if ne (include "productcatalog.authorizationMode" .) "off" }}
+        {{- include "productcatalog.authorizationEnv" . | nindent 8 }}
+        {{- include "productcatalog.permissionsEnv" . | nindent 8 }}
+        - name: INTERNAL_LISTENER_URL
+          value: http://{{.Release.Name}}-{{.Values.component.name}}-sm:4000/listener
+        {{- end }}
+        {{- include "productcatalog.identityEnv" . | nindent 8 }}
+        {{- include "productcatalog.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always
         ports:
         - name: {{.Release.Name}}-pcapi4
           containerPort: 8080
         startupProbe:
           httpGet:
-            path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/productCatalogManagement/v4/catalog
+            path: /healthz
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5

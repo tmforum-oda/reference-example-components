@@ -32,6 +32,7 @@ Only offer this skill for an API that exists at both v4 and v5. `find-tmf-api-ve
    - **Stop.** Propose the separate rename release described in `references/chart-changes.md`, and do it as its own change and PR first.
    - Don't combine it with this work.
 3. **The specs.** Use the v4 file the component runs (`…/implementation/api/swagger.yaml`) and the official v5 OAS. `find-tmf-api-versions` gives the URL of the v5 OAS, pinned to a commit.
+4. **Access control.** Look for `utils/authorization.js` in the component's services. If there is one, tell the user before you start: the v4 merge in step 4 is partly by hand, and the v5 service needs the same checks before it is exposed (`references/v4-integration.md` and `references/v5-service.md`). Never copy a template over a file that calls `authorization`.
 
 ## Steps (retrofit and greenfield dual)
 
@@ -71,7 +72,7 @@ Run the steps from the repository root. In the commands:
    python S/apply_v4.py --service source/<C>/<x>V4Microservice/implementation --compat source/<C>/shared/<api>-compat --dockerfile source/<C>/<x>-v4-dockerfile
    ```
 
-   If it reports `anchor not found`, make that one edit by hand, as the reference page describes, then run it again. Then run `npm install` and `npm test` in the service.
+   If it says that the service checks access, merge the files it names as the reference page describes, then run it again. If it reports `anchor not found`, make that one edit by hand, as the reference page describes, then run it again. Then run `npm install` and `npm test` in the service.
    - `npm test` runs `test/compatIntegration.test.js`, which the script writes: every resource through the persistence boundary, and the startup migration. It writes the file again on every run, so add tests with the API's own data (for example a document the migration quarantines) in other files under `test/`.
    - **Example payloads.** Examples written for v4 before it stored v5 can carry v4-only attributes, which v4 now refuses with 422. Check every set the component has, for example the MCP server's `example_payloads/`, in the compat package folder:
 
@@ -87,7 +88,7 @@ Run the steps from the repository root. In the commands:
    python S/make_v5.py --spec <v5 spec> --out source/<C>/<x>V5Microservice/implementation --compat source/<C>/shared/<api>-compat --dockerfile source/<C>/<x>-v5-dockerfile
    ```
 
-   Then run `npm install` and `npm test`. The generic tests cover CRUD for every resource (with response validation), `/hub`, and events in both versions.
+   If it prints a WARNING about access checks, add them before step 6 exposes v5. Then run `npm install` and `npm test`. The generic tests cover CRUD for every resource (with response validation), `/hub`, and events in both versions.
 
 6. **Change the chart, metrics and image builds** (`references/chart-changes.md`):
 

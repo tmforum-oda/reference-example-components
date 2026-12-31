@@ -1,5 +1,7 @@
 'use strict';
 
+const {createResource} = require('../utils/writeResource');
+
 //Minimal Service with filtering (equality match only) and attribute selection
 //Error Handing Need to define a global error hqndler
 //Paging and Range based Iterator to be added
@@ -35,57 +37,7 @@ const MongoClient = require('mongodb').MongoClient;
 const assert = require('assert');
 
 exports.createCancelProductOrder = function(req, res, next) {
-  /**
-   * Creates a CancelProductOrder
-   * This operation creates a CancelProductOrder entity.
-   *
-   * cancelProductOrder CancelProductOrder_Create The CancelProductOrder to be created
-   * returns CancelProductOrder
-   **/
-
-  console.log('createCancelProductOrder :: ' + req.method + ' ' + req.url + ' ' + req.headers.host);
-
-  /* matching isRestfulCreate - argument cancelProductOrder */
-  
-  const resourceType = getResponseType(req);
-  const requestSchema = getPayloadSchema(req);
-
-  swaggerUtils.getPayload(req)
-    .then(payload => validateRequest(req, 'createCancelProductOrder', payload))
-    .then(payload => traverse(req, requestSchema, payload,[],getPayloadType(req)))
-    .then(payload => processCommonAttributes(req, resourceType, payload))
-    .then(payload => processAssignmentRules('createCancelProductOrder', payload))
-    .then(payload => {
-
-      const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
-
-      payload = swaggerUtils.updatePayloadServiceType(payload, req,'');
-
-      mongoUtils.connect().then(db => {
-        db.collection(resourceType)
-          .insertOne(payload)
-          .then(() => {
-
-            payload = cleanPayloadServiceType(payload);
-
-            sendDoc(res, 201, payload);
-            notificationUtils.publish(req,payload);
-          })
-          .catch((error) => {
-            console.log("createCancelProductOrder: error=" + error);
-            sendError(res, internalError);
-          })
-      })
-      .catch((error) => {
-        console.log("createCancelProductOrder: error=" + error);
-        sendError(res, internalError);
-      })
-    })
-    .catch( error => {
-      console.log("createCancelProductOrder: error=" + error.toString());
-      sendError(res, error);
-    });
-
+  createResource(req, res, 'createCancelProductOrder');
 };
 
 exports.listCancelProductOrder = function(req, res, next) {

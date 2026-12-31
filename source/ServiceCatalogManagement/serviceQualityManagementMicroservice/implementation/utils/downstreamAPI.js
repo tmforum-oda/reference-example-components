@@ -2,6 +2,7 @@
 // Import the JSONPath library
 const axios = require('axios');
 const https = require('https');
+const componentClient = require('./componentClient');
 const CANVAS_INFO_HOST_PORT = process.env.CANVAS_INFO_HOST_PORT;
 const CANVAS_INFO_BASEPATH = process.env.CANVAS_INFO_BASEPATH;
 const DEPENDENT_APIS_REJECT_UNAUTHORIZED_CERTIFICATES = process.env.DEPENDENT_APIS_REJECT_UNAUTHORIZED_CERTIFICATES === 'true';
@@ -9,6 +10,8 @@ const CACHE_DOWNSTREAM_APIS = process.env.CACHE_DOWNSTREAM_APIS === 'true';
 
 const CANVAS_INFO_SERVICE_INVENTORY_API = 'http://' + CANVAS_INFO_HOST_PORT + CANVAS_INFO_BASEPATH // 'http://info.canvas.svc.cluster.local/tmf-api/serviceInventoryManagement/v5/'
 const API_DEPENDENCY_NAME = process.env.API_DEPENDENCY_NAME || 'downstreamproductcatalog'; // defined in the component specification YAML file
+// By the name of the dependency, to override what the Canvas gives
+const SCOPES = JSON.parse(process.env.COMPONENT_CLIENT_SCOPES || '{}');
 let componentName = process.env.COMPONENT_NAME;
 
 let gDownstreamAPIList = [];
@@ -33,7 +36,8 @@ async function getDownstreamAPIs() {
  * This function calls the Canvas.Info Service Inventory API at info.canvas.svc.cluster.local to get the list
  * of downstream APIs to call. The Service Inventory should return a list of zero or more services or type API that
  * have a Service Characteristic of 'url'. 
- * @returns The list of downstream APIs
+ * @returns The list of downstream APIs: the url of each, and the scope to ask for in a token for it, if the
+ * Canvas gives one. Some identity providers need it
  */
 async function loadDownstreamAPIs() {
     console.log('utils/downstreamAPI/getDownstreamAPIs :: getting list of downstream APIs from ' + CANVAS_INFO_SERVICE_INVENTORY_API + 'service');
@@ -58,21 +62,15 @@ async function loadDownstreamAPIs() {
             );
             const downstreamAPIList = [];
 
-            // for each service in the apiResponse.data, check if it has a serviceCharacteristic of 'url'
-            for (const service in matchingServices) {
-                if (matchingServices[service].serviceCharacteristic) {
-                    for (const serviceCharacteristic in matchingServices[service].serviceCharacteristic) {
-                        if (matchingServices[service].serviceCharacteristic[serviceCharacteristic].name === 'url') {
-                            // ensure url ends with a / to avoid issues with concatenation
-                            if (!matchingServices[service].serviceCharacteristic[serviceCharacteristic].value.endsWith('/')) {
-                                matchingServices[service].serviceCharacteristic[serviceCharacteristic].value += '/';
-                            }
-                            // running in a Dev environment sometimes returns urls with localhost - replace this with host.docker.internal
-                            matchingServices[service].serviceCharacteristic[serviceCharacteristic].value = matchingServices[service].serviceCharacteristic[serviceCharacteristic].value.replace('localhost', 'host.docker.internal');
-                            downstreamAPIList.push(matchingServices[service].serviceCharacteristic[serviceCharacteristic].value);
-                        }
-                    }
-                }
+            for (const service of matchingServices) {
+                const valueOf = name => (service.serviceCharacteristic.find(characteristic => characteristic.name === name) || {}).value;
+                let url = valueOf('url');
+                if (!url) continue;
+                // ensure url ends with a / to avoid issues with concatenation
+                if (!url.endsWith('/')) url += '/';
+                // running in a Dev environment sometimes returns urls with localhost - replace this with host.docker.internal
+                url = url.replace('localhost', 'host.docker.internal');
+                downstreamAPIList.push({ url, scope: SCOPES[API_DEPENDENCY_NAME] || valueOf('scope') });
             }
             console.log('utils/downstreamAPI/getDownstreamAPIs :: returning ' + downstreamAPIList.length + ' downstream APIs');
 
@@ -99,18 +97,20 @@ async function listFromDownstreamAPI(resourceType) {
     console.log('utils/downstreamAPI/listFromDownstreamAPI :: resourceType =  ' + resourceType);
     const downstreamAPIList = await getDownstreamAPIs();
     let resourceList = [];
-    for (const downstreamAPI in downstreamAPIList) {
-        console.log('utils/downstreamAPI/listFromDownstreamAPI :: getting data from downstream API at ' + downstreamAPIList[downstreamAPI] + resourceType);
+    for (const downstreamAPI of downstreamAPIList) {
+        console.log('utils/downstreamAPI/listFromDownstreamAPI :: getting data from downstream API at ' + downstreamAPI.url + resourceType);
         
         try {
-            const apiResponse = await axios.get(downstreamAPIList[downstreamAPI] + resourceType, {
+            const apiResponse = await componentClient.request({
+                method: 'get',
+                url: downstreamAPI.url + resourceType,
                 timeout: 1000, // Timeout in milliseconds
                 httpsAgent: new (https.Agent)({ rejectUnauthorized: DEPENDENT_APIS_REJECT_UNAUTHORIZED_CERTIFICATES }) // Allow self-signed certificates
-            })
+            }, downstreamAPI.scope)
             console.log('utils/downstreamAPI/listFromDownstreamAPI :: received ' + apiResponse.data.length + ' records');
             resourceList = resourceList.concat(apiResponse.data);  
         } catch (AxiosError) {
-            console.log('utils/downstreamAPI/listFromDownstreamAPI :: error getting data from downstream API at ' + downstreamAPIList[downstreamAPI] + resourceType);
+            console.log('utils/downstreamAPI/listFromDownstreamAPI :: error getting data from downstream API at ' + downstreamAPI.url + resourceType);
             console.log(AxiosError.message);
         }      
     }
@@ -120,21 +120,23 @@ async function listFromDownstreamAPI(resourceType) {
 async function retrieveFromDownstreamAPI(resourceType, id) {
     console.log('utils/downstreamAPI/retrieveFromDownstreamAPI :: getting data from downstream API for resource ' + resourceType + ' and id ' + id);
     const downstreamAPIList = await getDownstreamAPIs();
-    for (const downstreamAPI in downstreamAPIList) {
-        console.log('utils/downstreamAPI/retrieveFromDownstreamAPI :: getting data from downstream API at ' + downstreamAPIList[downstreamAPI] + resourceType + '/' + id);
+    for (const downstreamAPI of downstreamAPIList) {
+        console.log('utils/downstreamAPI/retrieveFromDownstreamAPI :: getting data from downstream API at ' + downstreamAPI.url + resourceType + '/' + id);
         try {
-            const apiResponse = await axios.get(downstreamAPIList[downstreamAPI] + resourceType + '/' + id, {
+            const apiResponse = await componentClient.request({
+                method: 'get',
+                url: downstreamAPI.url + resourceType + '/' + id,
                 timeout: 1000, // Timeout in milliseconds
                 httpsAgent: new (https.Agent)({ rejectUnauthorized: DEPENDENT_APIS_REJECT_UNAUTHORIZED_CERTIFICATES }) // Allow self-signed certificates
-            })
+            }, downstreamAPI.scope)
             if (apiResponse.data) {
                 console.log('utils/downstreamAPI/retrieveFromDownstreamAPI :: received data record');
                 return apiResponse.data;
             }
         }
         catch (AxiosError) {
-            console.log('utils/downstreamAPI/retrieveFromDownstreamAPI :: error getting data from downstream API at ' + downstreamAPIList[downstreamAPI] + resourceType + '/' + id);
-            console.log(AxiosError);
+            console.log('utils/downstreamAPI/retrieveFromDownstreamAPI :: error getting data from downstream API at ' + downstreamAPI.url + resourceType + '/' + id);
+            console.log(AxiosError.message);
         }
     }
     return null

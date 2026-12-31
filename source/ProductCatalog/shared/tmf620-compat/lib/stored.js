@@ -42,6 +42,7 @@ function migrateStored(resource, stored, ctx, now) {
   const doc = r.doc;
   doc._schema = STORAGE_SCHEMA;
   if (stored._serviceType !== undefined) doc._serviceType = stored._serviceType;
+  if (stored._organization !== undefined) doc._organization = stored._organization;
   const defaulted = doc.lifecycleStatus === undefined || doc.lifecycleStatus === null;
   if (defaulted) doc.lifecycleStatus = DEFAULT_LIFECYCLE_STATUS;
   const quarantine = r.quarantined.length

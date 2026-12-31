@@ -1,7 +1,8 @@
 const mongoUtils = require('../utils/mongoUtils');
 const swaggerUtils = require('../utils/swaggerUtils');
 const {getResponseType} = require('../utils/swaggerUtils');
-const {sendDoc} = require('../utils/mongoUtils');
+const {sendDoc, withoutInternalAttributes} = require('../utils/mongoUtils');
+const authorization = require('../utils/authorization');
 const {cleanPayloadServiceType} = require('../utils/swaggerUtils');
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 
@@ -13,6 +14,7 @@ const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
  * @param {*} res - The response object
  * @returns The resource using the SendDoc function
  * @throws {TError} - If an error is encountered
+ * @throws {Error} - If an error is encountered
  */
   
 async function retrieveResource(req, res) {
@@ -32,18 +34,23 @@ async function retrieveResource(req, res) {
 
   try {
     const db = await mongoUtils.connect();
-    const doc = await db.collection(resourceType).findOne(query.criteria, query.options);
+    const visible = await authorization.visibleTo(req, db);
+    const criteria = authorization.limitCriteria(resourceType, query.criteria, visible);
+    let doc = await db.collection(resourceType).findOne(criteria, query.options);
 
     if (doc) {
-      const cleanedDoc = cleanPayloadServiceType(doc);
+      [doc] = await authorization.redact(db, resourceType, [doc], visible);
+      const cleanedDoc = cleanPayloadServiceType(withoutInternalAttributes(doc));
       sendDoc(res, 200, cleanedDoc);
     } else {
       sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, "No resource with given id found"));
     }
-  } catch(error) {
+  } catch (error) {
+    if (error instanceof TError) return sendError(res, error);
     console.log("retrieveResource: error=" + error);
     sendError(res, internalError);
   }
+
 }
 
 module.exports = { retrieveResource };

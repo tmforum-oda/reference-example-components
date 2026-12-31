@@ -11,6 +11,7 @@
 //   replace(collection, criteria, doc) -> matched count
 //   remove(collection, criteria) -> deleted count
 //   upsert(collection, criteria, fields)   set fields on the matching document, or insert one
+//   db()   the MongoDB database, for the access checks; undefined in memory
 
 function mongoStore(options) {
   const { MongoClient } = require('mongodb');
@@ -29,6 +30,7 @@ function mongoStore(options) {
   }
 
   return {
+    db,
     describe: () => `${url.replace(/\/\/[^@]*@/, '//***@')}/${database}`,
     async insert(c, doc) { await (await db()).collection(c).insertOne(doc); },
     async findOne(c, criteria) { return (await db()).collection(c).findOne(criteria); },
@@ -113,6 +115,7 @@ function memoryStore() {
   let seq = 0;
   return {
     collections,
+    db: async () => undefined,
     describe: () => 'memory',
     async insert(c, doc) { doc._id = doc._id || 'mem-' + (++seq); coll(c).push(copy(doc)); },
     async findOne(c, criteria) { const d = coll(c).find(x => matches(x, criteria)); return d ? copy(d) : null; },

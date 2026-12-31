@@ -36,6 +36,15 @@ The upgrade from chart 1.4.5 (v4 only) was also tested on a Canvas: existing v4 
 See [the BDD README](bdd/README.md) for what each kind of test covers and how to run it, and the [task list](../../../specs/87-productcatalog-tmf620-v4-v5/tasks.md) for the recorded results.
 
 
+# Testing role-based access
+
+[`access.test.js`](access.test.js) and [`organizations.test.js`](organizations.test.js) start the v4, v5 and promotion APIs with a real MongoDB on port 27017, and a stand-in for Keycloak. The [chart README](../../../charts/ProductCatalog/README.md#role-based-access) describes the rules that they check.
+
+```bash
+for api in productCatalogV4 productCatalogV5 promotionManagement; do (cd ../${api}Microservice/implementation && npm install); done
+npm test
+```
+
 # Testing the dependent API implementation
 
 The product catalog implements the optional dependency on other Product Catalogs. It federates any resources from downstream catalogs for both retrieve by ID and list operations. It does not allow any updates to the downstream product catalogs. The product catalog microservice queries a Canvas.Info API service to get details of the downstream APIs.

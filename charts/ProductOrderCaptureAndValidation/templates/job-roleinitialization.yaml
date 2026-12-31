@@ -1,3 +1,5 @@
+{{- /* The job creates the Canvas role without a token. When access is enforced, the Component declares that role instead. */ -}}
+{{- if ne (include "productordercaptureandvalidation.authorizationMode" .) "enforce" }}
 {{/*
 Role Initialization Job
 This job creates an initial 'Admin' role using either:
@@ -29,3 +31,4 @@ spec:
         imagePullPolicy: Always
       restartPolicy: OnFailure
   backoffLimit: 10
+{{- end }}

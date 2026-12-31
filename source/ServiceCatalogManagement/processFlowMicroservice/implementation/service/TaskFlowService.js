@@ -1,70 +1,48 @@
 'use strict';
 
 const mongoUtils = require('../utils/mongoUtils');
-const swaggerUtils = require('../utils/swaggerUtils');
-const notificationUtils = require('../utils/notificationUtils');
+const {sendDoc} = require('../utils/mongoUtils');
+const {patchResource, withoutInternalAttributes} = require('../utils/writeResource');
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 
 const resourceType = 'TaskFlow';
-const basePath = swaggerUtils.getResourceType(resourceType);
 
-module.exports.listTaskFlow = function(req, res, next) {
-  const processFlowId = req.swagger.params['processFlowId'].value;
-  const query = Object.assign({ processFlowId }, mongoUtils.buildQuery(req));
-  mongoUtils.connectToDatabase()
-    .then(db => db.collection(resourceType).find(query).toArray())
-    .then(docs => {
-      res.setHeader('Content-Type', 'application/json');
-      res.statusCode = 200;
-      res.end(JSON.stringify(docs));
-    })
-    .catch(error => sendError(res, new TError(TErrorEnum.INTERNAL_SERVER_ERROR, error)));
+// TMF701 has no operation to create a TaskFlow: they belong to a ProcessFlow. The id of
+// that ProcessFlow is not an attribute of the resource, so it is stored as _processFlowId.
+function parent(req) {
+  return { _processFlowId: String(req.swagger.params.processFlowId.value) };
+}
+
+function internalError(res, operation, error) {
+  console.log(operation + ': error=' + error);
+  sendError(res, new TError(TErrorEnum.INTERNAL_SERVER_ERROR, 'Internal database error'));
+}
+
+exports.listTaskFlow = async function(req, res, next) {
+  try {
+    const query = mongoUtils.getMongoQuery(req);
+    const db = await mongoUtils.connect();
+    const docs = await db.collection(resourceType)
+      .find(Object.assign(query.criteria, parent(req)), query.options).toArray();
+    sendDoc(res, 200, docs.map(withoutInternalAttributes));
+  } catch (error) {
+    internalError(res, 'listTaskFlow', error);
+  }
 };
 
-module.exports.retrieveTaskFlow = function(req, res, next) {
-  const processFlowId = req.swagger.params['processFlowId'].value;
-  const id = req.swagger.params['id'].value;
-  mongoUtils.connectToDatabase()
-    .then(db => db.collection(resourceType).findOne({ processFlowId, id }))
-    .then(doc => {
-      if (!doc) {
-        sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, 'Not Found'));
-      } else {
-        res.setHeader('Content-Type', 'application/json');
-        res.statusCode = 200;
-        res.end(JSON.stringify(doc));
-      }
-    })
-    .catch(error => sendError(res, new TError(TErrorEnum.INTERNAL_SERVER_ERROR, error)));
+exports.retrieveTaskFlow = async function(req, res, next) {
+  try {
+    const query = mongoUtils.getMongoQuery(req);
+    const criteria = Object.assign({ id: String(req.swagger.params.id.value) }, parent(req));
+    const db = await mongoUtils.connect();
+    const doc = await db.collection(resourceType).findOne(criteria, query.options);
+    if (!doc) return sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, 'No resource with given id found'));
+    sendDoc(res, 200, withoutInternalAttributes(doc));
+  } catch (error) {
+    internalError(res, 'retrieveTaskFlow', error);
+  }
 };
 
-module.exports.patchTaskFlow = function(req, res, next) {
-  const processFlowId = req.swagger.params['processFlowId'].value;
-  const id = req.swagger.params['id'].value;
-  swaggerUtils.getPayload(req)
-    .then(payload => swaggerUtils.validateRequest(req, 'patchTaskFlow', payload))
-    .then(payload => swaggerUtils.traverse(req, basePath, payload, 'patch'))
-    .then(payload => {
-      mongoUtils.connectToDatabase()
-        .then(db => db.collection(resourceType).findOneAndUpdate(
-          { processFlowId, id },
-          { $set: payload },
-          { returnOriginal: false }
-        ))
-        .then(result => {
-          if (!result.value) {
-            sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, 'Not Found'));
-          } else {
-            res.setHeader('Content-Type', 'application/json');
-            res.statusCode = 200;
-            res.end(JSON.stringify(result.value));
-            notificationUtils.publish(req, res, result.value);
-          }
-        })
-        .catch(error => sendError(res, new TError(TErrorEnum.INTERNAL_SERVER_ERROR, error)));
-    })
-    .catch(error => {
-      if (error.name === 'TError') sendError(res, error);
-      else sendError(res, new TError(TErrorEnum.INTERNAL_SERVER_ERROR, error));
-    });
+exports.patchTaskFlow = function(req, res, next) {
+  patchResource(req, res, 'patchTaskFlow', parent(req));
 };
