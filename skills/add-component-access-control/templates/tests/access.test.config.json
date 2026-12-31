@@ -1,0 +1,10 @@
+{
+  "services": [
+    {
+      "dir": "{apiname}Microservice/implementation",
+      "resources": [
+        { "type": "{Resource}", "path": "/{resource}", "create": { "name": "Test" }, "patch": { "name": "Changed" } }
+      ]
+    }
+  ]
+}
