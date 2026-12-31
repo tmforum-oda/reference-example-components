@@ -25,7 +25,7 @@ REPO = SKILL.parent.parent
 sys.path.insert(0, str(SKILL / "scripts"))
 sys.path.insert(0, str(HERE))
 from instantiate import instantiate  # noqa: E402
-from make_v5 import make  # noqa: E402
+from make_v5 import access_controlled, make  # noqa: E402
 from generate_rules import generate  # noqa: E402
 from test_compat_core import run, source  # noqa: E402
 
@@ -131,6 +131,19 @@ class TMF632(V5Case):
         code, passed, detail = node_tests(service)
         self.assertEqual(code, 0, detail)
         self.assertEqual(passed, 9, detail)   # service.test.js 6, spec-query.test.js 3
+
+
+
+class AccessControlWarning(unittest.TestCase):
+    def test_names_the_services_that_check_access(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source" / "Demo"
+            out = source / "demoV5Microservice" / "implementation"
+            self.assertEqual(access_controlled(out), [])
+            utils = source / "demoV4Microservice" / "implementation" / "utils"
+            utils.mkdir(parents=True)
+            (utils / "authorization.js").touch()
+            self.assertEqual(access_controlled(out), ["demoV4Microservice"])
 
 
 if __name__ == "__main__":

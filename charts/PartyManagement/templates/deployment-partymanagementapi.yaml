@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-partymanagementapi
         version: {{.Values.api.versionLabel}}
     spec:
+      {{- include "partymanagement.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-partymanagementapi
         image: {{.Values.api.image}}
@@ -42,6 +43,8 @@ spec:
           value: "{{.Values.canvasinfo.host}}"
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}"
+        {{- include "partymanagement.identityEnv" . | nindent 8 }}
+        {{- include "partymanagement.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always
         ports:
         - name: pmapi

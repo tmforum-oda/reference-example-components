@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-promgmtapi
         version: {{.Values.promotionmgmt.versionLabel}}
     spec:
+      {{- include "productcatalog.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-promgmtapi
         image: {{.Values.promotionmgmt.image}}
@@ -38,13 +39,19 @@ spec:
           value: {{.Values.mongodb.database}}
         - name: NODE_ENV
           value: production
+        {{- if ne (include "productcatalog.authorizationMode" .) "off" }}
+        {{- include "productcatalog.authorizationEnv" . | nindent 8 }}
+        {{- include "productcatalog.permissionsEnv" . | nindent 8 }}
+        {{- end }}
+        {{- include "productcatalog.identityEnv" . | nindent 8 }}
+        {{- include "productcatalog.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always
         ports:
         - name: {{.Release.Name}}-pmapi
           containerPort: 8080
         startupProbe:
           httpGet:
-            path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/promotionManagement/v4/promotion
+            path: /healthz
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5

@@ -1,0 +1,14 @@
+{
+  "services": [
+    {
+      "dir": "productCatalogV4Microservice/implementation",
+      "resources": [
+        { "type": "Catalog", "path": "/catalog", "create": { "name": "Test" }, "patch": { "description": "Changed" } },
+        { "type": "Category", "path": "/category", "create": { "name": "Test" }, "patch": { "description": "Changed" } },
+        { "type": "ProductOffering", "path": "/productOffering", "create": { "name": "Test" }, "patch": { "description": "Changed" } },
+        { "type": "ProductSpecification", "path": "/productSpecification", "create": { "name": "Test" }, "patch": { "description": "Changed" } },
+        { "type": "ProductOfferingPrice", "path": "/productOfferingPrice", "create": { "name": "Test" }, "patch": { "description": "Changed" } }
+      ]
+    }
+  ]
+}

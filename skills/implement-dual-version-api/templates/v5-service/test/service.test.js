@@ -125,7 +125,7 @@ test('every listener gets each change once, in its own version', async () => {
   if (compat.DUAL) {
     const v4Def = compat.RESOURCES[info.key].v4Def;
     assert.strictEqual(toV4.length, 1, 'a v4 listener gets v4 events from the v5 service');
-    assert.strictEqual(toV4[0].body.eventType, v4Def + 'CreationNotification');
+    assert.strictEqual(toV4[0].body.eventType, v4Def + (((compat.CONFIG.events || {}).v4 || []).length ? 'CreateEvent' : 'CreationNotification'));
   } else {
     assert.strictEqual(toV4.length, 0, 'v5 only: no v4 events');
   }

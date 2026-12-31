@@ -1,7 +1,8 @@
 const mongoUtils = require('../utils/mongoUtils');
 const swaggerUtils = require('../utils/swaggerUtils');
 const {getResponseType} = require('../utils/swaggerUtils');
-const {sendDoc} = require('../utils/mongoUtils');
+const {sendDoc, withoutInternalAttributes} = require('../utils/mongoUtils');
+const authorization = require('../utils/authorization');
 const {cleanPayloadServiceType} = require('../utils/swaggerUtils');
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 
@@ -13,6 +14,7 @@ const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
  * @param {*} res - The response object
  * @returns The list of resources using the SendDoc function
  * @throws {TError} - If an error is encountered
+ * @throws {Error} - If an error is encountered
  */
   
 async function listResource(req, res) {
@@ -55,30 +57,54 @@ async function listResource(req, res) {
   const setLinks = function(res,query,skip,limit,totalSize) {
     const links = [];
     links.push(generateLink(query,skip,limit,"self"));
-    if(skip > 0) {
-      const prevSkip = Math.max(skip-limit,0);
-      links.push(generateLink(query,prevSkip,limit,"prev"));
+    if(limit) {
+      if(skip+limit<totalSize) {
+        if(skip+2*limit<totalSize) {
+          links.push(generateLink(query,skip+limit,limit,"next"));
+        } else {
+          links.push(generateLink(query,skip+limit,totalSize-skip-limit,"next"));
+        }
+        links.push(generateLink(query,totalSize-limit,limit,"last"));
+      } 
+      if(skip-limit>0) {
+        links.push(generateLink(query,skip-limit,limit,"prev"));
+      } else if(skip>0) {
+        links.push(generateLink(query,0,skip,"prev"));
+      }
     }
-    if(skip+limit < totalSize) {
-      links.push(generateLink(query,skip+limit,limit,"next"));
-    }
-    res.setHeader('Link', links.join(', '));
+    res.setHeader('Link',links.join(', '));
+  }
+
+  let doc = [];
+  let totalSize=0;
+  // Find some documents based on criteria plus attribute selection
+  try {
+    const db = await mongoUtils.connect()
+    const visible = await authorization.visibleTo(req, db);
+    const criteria = authorization.limitCriteria(resourceType, query.criteria, visible);
+    totalSize = await db.collection(resourceType).countDocuments(criteria);
+    doc = await db.collection(resourceType).find(criteria, query.options).toArray();
+    doc = await authorization.redact(db, resourceType, doc, visible);
+    doc = doc.map(withoutInternalAttributes);
+  } catch (error) {
+    if (error instanceof TError) return sendError(res, error);
+    console.log("listResource: error=" + error);
+    return sendError(res, internalError);
   }
 
   try {
-    const db = await mongoUtils.connect();
-    const skip = query.options.skip || 0;
-    const limit = query.options.limit || 0;
+    doc = cleanPayloadServiceType(doc);
+    res.setHeader('X-Total-Count',totalSize);
+    res.setHeader('X-Result-Count',doc.length);
+    var skip = query.options.skip!==undefined ? parseInt(query.options.skip) : 0;
+    var limit;
+    if(query.options.limit!==undefined) limit = parseInt(query.options.limit);        
+    if(limit || skip>0) setLinks(res,query,skip,limit,totalSize);
 
-    const totalSize = await db.collection(resourceType).countDocuments(query.criteria);
-    setLinks(res, query, skip, limit, totalSize);
-    res.setHeader('X-Total-Count', totalSize);
-
-    const docs = await db.collection(resourceType).find(query.criteria, query.options).toArray();
-    const cleanedDocs = docs.map(doc => cleanPayloadServiceType(doc));
-    sendDoc(res, 200, cleanedDocs);
-
-  } catch(error) {
+    var code = 200;
+    if(limit && doc.length<totalSize) code=206;
+    sendDoc(res, code, doc);
+  } catch (error) {
     console.log("listResource: error=" + error);
     sendError(res, internalError);
   }

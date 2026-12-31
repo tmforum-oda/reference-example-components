@@ -3,7 +3,8 @@
 const {getSwaggerDoc} = require('../utils/swaggerUtils');
 
 //
-// The EntryPoint is the equivalent of the home-page for the API.
+// The EntryPoint is the equivalent of the home-page for the API. When access is enforced, it shows
+// only the operations that the caller's token allows (see entrypoint in authorization.js).
 //
 
 function entrypoint(req, res) {
@@ -50,7 +51,7 @@ function entrypoint(req, res) {
       for (var pathKey in swaggerDoc.paths) {
         for (var methodKey in swaggerDoc.paths[pathKey]) {
           const operation = swaggerDoc.paths[pathKey][methodKey];
-          if (operation.operationId) {
+          if (operation.operationId && (!req.offers || req.offers(pathKey, methodKey))) {
             linksObject[operation.operationId] = {
               "href": stripTrailingSlash(basePath) + pathKey,
               "method": methodKey.toUpperCase(),
@@ -65,6 +66,7 @@ function entrypoint(req, res) {
       };
       
       res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'no-store'); // the answer depends on the token
       res.end(JSON.stringify(responseJSON, null, 2));  
     } else {
       console.log('Return 404 error for url ' + req.url);

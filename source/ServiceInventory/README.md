@@ -53,13 +53,13 @@ The microservices interact as follows:
 | `service/ServiceInventoryService.js` | MongoDB CRUD for Service — publishes events on create/patch/delete |
 | `service/EventsSubscriptionService.js` | Delegates to `notificationUtils.register` / `notificationUtils.unregister` |
 | `service/NotificationListenersClientSideService.js` | Inserts incoming event payloads into MongoDB and re-publishes |
-| `utils/` | 14 shared utility files (see below) |
+| `utils/` | Shared utility files (see below) |
 | `config.json` | `{"strict_schema": true}` |
 | `package.json` | npm dependencies |
 
 ### Shared utilities (`utils/`)
 
-These 14 files are identical across all reference components — they are copied verbatim from `source/ProductCatalog/productCatalogV4Microservice/implementation/utils/`:
+These files come from `source/ProductCatalog/productCatalogV4Microservice/implementation/utils/`, and the ones for role-based access from the `add-component-access-control` skill:
 
 | File | Purpose |
 |---|---|
@@ -72,11 +72,55 @@ These 14 files are identical across all reference components — they are copied
 | `operations.js` | `processAssignmentRules` |
 | `ruleUtils.js` | `validateRequest` |
 | `rules.js` | Schema rule definitions |
+| `writeResource.js` | Generic create, patch and delete |
+| `authorization.js` | Middleware and checks for role-based access, see below |
+| `ownership.js` | Who owns what in this API |
+| `accessToken.js` | Validates an access token and reads its roles |
+| `rolePermissions.js` | Looks up what a role may do in the TMF672 permission sets |
+| `organizationScope.js` | Works out which organization each resource belongs to |
 | `entrypoint.js` | Middleware that returns a `_links` document at the API root |
 | `errorUtils.js` | `TError`, `TErrorEnum`, `sendError` |
 | `writer.js` | HTTP response helpers |
 | `downstreamAPI.js` | Helpers for calling dependent APIs |
+| `componentClient.js` | Signs in as the component's own client at the identity provider, and adds the token to calls to other components |
+| `identityProvider.js` | Reads the identity provider's settings from the ConfigMap that the Canvas provides, and its OpenID Connect discovery document |
 | `instrumentationUtil.js` | OpenTelemetry instrumentation setup |
+
+## Role-based access
+
+The Service Inventory API can check every request against the roles in the caller's token. The files are the ones of the `add-component-access-control` skill, and work as in [Service Catalog Management](../ServiceCatalogManagement/README.md#role-based-access). Only `utils/ownership.js` is specific to this API. The chart's `security.authorization.mode` sets `AUTHORIZATION_MODE`: `off` (the default), `log` or `enforce`. The [chart README](../../charts/ServiceInventory/README.md#role-based-access) says how to turn it on and what it does not cover yet.
+
+1. **Token.** The signature, issuer, expiry and audience are checked with the issuer's public keys. The Canvas says which claim holds the roles.
+2. **Permissions.** Each role is the `involvementRole` of a TMF672 `PermissionSpecificationSet`. A permission has the `function` `Service`, the `action` `Read` or `ReadWrite`, and a characteristic named `organizationId`, with the ids of the organizations the role covers or `*` for all. Without that limit it grants nothing.
+3. **Organization.** A service belongs to the organization in its `relatedParty` that has the role `Owner` and the `@referredType` `Organization`. Another party that it names, such as the customer, gets no access from that.
+
+```json
+"relatedParty": [{ "id": "vodafone", "name": "Vodafone", "role": "Owner", "@referredType": "Organization" }]
+```
+
+| Case | Response |
+|---|---|
+| No token, or one that is invalid, expired or for another audience | 401 |
+| No role that allows the operation | 403 |
+| A list | 200 with only the permitted services, and `X-Total-Count` for those |
+| A service of another organization | 404 |
+| A new service without an owner that the role covers | 403 |
+| The keys or the permission sets cannot be read | 503 |
+
+- A service without an owner is visible only to roles for all organizations.
+- `serviceSpecification` refers to another component, which this one cannot ask who owns it. It is shown as it is stored.
+- Anything from a downstream API is visible only to roles for all organizations.
+- The entry point, at the root of the API, lists only the operations that the caller's roles allow.
+- A hub listener receives only the events that the roles of whoever registered it may read.
+- The `/listener` operations need no token. They accept an event and do nothing with it.
+
+### Tests
+
+[`tests/access.test.js`](tests/access.test.js) starts the API with a real MongoDB on port 27017, and a stand-in for Keycloak:
+
+```bash
+cd tests && npm run install:services && npm test
+```
 
 ## Building Docker images
 
@@ -86,7 +130,7 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 
 | Image | Dockerfile |
 |-------|------------|
-| `tmforumodacanvas/serviceinventoryapi:1.0.0` | `serviceinventory-dockerfile` |
+| `tmforumodacanvas/serviceinventoryapi:1.0.4` | `serviceinventory-dockerfile` |
 | `tmforumodacanvas/serviceinventorymetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
 | `tmforumodacanvas/serviceinventoryinitialization:1.0.0` | `serviceinventoryinitialization-dockerfile` |
 | `tmforumodacanvas/serviceinventory-roleinitialization:1.0.0` | `roleinitialization-dockerfile` |

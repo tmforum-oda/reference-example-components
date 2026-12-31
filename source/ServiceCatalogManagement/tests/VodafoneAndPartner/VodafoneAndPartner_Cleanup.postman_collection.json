@@ -1,0 +1,256 @@
+{
+  "info": {
+    "name": "ServiceCatalog - Vodafone and Partner Cleanup",
+    "description": "Deletes the resources that the Vodafone and Partner collection creates, matched by name, and those that earlier versions of it created. Other resources are left alone.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost/r1-servicecatalogmanagement/tmf-api/serviceCatalogManagement/v4",
+      "type": "string"
+    },
+    {
+      "key": "qualityUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Delete test data from serviceCatalog",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var names = [\"Vodafone Service Catalog\", \"Partner Service Catalog\"];",
+              "var baseUrl = pm.variables.get('baseUrl');",
+              "var token = pm.variables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "pm.test('List serviceCatalog', function() { pm.response.to.have.status(200); });",
+              "pm.response.json().filter(function(item) { return names.includes(item.name); }).forEach(function(item) {",
+              "    pm.sendRequest({ url: baseUrl + '/serviceCatalog/' + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/serviceCatalog",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "serviceCatalog"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete test data from serviceCategory",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var names = [\"Vodafone Mobile Services\", \"Vodafone IoT Services\", \"Vodafone Broadband Services\", \"Partner Security Services\", \"Partner Entertainment Services\", \"Partner Device Care Services\"];",
+              "var baseUrl = pm.variables.get('baseUrl');",
+              "var token = pm.variables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "pm.test('List serviceCategory', function() { pm.response.to.have.status(200); });",
+              "pm.response.json().filter(function(item) { return names.includes(item.name); }).forEach(function(item) {",
+              "    pm.sendRequest({ url: baseUrl + '/serviceCategory/' + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/serviceCategory",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "serviceCategory"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete test data from serviceCandidate",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var names = [\"Vodafone Mobile Voice\", \"Vodafone 5G Mobile Data\", \"Vodafone SMS Messaging\", \"Vodafone eSIM Profile\", \"Vodafone 3G Mobile Data\", \"Vodafone IoT SIM Connectivity\", \"Vodafone Fibre Access\", \"Vodafone Managed Home Wi-Fi\", \"Vodafone Home and Mobile Bundle\", \"Partner Endpoint Protection\", \"Partner Cloud Backup\", \"Partner Identity Monitoring\", \"Partner Video Streaming\", \"Partner Music Streaming\", \"Partner Entertainment Bundle\", \"Partner Screen Repair\", \"Vodafone eSIM Activation\", \"Vodafone Fibre 100 Access\", \"Vodafone Fibre 900 Access\"];",
+              "var baseUrl = pm.variables.get('baseUrl');",
+              "var token = pm.variables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "pm.test('List serviceCandidate', function() { pm.response.to.have.status(200); });",
+              "pm.response.json().filter(function(item) { return names.includes(item.name); }).forEach(function(item) {",
+              "    pm.sendRequest({ url: baseUrl + '/serviceCandidate/' + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/serviceCandidate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "serviceCandidate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete test data from serviceSpecification",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var names = [\"Vodafone Mobile Subscription Specification\", \"Vodafone Fibre Line Specification\", \"Vodafone Mobile Voice Specification\", \"Vodafone 5G Mobile Data Specification\", \"Vodafone SMS Messaging Specification\", \"Vodafone eSIM Profile Specification\", \"Vodafone 3G Mobile Data Specification\", \"Vodafone IoT SIM Connectivity Specification\", \"Vodafone Fibre Access Specification\", \"Vodafone Managed Home Wi-Fi Specification\", \"Vodafone Home and Mobile Bundle Specification\", \"Partner Endpoint Protection Specification\", \"Partner Cloud Backup Specification\", \"Partner Identity Monitoring Specification\", \"Partner Video Streaming Specification\", \"Partner Music Streaming Specification\", \"Partner Entertainment Bundle Specification\", \"Partner Screen Repair Specification\", \"Vodafone eSIM Activation Specification\", \"Vodafone Fibre 100 Access Specification\", \"Vodafone Fibre 900 Access Specification\"];",
+              "var baseUrl = pm.variables.get('baseUrl');",
+              "var token = pm.variables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "pm.test('List serviceSpecification', function() { pm.response.to.have.status(200); });",
+              "pm.response.json().filter(function(item) { return names.includes(item.name); }).forEach(function(item) {",
+              "    pm.sendRequest({ url: baseUrl + '/serviceSpecification/' + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/serviceSpecification",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "serviceSpecification"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete test data from serviceLevelSpecification",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var names = [\"Vodafone Mobile Service Level\", \"Vodafone Fibre Service Level\", \"Partner Digital Service Level\", \"Partner Repair Service Level\"];",
+              "var qualityUrl = pm.variables.get('qualityUrl');",
+              "var token = pm.variables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "pm.test('List serviceLevelSpecification', function() { pm.response.to.have.status(200); });",
+              "pm.response.json().filter(function(item) { return names.includes(item.name); }).forEach(function(item) {",
+              "    pm.sendRequest({ url: qualityUrl + '/serviceLevelSpecification/' + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{qualityUrl}}/serviceLevelSpecification",
+          "host": [
+            "{{qualityUrl}}"
+          ],
+          "path": [
+            "serviceLevelSpecification"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Delete test data from serviceLevelObjective",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var names = [\"Vodafone Mobile Data Availability\", \"Vodafone Mobile Call Setup Success\", \"Vodafone Fibre Availability\", \"Vodafone Fibre Fault Repair Time\", \"Partner Platform Availability\", \"Partner Support Response Time\", \"Partner Screen Repair Turnaround\"];",
+              "var qualityUrl = pm.variables.get('qualityUrl');",
+              "var token = pm.variables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "pm.test('List serviceLevelObjective', function() { pm.response.to.have.status(200); });",
+              "pm.response.json().filter(function(item) { return names.includes(item.name); }).forEach(function(item) {",
+              "    pm.sendRequest({ url: qualityUrl + '/serviceLevelObjective/' + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{qualityUrl}}/serviceLevelObjective",
+          "host": [
+            "{{qualityUrl}}"
+          ],
+          "path": [
+            "serviceLevelObjective"
+          ]
+        }
+      }
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// The service level API has the same address, apart from its name",
+          "if (!pm.variables.get('qualityUrl')) { pm.variables.set('qualityUrl', pm.variables.get('baseUrl').replace('serviceCatalogManagement', 'serviceQualityManagement')); }",
+          "var token = pm.variables.get('accessToken');",
+          "if (token) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + token }); }"
+        ]
+      }
+    }
+  ]
+}

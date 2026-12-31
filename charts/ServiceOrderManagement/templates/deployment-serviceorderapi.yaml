@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-serviceorderapi
         version: {{.Values.api.versionLabel}}
     spec:
+      {{- include "serviceordermanagement.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-serviceorderapi
         image: {{.Values.api.image}}
@@ -42,6 +43,8 @@ spec:
           value: "{{.Values.canvasinfo.host}}"
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}"
+        {{- include "serviceordermanagement.identityEnv" . | nindent 8 }}
+        {{- include "serviceordermanagement.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always
         ports:
         - name: {{.Release.Name}}-soapi
