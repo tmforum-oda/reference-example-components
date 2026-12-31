@@ -74,6 +74,14 @@ spec:
       port: 4000
   securityFunction:
     canvasSystemRole: {{ .Values.security.canvasSystemRole }}
+    {{- if eq (include "serviceinventory.authorizationMode" .) "enforce" }}
+    # The TMF672 API needs a token now, so these roles cannot be created through it at installation
+    componentRole:
+    - name: {{ .Values.security.canvasSystemRole }}
+      description: The role of the Canvas
+    - name: {{ required "security.authorization.administratorRole is required" .Values.security.authorization.administratorRole }}
+      description: May read and change the permission sets of every role
+    {{- end }}
     exposedAPIs:
     {{- if .Values.permissionspec.enabled }}
     - name: userrolesandpermissions

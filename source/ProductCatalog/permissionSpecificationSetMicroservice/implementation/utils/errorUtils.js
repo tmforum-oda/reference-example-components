@@ -4,7 +4,12 @@ const TErrorEnum = {
   INTERNAL_SERVER_ERROR: { "code": "500", "message": "Internal Server Error" },
   RESOURCE_NOT_FOUND: { "code": "404", "message": "Resource not found" },
   INVALID_REQUEST: { "code": "400", "message": "Invalid Request" },
-  INVALID_BODY: { "code": "400", "message": "Invalid Body" }
+  INVALID_BODY: { "code": "400", "message": "Invalid Body" },
+  MISSING_CREDENTIALS: { "code": "401", "message": "Missing credentials" },
+  INVALID_CREDENTIALS: { "code": "401", "message": "Invalid credentials" },
+  EXPIRED_CREDENTIALS: { "code": "401", "message": "Expired credentials" },
+  ACCESS_DENIED: { "code": "403", "message": "Access denied" },
+  SERVICE_UNAVAILABLE: { "code": "503", "message": "Service unavailable" }
 };
 
 class TError extends Error {

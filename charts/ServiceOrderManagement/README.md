@@ -74,7 +74,7 @@ r1-serviceordermanagement        Component   Complete
 |---|---|---|
 | `mongodb.port` | `27017` | MongoDB port |
 | `mongodb.database` | `tmf` | MongoDB database name |
-| `api.image` | `tmforumodacanvas/serviceorderapi:1.0.0` | Docker image for the TMF641 API microservice |
+| `api.image` | `tmforumodacanvas/serviceorderapi:1.0.1` | Docker image for the TMF641 API microservice |
 | `api.otlp.console.enabled` | `false` | Enable OTLP console exporter for tracing |
 | `api.otlp.protobuffCollector.enabled` | `true` | Enable OTLP protobuf collector for tracing |
 | `api.otlp.protobuffCollector.url` | `http://...` | URL of the OTLP protobuf collector |

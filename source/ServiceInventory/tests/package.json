@@ -1,0 +1,12 @@
+{
+  "name": "serviceinventory-access-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:services": "npm install --prefix ../serviceInventoryMicroservice/implementation",
+    "test": "node --test access.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

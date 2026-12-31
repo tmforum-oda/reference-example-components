@@ -6,6 +6,7 @@ import httpx
 from httpx import Timeout
 from typing import Any, List, Dict
 from dotenv import load_dotenv
+from mcp.server.lowlevel.server import request_ctx
 import os
 import warnings
 
@@ -34,12 +35,28 @@ logger.info(f"API URL: {API_URL}")
 TIMEOUT = Timeout(30.0, connect=5.0)
 
 
+def _caller_headers() -> Dict[str, str]:
+    """The Authorization header of the MCP request being handled, if it has one.
+
+    The API decides what the caller may see and change, so it needs the caller's own token.
+    """
+    try:
+        request = request_ctx.get().request
+    except LookupError:
+        return {}
+    authorization = request.headers.get("authorization") if request is not None else None
+    return {"Authorization": authorization} if authorization else {}
+
+
 async def _get(path: str, params: dict = None) -> Any:
     async with httpx.AsyncClient(verify=VALIDATE_SSL, timeout=TIMEOUT) as client:
         try:
-            resp = await client.get(f"{API_URL}{path}", params=params)
+            resp = await client.get(f"{API_URL}{path}", params=params, headers=_caller_headers())
             resp.raise_for_status()
             return resp.json()
+        except httpx.HTTPStatusError as e:
+            logger.error(f"GET {path} failed: {e}")
+            return {"error": {"status": e.response.status_code, "detail": e.response.text}}
         except Exception as e:
             logger.error(f"GET {path} failed: {e}")
             return None
@@ -48,7 +65,7 @@ async def _get(path: str, params: dict = None) -> Any:
 async def _post(path: str, data: dict) -> Any:
     async with httpx.AsyncClient(verify=VALIDATE_SSL, timeout=TIMEOUT) as client:
         try:
-            resp = await client.post(f"{API_URL}{path}", json=data)
+            resp = await client.post(f"{API_URL}{path}", json=data, headers=_caller_headers())
             resp.raise_for_status()
             return resp.json()
         except httpx.HTTPStatusError as e:
@@ -62,7 +79,7 @@ async def _post(path: str, data: dict) -> Any:
 async def _patch(path: str, data: dict) -> Any:
     async with httpx.AsyncClient(verify=VALIDATE_SSL, timeout=TIMEOUT) as client:
         try:
-            resp = await client.patch(f"{API_URL}{path}", json=data)
+            resp = await client.patch(f"{API_URL}{path}", json=data, headers=_caller_headers())
             resp.raise_for_status()
             return resp.json()
         except httpx.HTTPStatusError as e:
@@ -76,7 +93,7 @@ async def _patch(path: str, data: dict) -> Any:
 async def _delete(path: str) -> Any:
     async with httpx.AsyncClient(verify=VALIDATE_SSL, timeout=TIMEOUT) as client:
         try:
-            resp = await client.delete(f"{API_URL}{path}")
+            resp = await client.delete(f"{API_URL}{path}", headers=_caller_headers())
             resp.raise_for_status()
             return {"status": "deleted"}
         except httpx.HTTPStatusError as e:

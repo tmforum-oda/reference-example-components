@@ -1,9 +1,10 @@
-swagger: "2.0"
+swagger: '2.0'
 info:
   title: Process Flow Management
-  description: |
-    This is Swagger UI environment generated for the TMF Process Flow Management specification
-  version: "4.0.0"
+  description: 'This is Swagger UI environment generated for the TMF Process Flow Management specification
+
+    '
+  version: 4.0.0
 basePath: /tmf-api/processFlowManagement/v4/
 schemes:
   - https
@@ -20,1037 +21,1796 @@ paths:
   /processFlow:
     get:
       operationId: listProcessFlow
+      x-swagger-router-controller: ProcessFlow
       summary: List or find ProcessFlow objects
       description: This operation list or find ProcessFlow entities
       tags:
         - processFlow
-      x-swagger-router-controller: ProcessFlow
       parameters:
         - name: fields
+          description: Comma-separated properties to be provided in response
           required: false
           in: query
-          description: Comma-separated properties to be provided in response
           type: string
         - name: offset
+          description: Requested index for start of resources to be provided in response
           required: false
           in: query
-          description: Requested index for start of resources to be provided in response
           type: integer
         - name: limit
+          description: Requested number of resources to be provided in response
           required: false
           in: query
-          description: Requested number of resources to be provided in response
           type: integer
       responses:
-        "200":
+        '200':
           description: Success
+          headers:
+            X-Result-Count:
+              description: Actual number of items returned in the response body
+              type: integer
+            X-Total-Count:
+              description: Total number of items matching criteria
+              type: integer
           schema:
             type: array
             items:
-              $ref: "#/definitions/ProcessFlow"
-        "400":
+              $ref: '#/definitions/ProcessFlow'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
     post:
       operationId: createProcessFlow
+      x-swagger-router-controller: ProcessFlow
       summary: Creates a ProcessFlow
       description: This operation creates a ProcessFlow entity.
       tags:
         - processFlow
-      x-swagger-router-controller: ProcessFlow
       parameters:
         - name: processFlow
-          required: true
-          in: body
           description: The ProcessFlow to be created
+          required: true
           schema:
-            $ref: "#/definitions/ProcessFlow_Create"
+            $ref: '#/definitions/ProcessFlow_Create'
+          in: body
       responses:
-        "201":
+        '201':
           description: Created
           schema:
-            $ref: "#/definitions/ProcessFlow"
-        "400":
+            $ref: '#/definitions/ProcessFlow'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /processFlow/{id}:
     get:
       operationId: retrieveProcessFlow
+      x-swagger-router-controller: ProcessFlow
       summary: Retrieves a ProcessFlow by ID
       description: This operation retrieves a ProcessFlow entity. Attribute selection is enabled for all first level attributes.
       tags:
         - processFlow
-      x-swagger-router-controller: ProcessFlow
       parameters:
         - name: id
-          required: true
-          in: path
           description: Identifier of the ProcessFlow
+          required: true
           type: string
+          in: path
         - name: fields
-          required: false
-          in: query
           description: Comma-separated properties to provide in response
+          required: false
           type: string
+          in: query
       responses:
-        "200":
+        '200':
           description: Success
           schema:
-            $ref: "#/definitions/ProcessFlow"
-        "400":
+            $ref: '#/definitions/ProcessFlow'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
     delete:
       operationId: deleteProcessFlow
+      x-swagger-router-controller: ProcessFlow
       summary: Deletes a ProcessFlow
       description: This operation deletes a ProcessFlow entity.
       tags:
         - processFlow
-      x-swagger-router-controller: ProcessFlow
       parameters:
         - name: id
-          required: true
-          in: path
           description: Identifier of the ProcessFlow
+          required: true
           type: string
+          in: path
       responses:
-        "204":
+        '204':
           description: Deleted
-        "400":
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /processFlow/{processFlowId}/taskFlow:
     get:
       operationId: listTaskFlow
+      x-swagger-router-controller: TaskFlow
       summary: List or find TaskFlow objects
       description: This operation list or find TaskFlow entities
       tags:
         - taskFlow
-      x-swagger-router-controller: TaskFlow
       parameters:
         - name: processFlowId
-          required: true
-          in: path
           description: Identifier of the parent ProcessFlow entity
+          required: true
           type: string
+          in: path
         - name: fields
+          description: Comma-separated properties to be provided in response
           required: false
           in: query
-          description: Comma-separated properties to be provided in response
           type: string
         - name: offset
+          description: Requested index for start of resources to be provided in response
           required: false
           in: query
-          description: Requested index for start of resources to be provided in response
           type: integer
         - name: limit
+          description: Requested number of resources to be provided in response
           required: false
           in: query
-          description: Requested number of resources to be provided in response
           type: integer
       responses:
-        "200":
+        '200':
           description: Success
+          headers:
+            X-Result-Count:
+              description: Actual number of items returned in the response body
+              type: integer
+            X-Total-Count:
+              description: Total number of items matching criteria
+              type: integer
           schema:
             type: array
             items:
-              $ref: "#/definitions/TaskFlow"
-        "400":
+              $ref: '#/definitions/TaskFlow'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /processFlow/{processFlowId}/taskFlow/{id}:
     get:
       operationId: retrieveTaskFlow
+      x-swagger-router-controller: TaskFlow
       summary: Retrieves a TaskFlow by ID
       description: This operation retrieves a TaskFlow entity. Attribute selection is enabled for all first level attributes.
       tags:
         - taskFlow
-      x-swagger-router-controller: TaskFlow
       parameters:
         - name: processFlowId
-          required: true
-          in: path
           description: Identifier of the parent ProcessFlow entity
-          type: string
-        - name: id
           required: true
+          type: string
           in: path
+        - name: id
           description: Identifier of the TaskFlow
+          required: true
           type: string
+          in: path
         - name: fields
-          required: false
-          in: query
           description: Comma-separated properties to provide in response
+          required: false
           type: string
+          in: query
       responses:
-        "200":
+        '200':
           description: Success
           schema:
-            $ref: "#/definitions/TaskFlow"
-        "400":
+            $ref: '#/definitions/TaskFlow'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
     patch:
       operationId: patchTaskFlow
+      x-swagger-router-controller: TaskFlow
       summary: Updates partially a TaskFlow
       description: This operation updates partially a TaskFlow entity.
       tags:
         - taskFlow
-      x-swagger-router-controller: TaskFlow
       parameters:
         - name: processFlowId
-          required: true
-          in: path
           description: Identifier of the parent ProcessFlow entity
-          type: string
-        - name: id
           required: true
+          type: string
           in: path
+        - name: id
           description: Identifier of the TaskFlow
-          type: string
-        - name: taskFlow
           required: true
-          in: body
+          type: string
+          in: path
+        - name: taskFlow
           description: The TaskFlow to be updated
+          required: true
           schema:
-            $ref: "#/definitions/TaskFlow_Update"
+            $ref: '#/definitions/TaskFlow_Update'
+          in: body
       responses:
-        "200":
+        '200':
           description: Updated
           schema:
-            $ref: "#/definitions/TaskFlow"
-        "400":
+            $ref: '#/definitions/TaskFlow'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /hub:
     post:
       operationId: registerListener
+      x-swagger-router-controller: EventsSubscription
       summary: Register a listener
       description: Sets the communication endpoint address the service instance must use to deliver information about its health state, execution state, failures and metrics.
       tags:
         - events subscription
-      x-swagger-router-controller: EventsSubscription
       parameters:
         - name: data
+          schema:
+            $ref: '#/definitions/EventSubscriptionInput'
           required: true
           in: body
           description: Data containing the callback endpoint to deliver the information
-          schema:
-            $ref: "#/definitions/EventSubscriptionInput"
       responses:
-        "201":
+        '201':
           description: Subscribed
           schema:
-            $ref: "#/definitions/EventSubscription"
-        "400":
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
+            $ref: '#/definitions/Error'
+        '405':
           description: Method Not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
+            $ref: '#/definitions/Error'
+        '409':
           description: Conflict
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /hub/{id}:
     delete:
       operationId: unregisterListener
+      x-swagger-router-controller: EventsSubscription
       summary: Unregister a listener
       description: Resets the communication endpoint address the service instance must use to deliver information about its health state, execution state, failures and metrics.
       tags:
         - events subscription
-      x-swagger-router-controller: EventsSubscription
       parameters:
         - name: id
+          type: string
           required: true
           in: path
           description: The id of the registered listener
-          type: string
       responses:
-        "204":
+        '204':
           description: Deleted
-        "400":
-          description: Bad Request
+        '400':
+          description: Bad request
           schema:
-            $ref: "#/definitions/Error"
-        "401":
+            $ref: '#/definitions/Error'
+        '401':
           description: Unauthorized
           schema:
-            $ref: "#/definitions/Error"
-        "403":
+            $ref: '#/definitions/Error'
+        '403':
           description: Forbidden
           schema:
-            $ref: "#/definitions/Error"
-        "404":
+            $ref: '#/definitions/Error'
+        '404':
           description: Not Found
           schema:
-            $ref: "#/definitions/Error"
-        "405":
-          description: Method Not allowed
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method not allowed
           schema:
-            $ref: "#/definitions/Error"
-        "409":
-          description: Conflict
-          schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/processFlowCreateEvent:
     post:
       operationId: listenToProcessFlowCreateEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity ProcessFlowCreateEvent
       description: Example of a client listener for receiving the notification ProcessFlowCreateEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/ProcessFlowCreateEvent"
+            $ref: '#/definitions/ProcessFlowCreateEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/processFlowStateChangeEvent:
     post:
       operationId: listenToProcessFlowStateChangeEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity ProcessFlowStateChangeEvent
       description: Example of a client listener for receiving the notification ProcessFlowStateChangeEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/ProcessFlowStateChangeEvent"
+            $ref: '#/definitions/ProcessFlowStateChangeEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/processFlowDeleteEvent:
     post:
       operationId: listenToProcessFlowDeleteEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity ProcessFlowDeleteEvent
       description: Example of a client listener for receiving the notification ProcessFlowDeleteEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/ProcessFlowDeleteEvent"
+            $ref: '#/definitions/ProcessFlowDeleteEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/processFlowAttributeValueChangeEvent:
     post:
       operationId: listenToProcessFlowAttributeValueChangeEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity ProcessFlowAttributeValueChangeEvent
       description: Example of a client listener for receiving the notification ProcessFlowAttributeValueChangeEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/ProcessFlowAttributeValueChangeEvent"
+            $ref: '#/definitions/ProcessFlowAttributeValueChangeEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/taskFlowCreateEvent:
     post:
       operationId: listenToTaskFlowCreateEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity TaskFlowCreateEvent
       description: Example of a client listener for receiving the notification TaskFlowCreateEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/TaskFlowCreateEvent"
+            $ref: '#/definitions/TaskFlowCreateEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/taskFlowStateChangeEvent:
     post:
       operationId: listenToTaskFlowStateChangeEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity TaskFlowStateChangeEvent
       description: Example of a client listener for receiving the notification TaskFlowStateChangeEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/TaskFlowStateChangeEvent"
+            $ref: '#/definitions/TaskFlowStateChangeEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/taskFlowDeleteEvent:
     post:
       operationId: listenToTaskFlowDeleteEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity TaskFlowDeleteEvent
       description: Example of a client listener for receiving the notification TaskFlowDeleteEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/TaskFlowDeleteEvent"
+            $ref: '#/definitions/TaskFlowDeleteEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/taskFlowAttributeValueChangeEvent:
     post:
       operationId: listenToTaskFlowAttributeValueChangeEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity TaskFlowAttributeValueChangeEvent
       description: Example of a client listener for receiving the notification TaskFlowAttributeValueChangeEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/TaskFlowAttributeValueChangeEvent"
+            $ref: '#/definitions/TaskFlowAttributeValueChangeEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
   /listener/taskFlowInformationRequiredEvent:
     post:
       operationId: listenToTaskFlowInformationRequiredEvent
+      x-swagger-router-controller: NotificationListenersClientSide
       summary: Client listener for entity TaskFlowInformationRequiredEvent
       description: Example of a client listener for receiving the notification TaskFlowInformationRequiredEvent
       tags:
         - notification listeners (client side)
-      x-swagger-router-controller: NotificationListenersClientSide
       parameters:
         - name: data
           required: true
           in: body
           description: The event data
           schema:
-            $ref: "#/definitions/TaskFlowInformationRequiredEvent"
+            $ref: '#/definitions/TaskFlowInformationRequiredEvent'
       responses:
-        "204":
-          description: No Content
-        "400":
+        '201':
+          description: Notified
+          schema:
+            $ref: '#/definitions/EventSubscription'
+        '400':
           description: Bad Request
           schema:
-            $ref: "#/definitions/Error"
-        "500":
+            $ref: '#/definitions/Error'
+        '401':
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/Error'
+        '403':
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/Error'
+        '404':
+          description: Not Found
+          schema:
+            $ref: '#/definitions/Error'
+        '405':
+          description: Method Not allowed
+          schema:
+            $ref: '#/definitions/Error'
+        '409':
+          description: Conflict
+          schema:
+            $ref: '#/definitions/Error'
+        '500':
           description: Internal Server Error
           schema:
-            $ref: "#/definitions/Error"
+            $ref: '#/definitions/Error'
 definitions:
+  Any: {}
+  ChannelRef:
+    type: object
+    description: The channel to which the resource reference to. e.g. channel for selling product offerings, channel for opening a trouble ticket etc..
+    properties:
+      id:
+        type: string
+        description: Unique identifier of a related entity.
+      href:
+        type: string
+        description: Reference of the related entity.
+      name:
+        type: string
+        description: Name of the channel.
+      '@baseType':
+        type: string
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
+        type: string
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
+        type: string
+        description: When sub-classing, this defines the sub-class entity name
+      '@referredType':
+        type: string
+        description: The actual type of the target instance when needed for disambiguation.
+    required:
+      - id
+  Characteristic:
+    type: object
+    description: Describes a given characteristic of an object or entity through a name/value pair.
+    required:
+      - name
+      - value
+    properties:
+      name:
+        type: string
+        description: Name of the characteristic
+      valueType:
+        type: string
+        description: Data type of the value of the characteristic
+      value:
+        $ref: '#/definitions/Any'
+        description: The value of the characteristic
+      '@baseType':
+        type: string
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
+        type: string
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
+        type: string
+        description: When sub-classing, this defines the sub-class entity name
+  EntityRef:
+    type: object
+    description: Entity reference schema to be use for all entityRef class.
+    properties:
+      id:
+        type: string
+        description: Unique identifier of a related entity.
+      href:
+        type: string
+        description: Reference of the related entity.
+      name:
+        type: string
+        description: Name of the related entity.
+      '@baseType':
+        type: string
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
+        type: string
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
+        type: string
+        description: When sub-classing, this defines the sub-class entity name
+      '@referredType':
+        type: string
+        description: The actual type of the target instance when needed for disambiguation.
+    required:
+      - id
   ProcessFlow:
     type: object
     properties:
       id:
         type: string
-        description: Unique identifier of the ProcessFlow
+        description: Identifier of the Process flow
       href:
         type: string
-        description: Hyperlink reference
-      description:
+        description: Reference of the ProcessFlow
+      processFlowDate:
         type: string
-        description: Description of the ProcessFlow
-      name:
+        format: date-time
+        description: Is the date when the processFlow was created in basse (timestamp)
+      processFlowSpecification:
         type: string
-        description: Name of the ProcessFlow
-      state:
-        type: string
-        description: State of the ProcessFlow (acknowledged, inProgress, cancelled, completed, failed, paused, pendingCancellation)
+        description: Specification of the processFlow.
+      channel:
+        type: array
+        items:
+          $ref: '#/definitions/ChannelRef'
+        description: A list of channel(s) where this processFlow is executed
+      characteristic:
+        type: array
+        items:
+          $ref: '#/definitions/Characteristic'
+        description: A list of characteristic(s) associated to this processFlow
+      relatedEntity:
+        type: array
+        items:
+          $ref: '#/definitions/RelatedEntity'
+        description: A list of related entity(ies) to this processFlow
       relatedParty:
         type: array
         items:
-          $ref: "#/definitions/RelatedParty"
+          $ref: '#/definitions/RelatedParty'
+        description: A list of related party(ies) to this processFlow
+      state:
+        $ref: '#/definitions/ProcessFlowStateType'
+        description: 'State of the ProcessFlow: described in the state machine diagram.'
       taskFlow:
         type: array
         items:
-          $ref: "#/definitions/TaskFlow"
-      processFlowSpecification:
-        $ref: "#/definitions/ProcessFlowSpecificationRef"
-      characteristic:
-        type: array
-        items:
-          $ref: "#/definitions/Characteristic"
-      "@baseType":
+          $ref: '#/definitions/TaskFlowRef'
+        description: A list of taskflow related to this processFlow
+      '@baseType':
         type: string
         description: When sub-classing, this defines the super-class
-      "@schemaLocation":
+      '@schemaLocation':
         type: string
+        format: uri
         description: A URI to a JSON-Schema file that defines additional attributes and relationships
-      "@type":
+      '@type':
         type: string
-        description: When sub-classing, this defines the sub-class Extensible name
+        description: When sub-classing, this defines the sub-class entity name
   ProcessFlow_Create:
     type: object
+    description: '
+
+      Skipped properties: id,href,state,taskFlow,processFlowDate'
     required:
       - processFlowSpecification
     properties:
-      description:
+      processFlowSpecification:
         type: string
-      name:
-        type: string
-      relatedParty:
+        description: Specification of the processFlow.
+      channel:
         type: array
         items:
-          $ref: "#/definitions/RelatedParty"
-      processFlowSpecification:
-        $ref: "#/definitions/ProcessFlowSpecificationRef"
+          $ref: '#/definitions/ChannelRef'
+        description: A list of channel(s) where this processFlow is executed
       characteristic:
         type: array
         items:
-          $ref: "#/definitions/Characteristic"
-      "@baseType":
+          $ref: '#/definitions/Characteristic'
+        description: A list of characteristic(s) associated to this processFlow
+      relatedEntity:
+        type: array
+        items:
+          $ref: '#/definitions/RelatedEntity'
+        description: A list of related entity(ies) to this processFlow
+      relatedParty:
+        type: array
+        items:
+          $ref: '#/definitions/RelatedParty'
+        description: A list of related party(ies) to this processFlow
+      '@baseType':
         type: string
-      "@schemaLocation":
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
         type: string
-      "@type":
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
         type: string
+        description: When sub-classing, this defines the sub-class entity name
+  ProcessFlowStateType:
+    type: string
+    description: Valid values for the lifecycle state of the processFlow
+    enum:
+      - active
+      - cancelled
+      - hold
+      - completed
+  RelatedEntity:
+    type: object
+    description: A reference to an entity, where the type of the entity is not known in advance.
+    required:
+      - '@referredType'
+      - id
+      - role
+    properties:
+      id:
+        type: string
+        description: Unique identifier of a related entity.
+      href:
+        type: string
+        description: Reference of the related entity.
+      name:
+        type: string
+        description: Name of the related entity.
+      role:
+        type: string
+        description: The role of an entity.
+      '@baseType':
+        type: string
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
+        type: string
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
+        type: string
+        description: When sub-classing, this defines the sub-class entity name
+      '@referredType':
+        type: string
+        description: The actual type of the target instance when needed for disambiguation.
+  RelatedParty:
+    type: object
+    description: Related Entity reference. A related party defines party or party role linked to a specific entity.
+    required:
+      - '@referredType'
+      - id
+    properties:
+      id:
+        type: string
+        description: Unique identifier of a related entity.
+      href:
+        type: string
+        description: Reference of the related entity.
+      name:
+        type: string
+        description: Name of the related entity.
+      role:
+        type: string
+        description: Role played by the related party
+      '@baseType':
+        type: string
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
+        type: string
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
+        type: string
+        description: When sub-classing, this defines the sub-class entity name
+      '@referredType':
+        type: string
+        description: The actual type of the target instance when needed for disambiguation.
   TaskFlow:
     type: object
     properties:
       id:
         type: string
+        description: Identifier of the taskFlow
       href:
         type: string
-      description:
+        description: Reference of the taskFlow
+      completionMethod:
         type: string
-      name:
+        description: TaskFlow completion method.
+      isMandatory:
+        type: boolean
+        description: Indicate mandatory TaskFlow.
+      priority:
+        type: integer
+        description: TaskFlow priority.
+      taskFlowSpecification:
         type: string
-      state:
-        type: string
+        description: Specification of the taskFlow.
+      channel:
+        type: array
+        items:
+          $ref: '#/definitions/ChannelRef'
+        description: A list of channel(s) where this taskFlow is executed
+      characteristic:
+        type: array
+        items:
+          $ref: '#/definitions/Characteristic'
+        description: A list of characteristic(s) associated to this taskFlow
+      relatedEntity:
+        type: array
+        items:
+          $ref: '#/definitions/RelatedEntity'
+        description: A list of related entity(ies) to this taskFlow
       relatedParty:
         type: array
         items:
-          $ref: "#/definitions/RelatedParty"
-      characteristic:
+          $ref: '#/definitions/RelatedParty'
+        description: A list of related party(ies) to this task
+      state:
+        $ref: '#/definitions/TaskFlowStateType'
+        description: 'State of the taskFlow: described in the state machine diagram.'
+      taskFlowRelationship:
         type: array
         items:
-          $ref: "#/definitions/Characteristic"
-      "@baseType":
+          $ref: '#/definitions/TaskFlowRelationship'
+        description: A list of taskFlows related to this taskFlow
+      '@baseType':
         type: string
-      "@schemaLocation":
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
         type: string
-      "@type":
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
         type: string
+        description: When sub-classing, this defines the sub-class entity name
   TaskFlow_Update:
     type: object
+    description: '
+
+      Skipped properties: id,href,taskFlowSpecification'
     properties:
-      description:
+      completionMethod:
         type: string
-      state:
-        type: string
+        description: TaskFlow completion method.
+      isMandatory:
+        type: boolean
+        description: Indicate mandatory TaskFlow.
+      priority:
+        type: integer
+        description: TaskFlow priority.
+      channel:
+        type: array
+        items:
+          $ref: '#/definitions/ChannelRef'
+        description: A list of channel(s) where this taskFlow is executed
       characteristic:
         type: array
         items:
-          $ref: "#/definitions/Characteristic"
-      "@baseType":
+          $ref: '#/definitions/Characteristic'
+        description: A list of characteristic(s) associated to this taskFlow
+      relatedEntity:
+        type: array
+        items:
+          $ref: '#/definitions/RelatedEntity'
+        description: A list of related entity(ies) to this taskFlow
+      relatedParty:
+        type: array
+        items:
+          $ref: '#/definitions/RelatedParty'
+        description: A list of related party(ies) to this task
+      state:
+        $ref: '#/definitions/TaskFlowStateType'
+        description: 'State of the taskFlow: described in the state machine diagram.'
+      taskFlowRelationship:
+        type: array
+        items:
+          $ref: '#/definitions/TaskFlowRelationship'
+        description: A list of taskFlows related to this taskFlow
+      '@baseType':
         type: string
-      "@schemaLocation":
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
         type: string
-      "@type":
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
         type: string
-  ProcessFlowSpecificationRef:
+        description: When sub-classing, this defines the sub-class entity name
+  TaskFlowRef:
     type: object
     properties:
       id:
         type: string
+        description: Unique identifier of a related entity.
       href:
         type: string
-      name:
+        description: Reference of the related entity.
+      '@baseType':
         type: string
-      "@baseType":
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
         type: string
-      "@schemaLocation":
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
         type: string
-      "@type":
+        description: When sub-classing, this defines the sub-class entity name
+      '@referredType':
         type: string
-      "@referredType":
-        type: string
-  RelatedParty:
-    type: object
-    properties:
-      id:
-        type: string
-      href:
-        type: string
-      name:
-        type: string
-      role:
-        type: string
-      "@baseType":
-        type: string
-      "@schemaLocation":
-        type: string
-      "@type":
-        type: string
-      "@referredType":
-        type: string
-  Characteristic:
-    type: object
-    properties:
-      name:
-        type: string
-      value:
-        type: object
-      "@baseType":
-        type: string
-      "@schemaLocation":
-        type: string
-      "@type":
-        type: string
-  EventSubscriptionInput:
-    type: object
+        description: The actual type of the target instance when needed for disambiguation.
     required:
-      - callback
+      - id
+  TaskFlowRelationship:
+    type: object
+    description: Describes relationship between taskFlow
+    required:
+      - relationshipType
+      - taskFlow
     properties:
-      callback:
+      relationshipType:
         type: string
-        description: The callback being registered
-      query:
+        description: The type of taskFlow relationship (requires, triggers, etc.)
+      taskFlow:
+        $ref: '#/definitions/TaskFlowRef'
+        description: The taskFlow being referred to
+      '@baseType':
         type: string
-        description: additional data to be sent
+        description: When sub-classing, this defines the super-class
+      '@schemaLocation':
+        type: string
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
+        type: string
+        description: When sub-classing, this defines the sub-class entity name
+  TaskFlowStateType:
+    type: string
+    description: Valid values for the lifecycle state of the taskFlow
+    enum:
+      - new
+      - active
+      - hold
+      - cancelled
+      - completed
   EventSubscription:
     type: object
+    description: Sets the communication endpoint address the service instance must use to deliver notification information
     required:
       - id
       - callback
     properties:
       id:
         type: string
+        description: Id of the listener
       callback:
         type: string
+        description: The callback being registered.
       query:
         type: string
+        description: additional data to be passed
+  EventSubscriptionInput:
+    type: object
+    description: Sets the communication endpoint address the service instance must use to deliver notification information
+    required:
+      - callback
+    properties:
+      callback:
+        type: string
+        description: The callback being registered.
+      query:
+        type: string
+        description: additional data to be passed
   ProcessFlowCreateEvent:
     type: object
+    description: The notification data structure
     properties:
       id:
         type: string
+        description: Identifier of the Process flow
+      href:
+        type: string
+        description: Reference of the ProcessFlow
       eventId:
         type: string
+        description: The identifier of the notification.
       eventTime:
         type: string
         format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
       event:
-        $ref: "#/definitions/ProcessFlowCreateEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/ProcessFlowCreateEventPayload'
   ProcessFlowCreateEventPayload:
     type: object
+    description: The event data structure
     properties:
       processFlow:
-        $ref: "#/definitions/ProcessFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/ProcessFlow'
   ProcessFlowStateChangeEvent:
     type: object
+    description: The notification data structure
     properties:
       id:
         type: string
+        description: Identifier of the Process flow
+      href:
+        type: string
+        description: Reference of the ProcessFlow
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
       event:
-        $ref: "#/definitions/ProcessFlowStateChangeEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/ProcessFlowStateChangeEventPayload'
   ProcessFlowStateChangeEventPayload:
     type: object
+    description: The event data structure
     properties:
       processFlow:
-        $ref: "#/definitions/ProcessFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/ProcessFlow'
   ProcessFlowDeleteEvent:
     type: object
+    description: The notification data structure
     properties:
       id:
         type: string
+        description: Identifier of the Process flow
+      href:
+        type: string
+        description: Reference of the ProcessFlow
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
       event:
-        $ref: "#/definitions/ProcessFlowDeleteEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/ProcessFlowDeleteEventPayload'
   ProcessFlowDeleteEventPayload:
     type: object
+    description: The event data structure
     properties:
       processFlow:
-        $ref: "#/definitions/ProcessFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/ProcessFlow'
   ProcessFlowAttributeValueChangeEvent:
     type: object
+    description: The notification data structure
     properties:
-      id:
-        type: string
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
+      fieldPath:
+        type: string
+        description: The path identifying the object field concerned by this notification.
       event:
-        $ref: "#/definitions/ProcessFlowAttributeValueChangeEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/ProcessFlowAttributeValueChangeEventPayload'
   ProcessFlowAttributeValueChangeEventPayload:
     type: object
+    description: The event data structure
     properties:
       processFlow:
-        $ref: "#/definitions/ProcessFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/ProcessFlow'
   TaskFlowCreateEvent:
     type: object
+    description: The notification data structure
     properties:
       id:
         type: string
+        description: Identifier of the Process flow
+      href:
+        type: string
+        description: Reference of the ProcessFlow
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
       event:
-        $ref: "#/definitions/TaskFlowCreateEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/TaskFlowCreateEventPayload'
   TaskFlowCreateEventPayload:
     type: object
+    description: The event data structure
     properties:
       taskFlow:
-        $ref: "#/definitions/TaskFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/TaskFlow'
   TaskFlowStateChangeEvent:
     type: object
+    description: The notification data structure
     properties:
       id:
         type: string
+        description: Identifier of the Process flow
+      href:
+        type: string
+        description: Reference of the ProcessFlow
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
       event:
-        $ref: "#/definitions/TaskFlowStateChangeEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/TaskFlowStateChangeEventPayload'
   TaskFlowStateChangeEventPayload:
     type: object
+    description: The event data structure
     properties:
       taskFlow:
-        $ref: "#/definitions/TaskFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/TaskFlow'
   TaskFlowDeleteEvent:
     type: object
+    description: The notification data structure
     properties:
       id:
         type: string
+        description: Identifier of the Process flow
+      href:
+        type: string
+        description: Reference of the ProcessFlow
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
       event:
-        $ref: "#/definitions/TaskFlowDeleteEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/TaskFlowDeleteEventPayload'
   TaskFlowDeleteEventPayload:
     type: object
+    description: The event data structure
     properties:
       taskFlow:
-        $ref: "#/definitions/TaskFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/TaskFlow'
   TaskFlowAttributeValueChangeEvent:
     type: object
+    description: The notification data structure
     properties:
-      id:
-        type: string
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
+      fieldPath:
+        type: string
+        description: The path identifying the object field concerned by this notification.
       event:
-        $ref: "#/definitions/TaskFlowAttributeValueChangeEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/TaskFlowAttributeValueChangeEventPayload'
   TaskFlowAttributeValueChangeEventPayload:
     type: object
+    description: The event data structure
     properties:
       taskFlow:
-        $ref: "#/definitions/TaskFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/TaskFlow'
   TaskFlowInformationRequiredEvent:
     type: object
+    description: The notification data structure
     properties:
-      id:
-        type: string
       eventId:
         type: string
+        description: The identifier of the notification.
+      eventTime:
+        type: string
+        format: date-time
+        description: Time of the event occurrence.
       eventType:
         type: string
+        description: The type of the notification.
+      correlationId:
+        type: string
+        description: The correlation id for this event.
+      domain:
+        type: string
+        description: The domain of the event.
+      title:
+        type: string
+        description: The title of the event.
+      description:
+        type: string
+        description: An explnatory of the event.
+      priority:
+        type: string
+        description: A priority.
+      timeOcurred:
+        type: string
+        format: date-time
+        description: The time the event occured.
+      fieldPath:
+        type: string
+        description: The path identifying the object field concerned by this notification.
       event:
-        $ref: "#/definitions/TaskFlowInformationRequiredEventPayload"
+        description: The event payload linked to the involved resource object
+        $ref: '#/definitions/TaskFlowInformationRequiredEventPayload'
   TaskFlowInformationRequiredEventPayload:
     type: object
+    description: The event data structure
     properties:
       taskFlow:
-        $ref: "#/definitions/TaskFlow"
+        description: The involved resource data for the event
+        $ref: '#/definitions/TaskFlow'
   Error:
+    description: Used when an API throws an Error, typically with a HTTP error response-code (3xx, 4xx, 5xx)
     type: object
     required:
       - code
@@ -1070,10 +1830,15 @@ definitions:
         description: HTTP Error code extension
       referenceError:
         type: string
+        format: uri
         description: URI of documentation describing the error.
-      "@baseType":
+      '@baseType':
         type: string
-      "@schemaLocation":
+        description: When sub-classing, this defines the super-class.
+      '@schemaLocation':
         type: string
-      "@type":
+        format: uri
+        description: A URI to a JSON-Schema file that defines additional attributes and relationships
+      '@type':
         type: string
+        description: When sub-classing, this defines the sub-class entity name.

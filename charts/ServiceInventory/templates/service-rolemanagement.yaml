@@ -17,7 +17,7 @@ spec:
   - port: 8080
     targetPort: {{.Release.Name}}-psapi
     name: http-{{.Release.Name}}-permissionspecapi
-  type: NodePort
+  type: {{ include "serviceinventory.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-permissionspecapi
 {{- else }}
@@ -33,7 +33,7 @@ spec:
   - port: 8080
     targetPort: {{.Release.Name}}-prapi
     name: http-{{.Release.Name}}-partyroleapi
-  type: NodePort
+  type: {{ include "serviceinventory.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-partyroleapi
 {{- end }}

@@ -198,6 +198,11 @@ function hasProperty (obj, path) {
   return (obj !== undefined);
 }
 
+// The id path parameter of the request
+function getResourceId(req) {
+  return String(req.swagger.params.id.value);
+}
+
 const SERVICE_TYPE = "service_type";
 
 function getRequestServiceType(req) {
@@ -237,6 +242,7 @@ function cleanPayloadServiceType(payload) {
 
 
 module.exports = { 
+                   getResourceId,
                    getSwaggerDoc, 
                    getTypeDefinition,
                    getResponseType, 

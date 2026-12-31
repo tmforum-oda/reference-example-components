@@ -236,7 +236,13 @@ function cleanPayloadServiceType(payload) {
 
 
 
+// The id path parameter of the request
+function getResourceId(req) {
+  return String(req.swagger.params.id.value);
+}
+
 module.exports = { 
+                   getResourceId,
                    getSwaggerDoc, 
                    getTypeDefinition,
                    getResponseType, 
