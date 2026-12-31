@@ -4,6 +4,7 @@ const mongoUtils = require('../utils/mongoUtils');
 const swaggerUtils = require('../utils/swaggerUtils');
 const {getResponseType} = require('../utils/swaggerUtils');
 const {sendDoc} = require('../utils/mongoUtils');
+const authorization = require('../utils/authorization');
 const {cleanPayloadServiceType} = require('../utils/swaggerUtils');
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 const storage = require('../utils/tmf620Storage');
@@ -49,11 +50,13 @@ async function retrieveResource(req, res) {
 
   try {
     const db = await mongoUtils.connect();
-    let doc = await db.collection(resourceType).findOne(query.criteria, query.options);
-
-
+    const visible = await authorization.visibleTo(req, db);
+    const criteria = authorization.limitCriteria(resourceType, query.criteria, visible);
+    let doc = await db.collection(resourceType).findOne(criteria, query.options);
 
     if (doc) {
+      // The rules are about the stored format, so this comes before the translation to v4
+      [doc] = await authorization.redact(db, resourceType, [doc], visible);
       if (resource) {
         const view = storage.toV4View(resource, doc);
         const warnings = storage.warningCollector(resource, 'read');
@@ -63,6 +66,9 @@ async function retrieveResource(req, res) {
       }
       const cleanedDoc = cleanPayloadServiceType(doc);
       sendDoc(res, 200, cleanedDoc);
+    } else if (authorization.isLimited(req)) {
+      // The owner of a downstream resource is not known here, so a limited caller does not get it
+      sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, "No resource with given id found"));
     } else {
 
       // query downstream APIs for this resource
@@ -84,6 +90,7 @@ async function retrieveResource(req, res) {
       
     }
   } catch (error) {
+    if (error instanceof TError) return sendError(res, error);
     console.log("retrieveResource: error=" + error);
     sendError(res, internalError);
   }

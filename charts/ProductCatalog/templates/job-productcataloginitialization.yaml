@@ -1,3 +1,5 @@
+{{- /* The job registers the metrics listener without a token. When access is enforced, the API is configured with that listener instead. */ -}}
+{{- if ne (include "productcatalog.authorizationMode" .) "enforce" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -26,3 +28,4 @@ spec:
         imagePullPolicy: Always
       restartPolicy: OnFailure
   backoffLimit: 10
+{{- end }}

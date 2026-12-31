@@ -10,7 +10,7 @@ spec:
   - port: 8080
     targetPort: {{.Release.Name}}-pmapi
     name: http-{{.Release.Name}}-promgmtapi
-  type: NodePort
+  type: {{ include "productcatalog.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-promgmtapi
 
