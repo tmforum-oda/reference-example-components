@@ -134,7 +134,7 @@ images:
 
   # ProductInventory
   - name: productinventoryapi
-    version: 1.0.1
+    version: 1.0.4
     context: source/ProductInventory
     dockerfile: productinventory-dockerfile
     paths:
@@ -267,7 +267,7 @@ images:
 
   # ServiceInventory
   - name: serviceinventoryapi
-    version: 1.0.1
+    version: 1.0.4
     context: source/ServiceInventory
     dockerfile: serviceinventory-dockerfile
     paths:

@@ -11,6 +11,6 @@ spec:
   - port: {{.Values.mongodb.port}}
     targetPort: {{.Release.Name}}-mongodb
     name: tcp-{{.Release.Name}}-mongodb
-  type: NodePort
+  type: {{ include "serviceinventory.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-mongodb
