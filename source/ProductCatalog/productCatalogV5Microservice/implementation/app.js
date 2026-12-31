@@ -12,6 +12,7 @@ const { specForComponent, basePathFor, listOperations, toExpressPath, validatorS
 const { sendError, fromValidationError } = require('./utils/tmfError');
 const { handlerLookup } = require('./handlers');
 const { createHandlers } = require('./handlers/resources');
+const authorization = require('./utils/authorization');
 
 const JSON_TYPES = [
   'application/json',
@@ -30,14 +31,34 @@ function createApp(options) {
   const app = express();
 
   app.disable('x-powered-by');
+
+  // For the startup probe, which has no token. The gateway does not expose this path.
+  app.get('/healthz', (req, res) => {
+    Promise.resolve(options.store ? options.store.db().then(db => db && db.command({ ping: 1 })) : undefined)
+      .then(() => 200, () => 503).then(status => res.status(status).end());
+  });
+
+  // Before the body is read or validated, so that a caller without access learns nothing from it.
+  // authorization.js reads what the v4 API's framework puts in req.swagger
+  const access = express.Router();
+  for (const op of listOperations(spec)) {
+    access[op.method](toExpressPath(op.path), (req, res, next) => {
+      req.swagger = { apiPath: op.path, operation: op, operationPath: ['paths', op.path, op.method] };
+      authorization.middleware(req, res, next);
+    });
+  }
+  app.use(basePath, access);
+
   app.use(express.json({ type: JSON_TYPES, limit: '1mb' }));
 
   // Entry point: links to every operation, like the v4 API's entry point
-  app.get([basePath, basePath + '/'], (req, res) => {
+  app.get([basePath, basePath + '/'], authorization.entrypoint, (req, res) => {
     const links = { self: { href: basePath, title: spec.info.title, version: spec.info.version } };
     for (const op of listOperations(spec)) {
+      if (req.offers && !req.offers(op.path, op.method)) continue;
       links[op.operationId] = { href: basePath + op.path, method: op.method.toUpperCase() };
     }
+    res.set('Cache-Control', 'no-store');   // the answer depends on the token
     res.json({ _links: links });
   });
 

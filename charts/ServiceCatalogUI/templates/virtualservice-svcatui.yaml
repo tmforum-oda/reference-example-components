@@ -1,0 +1,25 @@
+{{- if and .Values.gateway.enabled (not (include "servicecatalogui.usesExposedUI" .)) }}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ .Release.Name }}-svcatui
+  labels:
+    app: {{ .Release.Name }}-svcatui
+    {{- if .Values.component.enabled }}
+    oda.tmforum.org/componentName: {{ include "servicecatalogui.componentName" . }}
+    {{- end }}
+spec:
+  hosts: [{{ .Values.gateway.host | quote }}]
+  gateways: [{{ .Values.gateway.name }}]
+  http:
+  - match:
+    - uri:
+        exact: {{ include "servicecatalogui.basePath" . | default "/" }}
+    - uri:
+        prefix: {{ include "servicecatalogui.basePath" . }}/
+    route:
+    - destination:
+        host: {{ .Release.Name }}-svcatui
+        port:
+          number: {{ .Values.service.port }}
+{{- end }}

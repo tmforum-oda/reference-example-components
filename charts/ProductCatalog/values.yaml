@@ -50,12 +50,51 @@ component:
     enabled: true
 security:
   canvasSystemRole: canvasRole
+  # Role-based access to the APIs of this component. See the README.
+  authorization:
+    # "off", "log" (record what enforcing would do, and refuse nothing) or "enforce"
+    mode: "off"
+    # The only role that may change the permission sets in the TMF672 API. It can always read them all
+    administratorRole: permissionsAdministrator
+    # The rest describes the identity provider. Leave it empty: the Canvas's identity operator writes
+    # these settings to a ConfigMap, and the APIs read them there. A value here overrides the
+    # ConfigMap, for a Canvas that does not write it
+    #
+    # The ConfigMap. Defaults to <release name>-<component name>-identity
+    configMapName: ""
+    # The "iss" claim of the tokens. Separate several values with commas
+    issuer: ""
+    # The provider's OpenID Connect discovery document, as the pods reach it. Defaults to
+    # <issuer>/.well-known/openid-configuration
+    discoveryUrl: ""
+    # Where the public keys are, if it is not the address in the discovery document
+    jwksUrl: ""
+    # The claim that holds the roles of the caller. Dots lead into nested claims. Defaults to roles
+    rolesClaim: ""
+    # The value that the "aud" claim must contain. Defaults to <release name>-<component name>
+    audience: ""
+  # The client that the Canvas creates for this component at the identity provider. The component signs
+  # in with it to call other components, which decide what its roles allow
+  componentClient:
+    # The Secret with client_id and client_secret, which the Canvas's credentials operator creates.
+    # Defaults to <release name>-<component name>-secret
+    secretName: ""
+    # The rest overrides what the Canvas says about the identity provider. Leave it empty
+    #
+    # The token endpoint, if it is not the one in the discovery document
+    tokenUrl: ""
+    # Some providers need a scope that says which API a token is for. This is the one for this
+    # component's own APIs
+    scope: ""
+    # The scope for each API that the component calls, by the name of the dependent API:
+    # downstreamproductcatalog
+    scopes: {}
 mongodb:
   port: 27017
   database: tmf
 api:
-  image: tmforumodacanvas/productcatalogapi:1.1.0
-  versionLabel: productcatalogapi-1.1.0
+  image: tmforumodacanvas/productcatalogapi:1.1.2
+  versionLabel: productcatalogapi-1.1.2
   otlp:
     console:
       enabled: false
@@ -63,8 +102,8 @@ api:
       enabled: true
       url: http://observability-opentelemetry-collector.monitoring.svc.cluster.local:4318/v1/traces
 apiv5:
-  image: tmforumodacanvas/productcatalogapiv5:1.0.0
-  versionLabel: productcatalogapiv5-1.0.0
+  image: tmforumodacanvas/productcatalogapiv5:1.0.2
+  versionLabel: productcatalogapiv5-1.0.2
   otlp:
     console:
       enabled: false
@@ -81,13 +120,13 @@ partyrole:
   image: tmforumodacanvas/partyroleapi:1.0.0
   versionLabel: partyroleapi-1.0.0
 permissionspec:
-  image: tmforumodacanvas/permissionspecapi:1.0.0
-  versionLabel: permissionspecapi-1.0.0
+  image: tmforumodacanvas/permissionspecapi:1.0.5
+  versionLabel: permissionspecapi-1.0.5
   # Set to true to use permissionspec API instead of partyrole API
   enabled: true
 promotionmgmt:
-  image: tmforumodacanvas/promotionmgmtapi:1.0.0
-  versionLabel: promotionmgmtapi-1.0.0
+  image: tmforumodacanvas/promotionmgmtapi:1.0.2
+  versionLabel: promotionmgmtapi-1.0.2
   otlp:
     console:
       enabled: false

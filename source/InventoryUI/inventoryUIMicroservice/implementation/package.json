@@ -1,0 +1,35 @@
+{
+  "name": "inventoryui",
+  "version": "1.0.0",
+  "description": "A web interface for viewing and editing the products and services that customers have.",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "start": "node server/index.js",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "6.0.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/context-async-hooks": "3.2.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
+    "@opentelemetry/propagator-b3": "3.2.0",
+    "@opentelemetry/resources": "3.2.0",
+    "@opentelemetry/sdk-trace": "3.2.0",
+    "prom-client": "15.1.3"
+  }
+}

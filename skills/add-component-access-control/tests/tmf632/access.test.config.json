@@ -1,0 +1,4 @@
+{"services": [{"dir": "partyManagementMicroservice/implementation", "resources": [
+  {"type": "Individual", "path": "/individual", "create": {"givenName": "Ann", "familyName": "Test"}, "patch": {"familyName": "Changed"}},
+  {"type": "Organization", "path": "/organization", "create": {"tradingName": "Test"}, "patch": {"tradingName": "Changed"}}
+]}]}

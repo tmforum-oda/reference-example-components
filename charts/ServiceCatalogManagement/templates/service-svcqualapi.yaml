@@ -10,6 +10,6 @@ spec:
   - port: 8080
     targetPort: {{.Release.Name}}-sqapi
     name: http-{{.Release.Name}}-svcqualapi
-  type: NodePort
+  type: {{ include "servicecatalogmanagement.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-svcqualapi
