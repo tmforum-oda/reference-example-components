@@ -1,0 +1,11 @@
+{
+  "name": "{componentnamelower}-access-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test access.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

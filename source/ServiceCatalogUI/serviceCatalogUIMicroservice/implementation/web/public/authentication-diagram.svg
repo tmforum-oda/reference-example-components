@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="736" height="1022" viewBox="0 0 736 1022" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">How authentication works</title>
+  <desc id="desc">Your browser signs in at the identity provider and gets a session cookie. The interface keeps the tokens, adds the access token to each call, and renews it. The component checks the token and the roles on every call.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#16263d"/></marker></defs>
+  <rect width="736" height="1022" fill="#fff"/>
+  <path d="M88 56V1010" stroke="#c3cedb" stroke-width="1.5"/>
+  <path d="M275 56V1010" stroke="#c3cedb" stroke-width="1.5"/>
+  <path d="M462 56V1010" stroke="#c3cedb" stroke-width="1.5"/>
+  <path d="M648 56V1010" stroke="#c3cedb" stroke-width="1.5"/>
+  <rect x="0" y="84" width="736" height="30" fill="#e4eaf1"/>
+  <rect x="0" y="540" width="736" height="30" fill="#e4eaf1"/>
+  <rect x="0" y="878" width="736" height="30" fill="#e4eaf1"/>
+  <rect x="10" y="14" width="156" height="42" rx="3" fill="#fff" stroke="#16263d"/>
+  <text x="88" y="40" font-size="15" fill="#16263d" text-anchor="middle" font-weight="600">Your browser</text>
+  <rect x="197" y="14" width="156" height="42" rx="3" fill="#16263d" stroke="#16263d"/>
+  <text x="275" y="40" font-size="15" fill="#fff" text-anchor="middle" font-weight="600">This interface</text>
+  <rect x="384" y="14" width="156" height="42" rx="3" fill="#e7defa" stroke="#4b2391"/>
+  <text x="462" y="40" font-size="15" fill="#4b2391" text-anchor="middle" font-weight="600">Identity provider</text>
+  <rect x="570" y="14" width="156" height="42" rx="3" fill="#d8e6f5" stroke="#0b3f78"/>
+  <text x="648" y="40" font-size="15" fill="#0b3f78" text-anchor="middle" font-weight="600">The component</text>
+  <text x="16" y="104" font-size="15" fill="#16263d" text-anchor="start" font-weight="600">Signing in</text>
+  <path d="M99 158H272" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="186" y="149" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Select Sign in</text>
+  <circle cx="88" cy="158" r="11" fill="#16263d"/>
+  <text x="88" y="162.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">1</text>
+  <path d="M99 202H459" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="275" y="193" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Sent on to sign in</text>
+  <circle cx="88" cy="202" r="11" fill="#16263d"/>
+  <text x="88" y="206.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">2</text>
+  <rect x="382" y="220" width="160" height="30" rx="3" fill="#e7defa" stroke="#4b2391"/>
+  <text x="462" y="240" font-size="13.5" fill="#4b2391" text-anchor="middle">Checks your password</text>
+  <path d="M451 294H91" fill="none" stroke="#16263d" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="275" y="285" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Sent back with a one-time code</text>
+  <circle cx="462" cy="294" r="11" fill="#16263d"/>
+  <text x="462" y="298.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">3</text>
+  <path d="M99 338H272" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="186" y="329" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">One-time code</text>
+  <circle cx="88" cy="338" r="11" fill="#16263d"/>
+  <text x="88" y="342.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">4</text>
+  <path d="M286 382H459" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="373" y="373" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Code and secret</text>
+  <circle cx="275" cy="382" r="11" fill="#16263d"/>
+  <text x="275" y="386.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">5</text>
+  <path d="M451 426H278" fill="none" stroke="#16263d" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="363" y="417" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Tokens</text>
+  <circle cx="462" cy="426" r="11" fill="#16263d"/>
+  <text x="462" y="430.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">6</text>
+  <rect x="195" y="444" width="160" height="30" rx="3" fill="#fff" stroke="#16263d"/>
+  <text x="275" y="464" font-size="13.5" fill="#16263d" text-anchor="middle">Keeps the tokens</text>
+  <path d="M264 518H91" fill="none" stroke="#16263d" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="176" y="509" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Session cookie</text>
+  <circle cx="275" cy="518" r="11" fill="#16263d"/>
+  <text x="275" y="522.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">7</text>
+  <text x="16" y="560" font-size="15" fill="#16263d" text-anchor="start" font-weight="600">How each call is checked</text>
+  <path d="M99 614H272" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="186" y="605" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Request and cookie</text>
+  <circle cx="88" cy="614" r="11" fill="#16263d"/>
+  <text x="88" y="618.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">8</text>
+  <path d="M286 658H645" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="461" y="649" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Request and your access token</text>
+  <circle cx="275" cy="658" r="11" fill="#16263d"/>
+  <text x="275" y="662.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">9</text>
+  <path d="M637 702H465" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="550" y="693" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Get public keys</text>
+  <circle cx="648" cy="702" r="11" fill="#16263d"/>
+  <text x="648" y="706.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">10</text>
+  <rect x="568" y="720" width="160" height="48" rx="3" fill="#d8e6f5" stroke="#0b3f78"/>
+  <text x="648" y="740" font-size="13.5" fill="#0b3f78" text-anchor="middle">Checks the token,</text>
+  <text x="648" y="758" font-size="13.5" fill="#0b3f78" text-anchor="middle">then your roles</text>
+  <circle cx="568" cy="744" r="11" fill="#16263d"/>
+  <text x="568" y="748.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">11</text>
+  <path d="M637 812H278" fill="none" stroke="#16263d" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="461" y="803" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Only what your roles allow</text>
+  <circle cx="648" cy="812" r="11" fill="#16263d"/>
+  <text x="648" y="816.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">12</text>
+  <path d="M264 856H91" fill="none" stroke="#16263d" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="176" y="847" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Answer</text>
+  <circle cx="275" cy="856" r="11" fill="#16263d"/>
+  <text x="275" y="860.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">13</text>
+  <text x="16" y="898" font-size="15" fill="#16263d" text-anchor="start" font-weight="600">Staying signed in</text>
+  <path d="M286 952H459" fill="none" stroke="#16263d" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="373" y="943" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Refresh token</text>
+  <circle cx="275" cy="952" r="11" fill="#16263d"/>
+  <text x="275" y="956.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">14</text>
+  <path d="M451 996H278" fill="none" stroke="#16263d" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="363" y="987" font-size="14" fill="#16263d" text-anchor="middle" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">New tokens</text>
+  <circle cx="462" cy="996" r="11" fill="#16263d"/>
+  <text x="462" y="1000.5" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">15</text>
+</svg>

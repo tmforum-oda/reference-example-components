@@ -6,7 +6,9 @@ Reusable source code files bundled with the `create-oda-component` skill. These 
 
 ```
 templates/source/
-├── utils/                                  # 14 shared Node.js utility files (copy verbatim)
+├── index.js                                # API entry point (set the default component name)
+├── tests/                                  # API tests (fill in api.test.config.json)
+├── utils/                                  # 15 shared Node.js utility files (copy verbatim)
 ├── index.html_replacement                  # Swagger UI customization (copy verbatim)
 ├── roleInitializationMicroservice/         # Role init job (copy verbatim)
 ├── openMetricsMicroservice/                # Metrics microservice (copy, customize counter name)
@@ -18,7 +20,7 @@ templates/source/
 
 ### `utils/` — Copy Verbatim
 
-Contains 14 shared utility files used by every Node.js API microservice. Copy all of them unchanged into each new microservice's `utils/` directory.
+Contains 15 shared utility files used by every Node.js API microservice. Copy all of them unchanged into each new microservice's `utils/` directory.
 
 | File | Purpose |
 |------|---------|
@@ -34,7 +36,10 @@ Contains 14 shared utility files used by every Node.js API microservice. Copy al
 | `rules.js` | Assignment rules definitions |
 | `listResource.js` | Standard list/filter/paginate operation |
 | `retrieveResource.js` | Standard single resource retrieval |
+| `writeResource.js` | Standard create, patch and delete, which publish the event |
 | `downstreamAPI.js` | Call downstream dependent APIs |
+| `identityProvider.js` | Read the identity provider's settings from the ConfigMap that the Canvas provides. Nothing here knows which product it is |
+| `componentClient.js` | Sign in as the component's own client at the identity provider, and add the token to calls to other components. Every call to another component goes through its `request` |
 | `writer.js` | Response writing helpers |
 
 ### `index.html_replacement` — Copy Verbatim

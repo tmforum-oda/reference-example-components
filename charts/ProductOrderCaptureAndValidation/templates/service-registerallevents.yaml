@@ -10,6 +10,6 @@ spec:
   ports:
   - port: 4000
     name: http-{{.Release.Name}}-{{.Values.component.name}}-sm
-  type: NodePort
+  type: {{ include "productordercaptureandvalidation.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-metricsapi

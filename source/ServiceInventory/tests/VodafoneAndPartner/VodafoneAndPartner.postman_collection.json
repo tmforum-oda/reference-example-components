@@ -1,0 +1,740 @@
+{
+  "info": {
+    "name": "ServiceInventory - Vodafone and Partner",
+    "description": "Creates services of Vodafone and Example Partner Ltd in the Service Inventory (si1), for the specifications in the Service Catalog (sc1). If the components check tokens, select an environment with the passwords first, as the README describes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost/si1-serviceinventory/tmf-api/serviceInventory/v4",
+      "type": "string"
+    },
+    {
+      "key": "sc1BaseUrl",
+      "value": "https://localhost/sc1-servicecatalogmanagement/tmf-api/serviceCatalogManagement/v4",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "keycloakToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientUrl",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Get a token",
+      "description": "Signs in to Keycloak with the passwords in the environment. Without an administratorPassword, these requests are skipped and the others have no usable token, which is fine for a component that does not check tokens. A client for the sign-in exists only while this folder runs. The token lasts five minutes with Keycloak's default settings.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('administratorPassword')) {",
+              "    console.log('No administratorPassword is set, so no token is requested');",
+              "    pm.collectionVariables.set('accessToken', '');",
+              "    pm.execution.skipRequest();",
+              "}",
+              "if (!pm.variables.get('keycloakAdminPassword')) throw new Error('Fill in keycloakAdminPassword in the environment too');"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Token for the Keycloak administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives its administrator a token', function() { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('keycloakToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "admin-cli",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{keycloakAdmin}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{keycloakAdminPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/master/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "master",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add a client for the sign-in",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clientId', 'service-inventory-postman-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client added', function() { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('clientUrl', pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicClient\": true,\n  \"directAccessGrantsEnabled\": true,\n  \"standardFlowEnabled\": false\n}"
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/admin/realms/{{realm}}/clients",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "admin",
+                "realms",
+                "{{realm}}",
+                "clients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token for the administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives the administrator a token', function() { pm.response.to.have.status(200); });",
+                  "var token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('accessToken', token);",
+                  "",
+                  "// A component accepts only tokens that name it, which Keycloak does if the user has a role on it",
+                  "var claims = JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString());",
+                  "['baseUrl', 'sc1BaseUrl'].forEach(function(name) {",
+                  "    var component = pm.variables.replaceIn('{{' + name + '}}').match(/([^/]+)\\/tmf-api\\//)[1];",
+                  "    pm.test('The token is meant for ' + component, function() { pm.expect([].concat(claims.aud)).to.include(component); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{administratorUser}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{administratorPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client removed', function() { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{clientUrl}}",
+              "host": [
+                "{{clientUrl}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Look Up Service Specifications",
+      "item": [
+        {
+          "name": "Look Up Service Specifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('List serviceSpecification', function() { pm.response.to.have.status(200); });",
+                  "// The names of the services, with the variable that holds the id of each one's specification",
+                  "var services = {\"Vodafone Mobile Voice\":\"specificationId_VodafoneMobileVoice\",\"Vodafone 5G Mobile Data\":\"specificationId_Vodafone5GMobileData\",\"Vodafone eSIM Profile\":\"specificationId_VodafoneeSIMProfile\",\"Vodafone Fibre Access\":\"specificationId_VodafoneFibreAccess\",\"Vodafone Managed Home Wi-Fi\":\"specificationId_VodafoneManagedHomeWiFi\",\"Vodafone IoT SIM Connectivity\":\"specificationId_VodafoneIoTSIMConnectivity\",\"Partner Cloud Backup\":\"specificationId_PartnerCloudBackup\",\"Partner Endpoint Protection\":\"specificationId_PartnerEndpointProtection\",\"Partner Video Streaming\":\"specificationId_PartnerVideoStreaming\",\"Partner Screen Repair\":\"specificationId_PartnerScreenRepair\"};",
+                  "var specifications = pm.response.json();",
+                  "Object.keys(services).forEach(function(name) {",
+                  "    var found = specifications.find(function(item) { return item.name === name + ' Specification'; });",
+                  "    pm.test(name + ' Specification found', function() { pm.expect(found).to.be.an('object'); });",
+                  "    if (found) pm.collectionVariables.set(services[name], found.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sc1BaseUrl}}/serviceSpecification",
+              "host": [
+                "{{sc1BaseUrl}}"
+              ],
+              "path": [
+                "serviceSpecification"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Services of Vodafone",
+      "item": [
+        {
+          "name": "Create Service - Vodafone Mobile Voice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Vodafone Mobile Voice\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"active\",\n  \"startDate\": \"2026-04-01T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": true,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_VodafoneMobileVoice}}\",\n    \"name\": \"Vodafone Mobile Voice Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"wifiCalling\",\n      \"valueType\": \"boolean\",\n      \"value\": true\n    },\n    {\n      \"name\": \"voicemail\",\n      \"valueType\": \"boolean\",\n      \"value\": true\n    },\n    {\n      \"name\": \"callBarring\",\n      \"valueType\": \"string\",\n      \"value\": \"None\"\n    },\n    {\n      \"name\": \"roaming\",\n      \"valueType\": \"boolean\",\n      \"value\": true\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"vodafone\",\n      \"name\": \"Vodafone\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-1001\",\n      \"name\": \"Example Customer 1001\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Vodafone 5G Mobile Data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Vodafone 5G Mobile Data\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"active\",\n  \"startDate\": \"2026-04-01T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": true,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_Vodafone5GMobileData}}\",\n    \"name\": \"Vodafone 5G Mobile Data Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"dataAllowance\",\n      \"valueType\": \"integer\",\n      \"value\": 250\n    },\n    {\n      \"name\": \"maxDownloadSpeed\",\n      \"valueType\": \"integer\",\n      \"value\": 1000\n    },\n    {\n      \"name\": \"apn\",\n      \"valueType\": \"string\",\n      \"value\": \"internet.example\"\n    },\n    {\n      \"name\": \"overLimitAction\",\n      \"valueType\": \"string\",\n      \"value\": \"Reduce speed\"\n    },\n    {\n      \"name\": \"roaming\",\n      \"valueType\": \"boolean\",\n      \"value\": true\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"vodafone\",\n      \"name\": \"Vodafone\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-1001\",\n      \"name\": \"Example Customer 1001\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Vodafone eSIM Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Vodafone eSIM Profile\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"active\",\n  \"startDate\": \"2026-04-01T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": true,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_VodafoneeSIMProfile}}\",\n    \"name\": \"Vodafone eSIM Profile Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"eid\",\n      \"valueType\": \"string\",\n      \"value\": \"89049032000000000000000000001234\"\n    },\n    {\n      \"name\": \"deliveryMethod\",\n      \"valueType\": \"string\",\n      \"value\": \"QR code\"\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"vodafone\",\n      \"name\": \"Vodafone\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-1001\",\n      \"name\": \"Example Customer 1001\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Vodafone Fibre Access",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Vodafone Fibre Access\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"active\",\n  \"startDate\": \"2026-04-03T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": true,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_VodafoneFibreAccess}}\",\n    \"name\": \"Vodafone Fibre Access Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"installationAddressId\",\n      \"valueType\": \"string\",\n      \"value\": \"address-1001\"\n    },\n    {\n      \"name\": \"downloadSpeed\",\n      \"valueType\": \"integer\",\n      \"value\": 900\n    },\n    {\n      \"name\": \"uploadSpeed\",\n      \"valueType\": \"integer\",\n      \"value\": 100\n    },\n    {\n      \"name\": \"staticIpAddress\",\n      \"valueType\": \"boolean\",\n      \"value\": true\n    },\n    {\n      \"name\": \"installationDate\",\n      \"valueType\": \"date\",\n      \"value\": \"2026-04-03\"\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"vodafone\",\n      \"name\": \"Vodafone\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-1002\",\n      \"name\": \"Example Customer 1002\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Vodafone Managed Home Wi-Fi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Vodafone Managed Home Wi-Fi\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"active\",\n  \"startDate\": \"2026-04-03T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": true,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_VodafoneManagedHomeWiFi}}\",\n    \"name\": \"Vodafone Managed Home Wi-Fi Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"installationAddressId\",\n      \"valueType\": \"string\",\n      \"value\": \"address-1001\"\n    },\n    {\n      \"name\": \"ssid\",\n      \"valueType\": \"string\",\n      \"value\": \"Example Home\"\n    },\n    {\n      \"name\": \"securityMode\",\n      \"valueType\": \"string\",\n      \"value\": \"WPA2/WPA3\"\n    },\n    {\n      \"name\": \"extenderCount\",\n      \"valueType\": \"integer\",\n      \"value\": 2\n    },\n    {\n      \"name\": \"guestNetwork\",\n      \"valueType\": \"boolean\",\n      \"value\": true\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"vodafone\",\n      \"name\": \"Vodafone\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-1002\",\n      \"name\": \"Example Customer 1002\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Vodafone IoT SIM Connectivity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Vodafone IoT SIM Connectivity\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"inactive\",\n  \"startDate\": \"2026-05-01T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": false,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_VodafoneIoTSIMConnectivity}}\",\n    \"name\": \"Vodafone IoT SIM Connectivity Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"iccid\",\n      \"valueType\": \"string\",\n      \"value\": \"8944000000000000001\"\n    },\n    {\n      \"name\": \"radioTechnology\",\n      \"valueType\": \"string\",\n      \"value\": \"LTE-M\"\n    },\n    {\n      \"name\": \"apn\",\n      \"valueType\": \"string\",\n      \"value\": \"iot.example\"\n    },\n    {\n      \"name\": \"dataLimit\",\n      \"valueType\": \"integer\",\n      \"value\": 10\n    },\n    {\n      \"name\": \"ipAddressing\",\n      \"valueType\": \"string\",\n      \"value\": \"Dynamic\"\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"vodafone\",\n      \"name\": \"Vodafone\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"example-mvno\",\n      \"name\": \"Example MVNO Ltd\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Organization\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Vodafone Fibre Access for Example Customer 1003",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Vodafone Fibre Access\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"reserved\",\n  \"hasStarted\": false,\n  \"isServiceEnabled\": false,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_VodafoneFibreAccess}}\",\n    \"name\": \"Vodafone Fibre Access Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"installationAddressId\",\n      \"valueType\": \"string\",\n      \"value\": \"address-1003\"\n    },\n    {\n      \"name\": \"downloadSpeed\",\n      \"valueType\": \"integer\",\n      \"value\": 100\n    },\n    {\n      \"name\": \"uploadSpeed\",\n      \"valueType\": \"integer\",\n      \"value\": 20\n    },\n    {\n      \"name\": \"staticIpAddress\",\n      \"valueType\": \"boolean\",\n      \"value\": false\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"vodafone\",\n      \"name\": \"Vodafone\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-1003\",\n      \"name\": \"Example Customer 1003\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Services of Example Partner Ltd",
+      "item": [
+        {
+          "name": "Create Service - Partner Cloud Backup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Partner Cloud Backup\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"active\",\n  \"startDate\": \"2026-03-01T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": true,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_PartnerCloudBackup}}\",\n    \"name\": \"Partner Cloud Backup Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"accountEmail\",\n      \"valueType\": \"string\",\n      \"value\": \"customer-2001@example.com\"\n    },\n    {\n      \"name\": \"storageSize\",\n      \"valueType\": \"integer\",\n      \"value\": 1000\n    },\n    {\n      \"name\": \"backupFrequency\",\n      \"valueType\": \"string\",\n      \"value\": \"Daily\"\n    },\n    {\n      \"name\": \"retentionPeriod\",\n      \"valueType\": \"integer\",\n      \"value\": 90\n    },\n    {\n      \"name\": \"dataRegion\",\n      \"valueType\": \"string\",\n      \"value\": \"UK\"\n    },\n    {\n      \"name\": \"encryption\",\n      \"valueType\": \"string\",\n      \"value\": \"AES-256\"\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"example-partner\",\n      \"name\": \"Example Partner Ltd\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-2001\",\n      \"name\": \"Example Customer 2001\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Partner Endpoint Protection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Partner Endpoint Protection\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"active\",\n  \"startDate\": \"2026-03-01T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": true,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_PartnerEndpointProtection}}\",\n    \"name\": \"Partner Endpoint Protection Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"accountEmail\",\n      \"valueType\": \"string\",\n      \"value\": \"customer-2001@example.com\"\n    },\n    {\n      \"name\": \"deviceCount\",\n      \"valueType\": \"integer\",\n      \"value\": 5\n    },\n    {\n      \"name\": \"operatingSystem\",\n      \"valueType\": \"string\",\n      \"value\": \"Windows\"\n    },\n    {\n      \"name\": \"webFilterLevel\",\n      \"valueType\": \"string\",\n      \"value\": \"Malicious sites\"\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"example-partner\",\n      \"name\": \"Example Partner Ltd\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-2001\",\n      \"name\": \"Example Customer 2001\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Partner Video Streaming",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Partner Video Streaming\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"inactive\",\n  \"startDate\": \"2026-02-01T00:00:00.000Z\",\n  \"hasStarted\": true,\n  \"isServiceEnabled\": false,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_PartnerVideoStreaming}}\",\n    \"name\": \"Partner Video Streaming Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"accountEmail\",\n      \"valueType\": \"string\",\n      \"value\": \"customer-2002@example.com\"\n    },\n    {\n      \"name\": \"videoQuality\",\n      \"valueType\": \"string\",\n      \"value\": \"4K\"\n    },\n    {\n      \"name\": \"simultaneousStreams\",\n      \"valueType\": \"integer\",\n      \"value\": 2\n    },\n    {\n      \"name\": \"maturityRating\",\n      \"valueType\": \"string\",\n      \"value\": \"18\"\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"example-partner\",\n      \"name\": \"Example Partner Ltd\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-2002\",\n      \"name\": \"Example Customer 2002\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Service - Partner Screen Repair",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Service created', function() { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"@type\": \"Service\",\n  \"name\": \"Partner Screen Repair\",\n  \"category\": \"CustomerFacingService\",\n  \"state\": \"reserved\",\n  \"hasStarted\": false,\n  \"isServiceEnabled\": false,\n  \"serviceSpecification\": {\n    \"id\": \"{{specificationId_PartnerScreenRepair}}\",\n    \"name\": \"Partner Screen Repair Specification\",\n    \"@referredType\": \"CustomerFacingServiceSpecification\"\n  },\n  \"serviceCharacteristic\": [\n    {\n      \"name\": \"deviceImei\",\n      \"valueType\": \"string\",\n      \"value\": \"490154203237518\"\n    },\n    {\n      \"name\": \"deviceModel\",\n      \"valueType\": \"string\",\n      \"value\": \"Example Phone 12\"\n    },\n    {\n      \"name\": \"repairAddressId\",\n      \"valueType\": \"string\",\n      \"value\": \"address-2003\"\n    },\n    {\n      \"name\": \"contactNumber\",\n      \"valueType\": \"string\",\n      \"value\": \"+447700900203\"\n    },\n    {\n      \"name\": \"serviceLevel\",\n      \"valueType\": \"string\",\n      \"value\": \"Next working day\"\n    }\n  ],\n  \"relatedParty\": [\n    {\n      \"id\": \"example-partner\",\n      \"name\": \"Example Partner Ltd\",\n      \"role\": \"Owner\",\n      \"@referredType\": \"Organization\"\n    },\n    {\n      \"id\": \"customer-2003\",\n      \"name\": \"Example Customer 2003\",\n      \"role\": \"Customer\",\n      \"@referredType\": \"Individual\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/service",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "service"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

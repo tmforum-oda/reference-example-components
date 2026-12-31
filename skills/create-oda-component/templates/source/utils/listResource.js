@@ -3,7 +3,7 @@ const listFromDownstreamAPI = require('../utils/downstreamAPI').listFromDownstre
 const mongoUtils = require('../utils/mongoUtils');
 const swaggerUtils = require('../utils/swaggerUtils');
 const {getResponseType} = require('../utils/swaggerUtils');
-const {sendDoc} = require('../utils/mongoUtils');
+const {sendDoc, withoutInternalAttributes} = require('../utils/mongoUtils');
 const {cleanPayloadServiceType} = require('../utils/swaggerUtils');
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 
@@ -81,12 +81,12 @@ async function listResource(req, res) {
   // Find some documents based on criteria plus attribute selection
   try {
     const db = await mongoUtils.connect()
-    const stats = await db.collection(resourceType).stats()
-    totalSize=stats.count;
+    totalSize = await db.collection(resourceType).countDocuments(query.criteria);
     doc = await db.collection(resourceType).find(query.criteria, query.options).toArray();
+    doc = doc.map(withoutInternalAttributes);
   } catch (error) {
     console.log("listResource: error=" + error);
-    sendError(res, internalError);
+    return sendError(res, internalError);
   }
 
 

@@ -1,0 +1,26 @@
+{{- if .Values.component.enabled }}
+{{ include "servicecatalogui.componentName" . }} is an ODA Component. It waits until the Canvas resolves its dependent APIs:
+
+  kubectl get components,dependentapis -n {{ .Release.Namespace }} -l oda.tmforum.org/componentName={{ include "servicecatalogui.componentName" . }}
+
+If the Canvas resolves dependencies with Keycloak, give the service account of the client {{ include "servicecatalogui.componentName" . }}
+a role on the client of the Service Catalog Management component that it should work with.
+{{- else }}
+The Service Catalog UI works with the component {{ .Values.catalog.componentName | default (printf "%s-servicecatalogmanagement" .Values.catalog.releaseName) }}.
+{{- end }}
+
+To open it:
+{{- if include "servicecatalogui.usesExposedUI" . }}
+
+The Canvas publishes it and sets up its sign-in. Its address and state are in:
+
+  kubectl get exposedui -n {{ .Release.Namespace }} {{ include "servicecatalogui.exposedUIName" . }}
+{{- else if .Values.gateway.enabled }}
+
+  {{ trimSuffix "/" .Values.signIn.publicUrl }}{{ include "servicecatalogui.basePath" . }}/
+{{- else }}
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ .Release.Name }}-svcatui 8080:{{ .Values.service.port }}
+
+Then browse to http://localhost:8080{{ include "servicecatalogui.basePath" . }}/
+{{- end }}

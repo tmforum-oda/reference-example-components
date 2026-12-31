@@ -1,0 +1,26 @@
+{{- if include "servicecatalogui.usesExposedUI" . }}
+# The Canvas publishes the interface at this path, and creates its client at the identity provider and the Secret
+# <name>-oidc that the deployment reads.
+apiVersion: oda.tmforum.org/v1alpha1
+kind: ExposedUI
+metadata:
+  name: {{ include "servicecatalogui.exposedUIName" . }}
+  labels:
+    oda.tmforum.org/componentName: {{ include "servicecatalogui.componentName" . }}
+spec:
+  name: servicecatalogui
+  title: {{ .Values.exposedUI.title | quote }}
+  description: View and edit service catalogs, and choose what each role may do with them.
+  segment: coreFunction
+  implementation: {{ .Release.Name }}-svcatui
+  port: {{ .Values.service.port }}
+  path: {{ include "servicecatalogui.basePath" . | default "/" }}
+  authentication:
+    mode: component
+    callbackPath: /auth/callback
+    postLogoutPath: /
+  {{- with .Values.security.userRole }}
+  visibleTo:
+  - role: {{ . }}
+  {{- end }}
+{{- end }}

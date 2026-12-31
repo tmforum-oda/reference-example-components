@@ -11,7 +11,7 @@ spec:
   - port: 8080
     targetPort: {{.Release.Name}}-pcmcp
     name: http-{{.Release.Name}}-prodcatmcp
-  type: NodePort
+  type: {{ include "productcatalog.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-prodcatmcp
 {{- end }}

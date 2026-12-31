@@ -1,0 +1,50 @@
+{{- if .Values.component.enabled }}
+# A solution component: it follows the ODA Component model, and there is no TM Forum specification of it.
+apiVersion: oda.tmforum.org/v1
+kind: Component
+metadata:
+  name: {{ include "__COMPONENT__.componentName" . }}
+  labels:
+    oda.tmforum.org/componentName: {{ include "__COMPONENT__.componentName" . }}
+spec:
+  componentMetadata:
+    id: {{ .Values.component.id }}
+    name: {{ .Values.component.name }}
+    functionalBlock: {{ .Values.component.functionalBlock }}
+    publicationDate: {{ .Values.component.publicationDate }}
+    status: specified
+    version: {{ .Chart.AppVersion | quote }}
+    description: __DESCRIPTION_YAML__
+    maintainers:
+    - name: __MAINTAINER_NAME__
+      email: __MAINTAINER_EMAIL__
+    owners:
+    - name: __MAINTAINER_NAME__
+      email: __MAINTAINER_EMAIL__
+  coreFunction:
+    exposedAPIs: []
+    # The Canvas finds each API by the address of its specification, so it has to be the one that the
+    # component declares. The interface finds the resolved APIs by their names here. The APIs of one
+    # component must be from the same installation of it.
+    dependentAPIs:__CORE_DEPENDENCIES__
+  eventNotification:
+    publishedEvents: []
+    subscribedEvents: []
+  managementFunction:
+    exposedAPIs:
+    - name: metrics
+      apiType: prometheus
+      implementation: {{ .Release.Name }}-__COMPONENT__-metrics
+      path: {{ include "__COMPONENT__.metricsPath" . }}
+      port: {{ .Values.metrics.port }}
+    dependentAPIs: []
+  securityFunction:
+    canvasSystemRole: {{ .Values.security.canvasSystemRole }}
+    {{- with .Values.security.userRole }}
+    componentRole:
+    - name: {{ . }}
+      description: __ROLE_DESCRIPTION__
+    {{- end }}
+    exposedAPIs: []
+    dependentAPIs:__SECURITY_DEPENDENCIES__
+{{- end }}

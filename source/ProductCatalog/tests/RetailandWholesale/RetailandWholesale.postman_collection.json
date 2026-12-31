@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "name": "ProductCatalog - Retail and Wholesale Test Data",
-    "description": "Creates sample Vodafone RedBrand (Mobile + Broadband) and MVNO Wholesale test data in a Product Catalog Management v4 instance. Requests must be run in order. IDs are passed between requests using collection variables.",
+    "description": "Creates sample Vodafone RedBrand (Mobile + Broadband) and MVNO Wholesale test data in a Product Catalog Management v4 instance. Requests must be run in order. To load it into a component that checks tokens, select an environment with the passwords first, as the README describes. IDs are passed between requests using collection variables.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,9 +15,285 @@
       "key": "permBaseUrl",
       "value": "https://localhost/pc1-productcatalogmanagement/rolesAndPermissionsManagement/v5",
       "type": "string"
+    },
+    {
+      "key": "sc1BaseUrl",
+      "value": "https://localhost/sc1-servicecatalogmanagement/tmf-api/serviceCatalogManagement/v4",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "keycloakToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientUrl",
+      "value": "",
+      "type": "string"
     }
   ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
   "item": [
+    {
+      "name": "0. Get a token",
+      "description": "Signs in to Keycloak with the passwords in the environment. Without an administratorPassword, these requests are skipped and the others have no usable token, which is fine for a component that does not check tokens. A client for the sign-in exists only while this folder runs. The token lasts five minutes with Keycloak's default settings.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('administratorPassword')) {",
+              "    console.log('No administratorPassword is set, so no token is requested');",
+              "    pm.collectionVariables.set('accessToken', '');",
+              "    pm.execution.skipRequest();",
+              "}",
+              "if (!pm.variables.get('keycloakAdminPassword')) throw new Error('Fill in keycloakAdminPassword in the environment too');"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Token for the Keycloak administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives its administrator a token', function() { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('keycloakToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "admin-cli",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{keycloakAdmin}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{keycloakAdminPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/master/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "master",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add a client for the sign-in",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clientId', 'product-catalog-postman-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client added', function() { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('clientUrl', pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicClient\": true,\n  \"directAccessGrantsEnabled\": true,\n  \"standardFlowEnabled\": false\n}"
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/admin/realms/{{realm}}/clients",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "admin",
+                "realms",
+                "{{realm}}",
+                "clients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token for the catalog administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives the catalog administrator a token', function() { pm.response.to.have.status(200); });",
+                  "var token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('accessToken', token);",
+                  "",
+                  "// The component accepts only tokens that name it, which Keycloak does if the user has a role on it",
+                  "var claims = JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString());",
+                  "var component = pm.variables.replaceIn('{{baseUrl}}').match(/([^/]+)\\/tmf-api\\//)[1];",
+                  "pm.test('The token is meant for ' + component, function() { pm.expect([].concat(claims.aud)).to.include(component); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{administratorUser}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{administratorPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client removed', function() { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{clientUrl}}",
+              "host": [
+                "{{clientUrl}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "1. Catalogs",
       "item": [
@@ -42,7 +318,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"RedBrand\",\n  \"description\": \"Vodafone RedBrand consumer catalog for Mobile and Broadband services\",\n  \"catalogType\": \"ProductCatalog\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\"\n}",
+              "raw": "{\n  \"name\": \"RedBrand\",\n  \"description\": \"Vodafone RedBrand consumer catalog for Mobile and Broadband services\",\n  \"catalogType\": \"ProductCatalog\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"relatedParty\": [{ \"id\": \"vodafone\", \"name\": \"Vodafone\", \"role\": \"Owner\", \"@referredType\": \"Organization\" }]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -73,7 +349,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"MVNO\",\n  \"description\": \"Wholesale MVNO services catalog\",\n  \"catalogType\": \"ProductCatalog\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\"\n}",
+              "raw": "{\n  \"name\": \"MVNO\",\n  \"description\": \"Wholesale MVNO services catalog\",\n  \"catalogType\": \"ProductCatalog\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"relatedParty\": [{ \"id\": \"example-mvno\", \"name\": \"Example MVNO Ltd\", \"role\": \"Owner\", \"@referredType\": \"Organization\" }]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -187,15 +463,74 @@
       "name": "3. Product Specifications",
       "item": [
         {
-          "name": "Create Spec - Unlimited SIM Plan",
+          "name": "Look Up Service Specifications",
+          "description": "Finds the service specifications that deliver the products, so that the product specifications can refer to them. They come from the Vodafone catalog in ServiceCatalogManagement/tests/VodafoneAndPartner. If they are not found, the tests of this request fail and the products are created without the links. To leave the links out on purpose, empty the variable sc1BaseUrl.",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "['servicesSimOnly', 'servicesPayAsYouGo', 'servicesFibre', 'servicesHomeBundle', 'servicesIot'].forEach(function(name) {",
+                  "    pm.collectionVariables.set(name, '[]');",
+                  "});",
+                  "if (!pm.variables.get('sc1BaseUrl')) {",
+                  "    console.log('No sc1BaseUrl is set, so the product specifications get no service specifications');",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var answered = pm.response.code === 200;",
+                  "pm.test('The Service Catalog at sc1BaseUrl answers (without it, products get no services)', function() { pm.expect(pm.response.code).to.equal(200); });",
+                  "var found = answered ? pm.response.json() : [];",
+                  "var url = pm.variables.replaceIn('{{sc1BaseUrl}}') + '/serviceSpecification/';",
+                  "",
+                  "function link(variable, names) {",
+                  "    var links = [];",
+                  "    names.forEach(function(name) {",
+                  "        var spec = found.find(function(item) { return item.name === name + ' Specification' && item.lifecycleStatus === 'Active'; });",
+                  "        if (answered) pm.test(name + ' found for ' + variable, function() { pm.expect(spec).to.be.an('object'); });",
+                  "        if (spec) links.push({ id: spec.id, href: url + spec.id, name: spec.name, version: spec.version, '@referredType': 'ServiceSpecification' });",
+                  "    });",
+                  "    pm.collectionVariables.set(variable, JSON.stringify(links));",
+                  "}",
+                  "",
+                  "var mobile = ['Vodafone Mobile Voice', 'Vodafone 5G Mobile Data', 'Vodafone SMS Messaging', 'Vodafone eSIM Profile'];",
+                  "link('servicesSimOnly', mobile);",
+                  "link('servicesPayAsYouGo', mobile);",
+                  "link('servicesFibre', ['Vodafone Fibre Access', 'Vodafone Managed Home Wi-Fi']);",
+                  "link('servicesHomeBundle', ['Vodafone Home and Mobile Bundle']);",
+                  "link('servicesIot', ['Vodafone IoT SIM Connectivity']);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sc1BaseUrl}}/serviceSpecification",
+              "host": ["{{sc1BaseUrl}}"],
+              "path": ["serviceSpecification"]
+            }
+          }
+        },
+        {
+          "name": "Create Spec - SIM Only Mobile Plan",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
                   "var json = pm.response.json();",
-                  "pm.collectionVariables.set('specUnlimitedSimId', json.id);",
-                  "pm.collectionVariables.set('specUnlimitedSimName', json.name);",
+                  "pm.collectionVariables.set('specSimOnlyId', json.id);",
+                  "pm.collectionVariables.set('specSimOnlyName', json.name);",
                   "pm.test('Spec created', function() { pm.response.to.have.status(201); });"
                 ],
                 "type": "text/javascript"
@@ -207,7 +542,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Unlimited SIM Plan\",\n  \"description\": \"Unlimited calls, texts and data SIM-only plan\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\"\n}",
+              "raw": "{\n  \"name\": \"SIM Only Mobile Plan\",\n  \"description\": \"Monthly mobile plan without a phone: unlimited calls and texts, and a data allowance\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\",\n  \"isBundle\": false,\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"dataAllowance\",\n      \"description\": \"Data included each month. With Unlimited, the speed is reduced after 250GB in a month\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"25GB\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"100GB\", \"isDefault\": false },\n        { \"valueType\": \"string\", \"value\": \"Unlimited\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"maxDownloadSpeed\",\n      \"description\": \"Highest download speed\",\n      \"valueType\": \"integer\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 100, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true },\n        { \"valueType\": \"integer\", \"value\": 1000, \"unitOfMeasure\": \"Mbps\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"simType\",\n      \"description\": \"Kind of SIM\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Physical SIM\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"eSIM\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"eid\",\n      \"description\": \"Identifier of the eSIM chip in the phone. Only for an eSIM\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 0,\n      \"maxCardinality\": 1,\n      \"regex\": \"^89\\\\d{30}$\"\n    },\n    {\n      \"name\": \"phoneNumberOption\",\n      \"description\": \"Whether the customer keeps a phone number\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"New number\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"Keep existing number\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"phoneNumber\",\n      \"description\": \"The phone number to keep, in international format\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 0,\n      \"maxCardinality\": 1,\n      \"regex\": \"^\\\\+[1-9]\\\\d{6,14}$\"\n    },\n    {\n      \"name\": \"internationalRoaming\",\n      \"description\": \"Allow use while abroad\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": false },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": true }\n      ]\n    }\n  ],\n  \"serviceSpecification\": {{servicesSimOnly}}\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -238,7 +573,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Pay As You Go Mobile\",\n  \"description\": \"Flexible pay-as-you-go mobile plan with no contract\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\"\n}",
+              "raw": "{\n  \"name\": \"Pay As You Go Mobile\",\n  \"description\": \"Flexible pay-as-you-go mobile plan with no contract\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\",\n  \"isBundle\": false,\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"simType\",\n      \"description\": \"Kind of SIM\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Physical SIM\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"eSIM\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"eid\",\n      \"description\": \"Identifier of the eSIM chip in the phone. Only for an eSIM\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 0,\n      \"maxCardinality\": 1,\n      \"regex\": \"^89\\\\d{30}$\"\n    },\n    {\n      \"name\": \"phoneNumberOption\",\n      \"description\": \"Whether the customer keeps a phone number\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"New number\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"Keep existing number\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"phoneNumber\",\n      \"description\": \"The phone number to keep, in international format\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 0,\n      \"maxCardinality\": 1,\n      \"regex\": \"^\\\\+[1-9]\\\\d{6,14}$\"\n    },\n    {\n      \"name\": \"internationalRoaming\",\n      \"description\": \"Allow use while abroad\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": false },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"autoTopUp\",\n      \"description\": \"Top up when the balance falls below £5\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": false },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"autoTopUpAmount\",\n      \"description\": \"Amount of each automatic top-up\",\n      \"valueType\": \"integer\",\n      \"configurable\": true,\n      \"minCardinality\": 0,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 10, \"unitOfMeasure\": \"GBP\", \"isDefault\": true },\n        { \"valueType\": \"integer\", \"value\": 20, \"unitOfMeasure\": \"GBP\", \"isDefault\": false },\n        { \"valueType\": \"integer\", \"value\": 30, \"unitOfMeasure\": \"GBP\", \"isDefault\": false }\n      ]\n    }\n  ],\n  \"serviceSpecification\": {{servicesPayAsYouGo}}\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -249,15 +584,15 @@
           }
         },
         {
-          "name": "Create Spec - Fibre 100",
+          "name": "Create Spec - Fibre Broadband",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
                   "var json = pm.response.json();",
-                  "pm.collectionVariables.set('specFibre100Id', json.id);",
-                  "pm.collectionVariables.set('specFibre100Name', json.name);",
+                  "pm.collectionVariables.set('specFibreId', json.id);",
+                  "pm.collectionVariables.set('specFibreName', json.name);",
                   "pm.test('Spec created', function() { pm.response.to.have.status(201); });"
                 ],
                 "type": "text/javascript"
@@ -269,7 +604,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Fibre 100\",\n  \"description\": \"100Mbps fibre broadband with superfast speeds\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\"\n}",
+              "raw": "{\n  \"name\": \"Fibre Broadband\",\n  \"description\": \"Full-fibre home broadband with a managed Wi-Fi router\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\",\n  \"isBundle\": false,\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"downloadSpeed\",\n      \"description\": \"Download speed\",\n      \"valueType\": \"integer\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 100, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true },\n        { \"valueType\": \"integer\", \"value\": 900, \"unitOfMeasure\": \"Mbps\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"uploadSpeed\",\n      \"description\": \"Upload speed, which follows from the download speed: 20 with 100, and 100 with 900\",\n      \"valueType\": \"integer\",\n      \"configurable\": false,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 20, \"unitOfMeasure\": \"Mbps\" },\n        { \"valueType\": \"integer\", \"value\": 100, \"unitOfMeasure\": \"Mbps\" }\n      ]\n    },\n    {\n      \"name\": \"installationAddressId\",\n      \"description\": \"Id of the geographic address to connect\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1\n    },\n    {\n      \"name\": \"installationDate\",\n      \"description\": \"Day that the customer chose for the engineer visit\",\n      \"valueType\": \"date\",\n      \"configurable\": true,\n      \"minCardinality\": 0,\n      \"maxCardinality\": 1\n    },\n    {\n      \"name\": \"staticIpAddress\",\n      \"description\": \"Give the connection a fixed IP address\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": false },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"wifiExtenders\",\n      \"description\": \"Number of extra Wi-Fi access points\",\n      \"valueType\": \"integer\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"valueFrom\": \"0\", \"valueTo\": \"3\", \"rangeInterval\": \"closed\" },\n        { \"valueType\": \"integer\", \"value\": 0, \"isDefault\": true }\n      ]\n    }\n  ],\n  \"serviceSpecification\": {{servicesFibre}}\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -280,15 +615,15 @@
           }
         },
         {
-          "name": "Create Spec - Fibre 900",
+          "name": "Create Spec - Home Broadband and Mobile Bundle",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
                   "var json = pm.response.json();",
-                  "pm.collectionVariables.set('specFibre900Id', json.id);",
-                  "pm.collectionVariables.set('specFibre900Name', json.name);",
+                  "pm.collectionVariables.set('specHomeBundleId', json.id);",
+                  "pm.collectionVariables.set('specHomeBundleName', json.name);",
                   "pm.test('Spec created', function() { pm.response.to.have.status(201); });"
                 ],
                 "type": "text/javascript"
@@ -300,7 +635,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Fibre 900\",\n  \"description\": \"900Mbps ultrafast full-fibre broadband\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\"\n}",
+              "raw": "{\n  \"name\": \"Home Broadband and Mobile Bundle\",\n  \"description\": \"Fibre broadband and a SIM-only mobile plan, sold together. The choices of each part are in its own specification\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone\",\n  \"isBundle\": true,\n  \"bundledProductSpecification\": [\n    {\n      \"id\": \"{{specFibreId}}\",\n      \"href\": \"{{baseUrl}}/productSpecification/{{specFibreId}}\",\n      \"name\": \"{{specFibreName}}\"\n    },\n    {\n      \"id\": \"{{specSimOnlyId}}\",\n      \"href\": \"{{baseUrl}}/productSpecification/{{specSimOnlyId}}\",\n      \"name\": \"{{specSimOnlyName}}\"\n    }\n  ],\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"activationMode\",\n      \"description\": \"Start each part when it is ready, or all of them together\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"When ready\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"Together\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"mobileBackup\",\n      \"description\": \"Use mobile data at home while the broadband is down\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": true },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": false }\n      ]\n    }\n  ],\n  \"serviceSpecification\": {{servicesHomeBundle}}\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -331,7 +666,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"MVNO Data Access\",\n  \"description\": \"Wholesale data network access for MVNO operators\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone Wholesale\"\n}",
+              "raw": "{\n  \"name\": \"MVNO Data Access\",\n  \"description\": \"Wholesale data network access for MVNO operators\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone Wholesale\",\n  \"isBundle\": false,\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"pooledDataAllowance\",\n      \"description\": \"Data that all subscribers of the operator share each month\",\n      \"valueType\": \"integer\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 1, \"unitOfMeasure\": \"TB\", \"isDefault\": true },\n        { \"valueType\": \"integer\", \"value\": 5, \"unitOfMeasure\": \"TB\", \"isDefault\": false },\n        { \"valueType\": \"integer\", \"value\": 10, \"unitOfMeasure\": \"TB\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"networkAccess\",\n      \"description\": \"Networks that the subscribers can use\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"4G\", \"isDefault\": false },\n        { \"valueType\": \"string\", \"value\": \"4G and 5G\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"apn\",\n      \"description\": \"Access point name of the operator\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1\n    },\n    {\n      \"name\": \"overLimitAction\",\n      \"description\": \"What happens when the shared data is used up\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Reduce speed\", \"isDefault\": false },\n        { \"valueType\": \"string\", \"value\": \"Block\", \"isDefault\": false },\n        { \"valueType\": \"string\", \"value\": \"Charge\", \"isDefault\": true }\n      ]\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -362,7 +697,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"MVNO Voice Access\",\n  \"description\": \"Wholesale voice network access for MVNO operators\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone Wholesale\"\n}",
+              "raw": "{\n  \"name\": \"MVNO Voice Access\",\n  \"description\": \"Wholesale voice network access for MVNO operators\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone Wholesale\",\n  \"isBundle\": false,\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"coverage\",\n      \"description\": \"Where the subscribers can make calls\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"National\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"voiceOverLte\",\n      \"description\": \"Carry calls over 4G (VoLTE)\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": true },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"wifiCalling\",\n      \"description\": \"Carry calls over Wi-Fi\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": true },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"concurrentCalls\",\n      \"description\": \"Highest number of calls at the same time\",\n      \"valueType\": \"integer\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 500, \"isDefault\": true },\n        { \"valueType\": \"integer\", \"value\": 1000, \"isDefault\": false },\n        { \"valueType\": \"integer\", \"value\": 5000, \"isDefault\": false }\n      ]\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -373,15 +708,15 @@
           }
         },
         {
-          "name": "Create Spec - MVNO Full MVNE Bundle",
+          "name": "Create Spec - MVNE Managed Service",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
                   "var json = pm.response.json();",
-                  "pm.collectionVariables.set('specMVNOBundleId', json.id);",
-                  "pm.collectionVariables.set('specMVNOBundleName', json.name);",
+                  "pm.collectionVariables.set('specMVNEId', json.id);",
+                  "pm.collectionVariables.set('specMVNEName', json.name);",
                   "pm.test('Spec created', function() { pm.response.to.have.status(201); });"
                 ],
                 "type": "text/javascript"
@@ -393,7 +728,38 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"MVNO Full MVNE Bundle\",\n  \"description\": \"Full MVNE managed service bundle including SIM, roaming, billing and support\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone Wholesale\"\n}",
+              "raw": "{\n  \"name\": \"MVNE Managed Service\",\n  \"description\": \"Services that run a mobile operator for an MVNO: SIM logistics, roaming, billing and support. Network access is separate\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone Wholesale\",\n  \"isBundle\": false,\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"simLogistics\",\n      \"description\": \"Order, store and deliver SIMs\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": true },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"roamingManagement\",\n      \"description\": \"Manage the roaming agreements\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": true },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"billingIntegration\",\n      \"description\": \"How usage records reach the billing system of the operator\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Daily file\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"Real-time API\", \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"supportHours\",\n      \"description\": \"When the network operations centre answers\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Office hours\", \"isDefault\": false },\n        { \"valueType\": \"string\", \"value\": \"24x7\", \"isDefault\": true }\n      ]\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productSpecification",
+              "host": ["{{baseUrl}}"],
+              "path": ["productSpecification"]
+            }
+          }
+        },
+        {
+          "name": "Create Spec - MVNO IoT Connectivity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set('specMVNOIotId', json.id);",
+                  "pm.collectionVariables.set('specMVNOIotName', json.name);",
+                  "pm.test('Spec created', function() { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"MVNO IoT Connectivity\",\n  \"description\": \"Wholesale connectivity for connected devices, priced per SIM\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"brand\": \"Vodafone Wholesale\",\n  \"isBundle\": false,\n  \"productSpecCharacteristic\": [\n    {\n      \"name\": \"radioTechnology\",\n      \"description\": \"Low-power radio technology\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"NB-IoT\", \"isDefault\": false },\n        { \"valueType\": \"string\", \"value\": \"LTE-M\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"dataLimit\",\n      \"description\": \"Data for each SIM each month\",\n      \"valueType\": \"integer\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"valueFrom\": \"1\", \"valueTo\": \"500\", \"unitOfMeasure\": \"MB\", \"rangeInterval\": \"closed\" },\n        { \"valueType\": \"integer\", \"value\": 10, \"unitOfMeasure\": \"MB\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"simType\",\n      \"description\": \"Kind of SIM\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Physical SIM\", \"isDefault\": false },\n        { \"valueType\": \"string\", \"value\": \"eSIM\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"multiImsi\",\n      \"description\": \"Let a SIM hold the identities of several networks\",\n      \"valueType\": \"boolean\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"boolean\", \"value\": true, \"isDefault\": true },\n        { \"valueType\": \"boolean\", \"value\": false, \"isDefault\": false }\n      ]\n    },\n    {\n      \"name\": \"ipAddressing\",\n      \"description\": \"How each SIM gets its IP address\",\n      \"valueType\": \"string\",\n      \"configurable\": true,\n      \"minCardinality\": 1,\n      \"maxCardinality\": 1,\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Dynamic\", \"isDefault\": true },\n        { \"valueType\": \"string\", \"value\": \"Static\", \"isDefault\": false }\n      ]\n    }\n  ],\n  \"serviceSpecification\": {{servicesIot}}\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -457,7 +823,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Unlimited Max SIM Only 24-month\",\n  \"description\": \"Unlimited calls, texts and data on a 24-month SIM-only plan\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catMobileId}}\", \"href\": \"{{baseUrl}}/category/{{catMobileId}}\", \"name\": \"{{catMobileName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specUnlimitedSimId}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specUnlimitedSimId}}\", \"name\": \"{{specUnlimitedSimName}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceMob1Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMob1Id}}\", \"name\": \"{{priceMob1Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"Unlimited Max SIM Only 24-month\",\n  \"description\": \"Unlimited calls, texts and data on a 24-month SIM-only plan\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catMobileId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catMobileId}}\",\n      \"name\": \"{{catMobileName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specSimOnlyId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specSimOnlyId}}\",\n    \"name\": \"{{specSimOnlyName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceMob1Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMob1Id}}\",\n      \"name\": \"{{priceMob1Name}}\"\n    }\n  ],\n  \"isBundle\": false,\n  \"prodSpecCharValueUse\": [\n    {\n      \"name\": \"dataAllowance\",\n      \"valueType\": \"string\",\n      \"productSpecification\": {\n        \"id\": \"{{specSimOnlyId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specSimOnlyId}}\",\n        \"name\": \"{{specSimOnlyName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"Unlimited\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"maxDownloadSpeed\",\n      \"valueType\": \"integer\",\n      \"productSpecification\": {\n        \"id\": \"{{specSimOnlyId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specSimOnlyId}}\",\n        \"name\": \"{{specSimOnlyName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 1000, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true }\n      ]\n    }\n  ],\n  \"productOfferingTerm\": [\n    {\n      \"name\": \"24-month contract\",\n      \"duration\": { \"amount\": 24, \"units\": \"month\" }\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -505,6 +871,9 @@
               "listen": "test",
               "script": {
                 "exec": [
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set('offerLiteId', json.id);",
+                  "pm.collectionVariables.set('offerLiteName', json.name);",
                   "pm.test('Offering created', function() { pm.response.to.have.status(201); });"
                 ],
                 "type": "text/javascript"
@@ -516,7 +885,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Unlimited Lite SIM Only 12-month\",\n  \"description\": \"Unlimited calls and texts with 30GB data on a 12-month SIM-only plan\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catMobileId}}\", \"href\": \"{{baseUrl}}/category/{{catMobileId}}\", \"name\": \"{{catMobileName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specUnlimitedSimId}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specUnlimitedSimId}}\", \"name\": \"{{specUnlimitedSimName}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceMob2Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMob2Id}}\", \"name\": \"{{priceMob2Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"Unlimited Lite SIM Only 12-month\",\n  \"description\": \"Unlimited calls and texts with 25GB data on a 12-month SIM-only plan\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catMobileId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catMobileId}}\",\n      \"name\": \"{{catMobileName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specSimOnlyId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specSimOnlyId}}\",\n    \"name\": \"{{specSimOnlyName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceMob2Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMob2Id}}\",\n      \"name\": \"{{priceMob2Name}}\"\n    }\n  ],\n  \"isBundle\": false,\n  \"prodSpecCharValueUse\": [\n    {\n      \"name\": \"dataAllowance\",\n      \"valueType\": \"string\",\n      \"productSpecification\": {\n        \"id\": \"{{specSimOnlyId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specSimOnlyId}}\",\n        \"name\": \"{{specSimOnlyName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"string\", \"value\": \"25GB\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"maxDownloadSpeed\",\n      \"valueType\": \"integer\",\n      \"productSpecification\": {\n        \"id\": \"{{specSimOnlyId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specSimOnlyId}}\",\n        \"name\": \"{{specSimOnlyName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 100, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true }\n      ]\n    }\n  ],\n  \"productOfferingTerm\": [\n    {\n      \"name\": \"12-month contract\",\n      \"duration\": { \"amount\": 12, \"units\": \"month\" }\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -575,7 +944,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Pay As You Go Starter\",\n  \"description\": \"No-contract pay-as-you-go mobile with 1p/min calls and 1p/text\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catMobileId}}\", \"href\": \"{{baseUrl}}/category/{{catMobileId}}\", \"name\": \"{{catMobileName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specPayAsYouGoId}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specPayAsYouGoId}}\", \"name\": \"{{specPayAsYouGoName}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceMob3Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMob3Id}}\", \"name\": \"{{priceMob3Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"Pay As You Go Starter\",\n  \"description\": \"No-contract pay-as-you-go mobile with 1p/min calls and 1p/text\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catMobileId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catMobileId}}\",\n      \"name\": \"{{catMobileName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specPayAsYouGoId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specPayAsYouGoId}}\",\n    \"name\": \"{{specPayAsYouGoName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceMob3Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMob3Id}}\",\n      \"name\": \"{{priceMob3Name}}\"\n    }\n  ],\n  \"isBundle\": false\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -628,6 +997,9 @@
               "listen": "test",
               "script": {
                 "exec": [
+                  "var json = pm.response.json();",
+                  "pm.collectionVariables.set('offerFibre100Id', json.id);",
+                  "pm.collectionVariables.set('offerFibre100Name', json.name);",
                   "pm.test('Offering created', function() { pm.response.to.have.status(201); });"
                 ],
                 "type": "text/javascript"
@@ -639,7 +1011,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Fibre 100 Broadband\",\n  \"description\": \"100Mbps superfast broadband with free setup\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catBroadbandId}}\", \"href\": \"{{baseUrl}}/category/{{catBroadbandId}}\", \"name\": \"{{catBroadbandName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specFibre100Id}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specFibre100Id}}\", \"name\": \"{{specFibre100Name}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceBB1Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceBB1Id}}\", \"name\": \"{{priceBB1Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"Fibre 100 Broadband\",\n  \"description\": \"100Mbps superfast broadband with free setup\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catBroadbandId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catBroadbandId}}\",\n      \"name\": \"{{catBroadbandName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specFibreId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specFibreId}}\",\n    \"name\": \"{{specFibreName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceBB1Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceBB1Id}}\",\n      \"name\": \"{{priceBB1Name}}\"\n    }\n  ],\n  \"isBundle\": false,\n  \"prodSpecCharValueUse\": [\n    {\n      \"name\": \"downloadSpeed\",\n      \"valueType\": \"integer\",\n      \"productSpecification\": {\n        \"id\": \"{{specFibreId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specFibreId}}\",\n        \"name\": \"{{specFibreName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 100, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"uploadSpeed\",\n      \"valueType\": \"integer\",\n      \"productSpecification\": {\n        \"id\": \"{{specFibreId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specFibreId}}\",\n        \"name\": \"{{specFibreName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 20, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true }\n      ]\n    }\n  ],\n  \"productOfferingTerm\": [\n    {\n      \"name\": \"12-month contract\",\n      \"duration\": { \"amount\": 12, \"units\": \"month\" }\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -698,7 +1070,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Fibre 900 Pro Broadband\",\n  \"description\": \"900Mbps ultrafast full-fibre broadband, ideal for large households\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catBroadbandId}}\", \"href\": \"{{baseUrl}}/category/{{catBroadbandId}}\", \"name\": \"{{catBroadbandName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specFibre900Id}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specFibre900Id}}\", \"name\": \"{{specFibre900Name}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceBB2Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceBB2Id}}\", \"name\": \"{{priceBB2Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"Fibre 900 Pro Broadband\",\n  \"description\": \"900Mbps ultrafast full-fibre broadband, ideal for large households\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catBroadbandId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catBroadbandId}}\",\n      \"name\": \"{{catBroadbandName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specFibreId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specFibreId}}\",\n    \"name\": \"{{specFibreName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceBB2Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceBB2Id}}\",\n      \"name\": \"{{priceBB2Name}}\"\n    }\n  ],\n  \"isBundle\": false,\n  \"prodSpecCharValueUse\": [\n    {\n      \"name\": \"downloadSpeed\",\n      \"valueType\": \"integer\",\n      \"productSpecification\": {\n        \"id\": \"{{specFibreId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specFibreId}}\",\n        \"name\": \"{{specFibreName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 900, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true }\n      ]\n    },\n    {\n      \"name\": \"uploadSpeed\",\n      \"valueType\": \"integer\",\n      \"productSpecification\": {\n        \"id\": \"{{specFibreId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specFibreId}}\",\n        \"name\": \"{{specFibreName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 100, \"unitOfMeasure\": \"Mbps\", \"isDefault\": true }\n      ]\n    }\n  ],\n  \"productOfferingTerm\": [\n    {\n      \"name\": \"24-month contract\",\n      \"duration\": { \"amount\": 24, \"units\": \"month\" }\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -757,7 +1129,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Home Broadband + Mobile Bundle\",\n  \"description\": \"Fibre 100 broadband combined with an Unlimited Lite SIM-only plan\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catBroadbandId}}\", \"href\": \"{{baseUrl}}/category/{{catBroadbandId}}\", \"name\": \"{{catBroadbandName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specFibre100Id}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specFibre100Id}}\", \"name\": \"{{specFibre100Name}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceBB3Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceBB3Id}}\", \"name\": \"{{priceBB3Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"Home Broadband + Mobile Bundle\",\n  \"description\": \"Fibre 100 broadband combined with an Unlimited Lite SIM-only plan\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catBroadbandId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catBroadbandId}}\",\n      \"name\": \"{{catBroadbandName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specHomeBundleId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specHomeBundleId}}\",\n    \"name\": \"{{specHomeBundleName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceBB3Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceBB3Id}}\",\n      \"name\": \"{{priceBB3Name}}\"\n    }\n  ],\n  \"isBundle\": true,\n  \"bundledProductOffering\": [\n    {\n      \"id\": \"{{offerFibre100Id}}\",\n      \"href\": \"{{baseUrl}}/productOffering/{{offerFibre100Id}}\",\n      \"name\": \"{{offerFibre100Name}}\",\n      \"bundledProductOfferingOption\": { \"numberRelOfferDefault\": 1, \"numberRelOfferLowerLimit\": 1, \"numberRelOfferUpperLimit\": 1 }\n    },\n    {\n      \"id\": \"{{offerLiteId}}\",\n      \"href\": \"{{baseUrl}}/productOffering/{{offerLiteId}}\",\n      \"name\": \"{{offerLiteName}}\",\n      \"bundledProductOfferingOption\": { \"numberRelOfferDefault\": 1, \"numberRelOfferLowerLimit\": 1, \"numberRelOfferUpperLimit\": 1 }\n    }\n  ],\n  \"productOfferingTerm\": [\n    {\n      \"name\": \"12-month contract\",\n      \"duration\": { \"amount\": 12, \"units\": \"month\" }\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -821,7 +1193,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"MVNO Data Access - Standard\",\n  \"description\": \"Wholesale 4G/5G data network access, up to 1TB pooled data\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catMVNOId}}\", \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\", \"name\": \"{{catMVNOName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specMVNODataId}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specMVNODataId}}\", \"name\": \"{{specMVNODataName}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceMVNO1Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO1Id}}\", \"name\": \"{{priceMVNO1Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"MVNO Data Access - Standard\",\n  \"description\": \"Wholesale 4G/5G data network access, up to 1TB pooled data\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catMVNOId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\",\n      \"name\": \"{{catMVNOName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specMVNODataId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specMVNODataId}}\",\n    \"name\": \"{{specMVNODataName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceMVNO1Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO1Id}}\",\n      \"name\": \"{{priceMVNO1Name}}\"\n    }\n  ],\n  \"isBundle\": false,\n  \"prodSpecCharValueUse\": [\n    {\n      \"name\": \"pooledDataAllowance\",\n      \"valueType\": \"integer\",\n      \"productSpecification\": {\n        \"id\": \"{{specMVNODataId}}\",\n        \"href\": \"{{baseUrl}}/productSpecification/{{specMVNODataId}}\",\n        \"name\": \"{{specMVNODataName}}\"\n      },\n      \"productSpecCharacteristicValue\": [\n        { \"valueType\": \"integer\", \"value\": 1, \"unitOfMeasure\": \"TB\", \"isDefault\": true }\n      ]\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -880,7 +1252,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"MVNO Voice Access - National\",\n  \"description\": \"Wholesale national voice termination and origination for MVNO operators\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catMVNOId}}\", \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\", \"name\": \"{{catMVNOName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specMVNOVoiceId}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specMVNOVoiceId}}\", \"name\": \"{{specMVNOVoiceName}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceMVNO2Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO2Id}}\", \"name\": \"{{priceMVNO2Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"MVNO Voice Access - National\",\n  \"description\": \"Wholesale national voice termination and origination for MVNO operators\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catMVNOId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\",\n      \"name\": \"{{catMVNOName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specMVNOVoiceId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specMVNOVoiceId}}\",\n    \"name\": \"{{specMVNOVoiceName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceMVNO2Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO2Id}}\",\n      \"name\": \"{{priceMVNO2Name}}\"\n    }\n  ],\n  \"isBundle\": false\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -939,7 +1311,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Full MVNE Managed Service\",\n  \"description\": \"Complete white-label MVNE managed service: SIM logistics, roaming, billing integration and 24/7 NOC support\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catMVNOId}}\", \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\", \"name\": \"{{catMVNOName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specMVNOBundleId}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specMVNOBundleId}}\", \"name\": \"{{specMVNOBundleName}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceMVNO3Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO3Id}}\", \"name\": \"{{priceMVNO3Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"Full MVNE Managed Service\",\n  \"description\": \"Complete white-label MVNE managed service: SIM logistics, roaming, billing integration and 24/7 NOC support\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catMVNOId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\",\n      \"name\": \"{{catMVNOName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specMVNEId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specMVNEId}}\",\n    \"name\": \"{{specMVNEName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceMVNO3Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO3Id}}\",\n      \"name\": \"{{priceMVNO3Name}}\"\n    }\n  ],\n  \"isBundle\": false\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -998,7 +1370,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"MVNO IoT Connectivity Pack\",\n  \"description\": \"Wholesale IoT SIM connectivity with global eSIM support and multi-IMSI capability\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [{ \"id\": \"{{catMVNOId}}\", \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\", \"name\": \"{{catMVNOName}}\" }],\n  \"productSpecification\": { \"id\": \"{{specMVNODataId}}\", \"href\": \"{{baseUrl}}/productSpecification/{{specMVNODataId}}\", \"name\": \"{{specMVNODataName}}\" },\n  \"productOfferingPrice\": [{ \"id\": \"{{priceMVNO4Id}}\", \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO4Id}}\", \"name\": \"{{priceMVNO4Name}}\" }]\n}",
+              "raw": "{\n  \"name\": \"MVNO IoT Connectivity Pack\",\n  \"description\": \"Wholesale IoT SIM connectivity with global eSIM support and multi-IMSI capability\",\n  \"lifecycleStatus\": \"Active\",\n  \"version\": \"1.0\",\n  \"category\": [\n    {\n      \"id\": \"{{catMVNOId}}\",\n      \"href\": \"{{baseUrl}}/category/{{catMVNOId}}\",\n      \"name\": \"{{catMVNOName}}\"\n    }\n  ],\n  \"productSpecification\": {\n    \"id\": \"{{specMVNOIotId}}\",\n    \"href\": \"{{baseUrl}}/productSpecification/{{specMVNOIotId}}\",\n    \"name\": \"{{specMVNOIotName}}\"\n  },\n  \"productOfferingPrice\": [\n    {\n      \"id\": \"{{priceMVNO4Id}}\",\n      \"href\": \"{{baseUrl}}/productOfferingPrice/{{priceMVNO4Id}}\",\n      \"name\": \"{{priceMVNO4Name}}\"\n    }\n  ],\n  \"isBundle\": false\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -1020,7 +1392,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('RedBrand catalog updated', function() { pm.response.to.have.status(201); });"
+                  "pm.test('RedBrand catalog updated', function() { pm.response.to.have.status(200); });"
                 ],
                 "type": "text/javascript"
               }
@@ -1048,7 +1420,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('MVNO catalog updated', function() { pm.response.to.have.status(201); });"
+                  "pm.test('MVNO catalog updated', function() { pm.response.to.have.status(200); });"
                 ],
                 "type": "text/javascript"
               }
@@ -1094,7 +1466,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"@type\": \"PermissionSpecificationSet\",\n  \"@baseType\": \"PermissionSpecificationSet\",\n  \"name\": \"RedBrand\",\n  \"involvementRole\": \"RedBrand\",\n  \"description\": \"RedBrand consumer catalog permissions for retail Mobile and Broadband users\",\n  \"permissionSpecification\": [\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"RedBrand:read\",\n      \"description\": \"Read access to RedBrand catalog resources\",\n      \"function\": \"productCatalog\",\n      \"action\": \"Read\"\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"RedBrand:write\",\n      \"description\": \"Write access to RedBrand catalog resources\",\n      \"function\": \"productCatalog\",\n      \"action\": \"ReadWrite\"\n    }\n  ]\n}",
+              "raw": "{\n  \"@type\": \"PermissionSpecificationSet\",\n  \"@baseType\": \"PermissionSpecificationSet\",\n  \"name\": \"RedBrand\",\n  \"involvementRole\": \"RedBrand\",\n  \"description\": \"RedBrand consumer catalog permissions for retail Mobile and Broadband users\",\n  \"permissionSpecification\": [\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"RedBrand:Catalog\",\n      \"description\": \"Read and change each Catalog that belongs to vodafone\",\n      \"function\": \"Catalog\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"vodafone\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"RedBrand:Category\",\n      \"description\": \"Read and change each Category that belongs to vodafone\",\n      \"function\": \"Category\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"vodafone\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"RedBrand:ProductOffering\",\n      \"description\": \"Read and change each ProductOffering that belongs to vodafone\",\n      \"function\": \"ProductOffering\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"vodafone\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"RedBrand:ProductSpecification\",\n      \"description\": \"Read and change each ProductSpecification that belongs to vodafone\",\n      \"function\": \"ProductSpecification\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"vodafone\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"RedBrand:ProductOfferingPrice\",\n      \"description\": \"Read and change each ProductOfferingPrice that belongs to vodafone\",\n      \"function\": \"ProductOfferingPrice\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"vodafone\" }]\n      }]\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -1124,7 +1496,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"@type\": \"PermissionSpecificationSet\",\n  \"@baseType\": \"PermissionSpecificationSet\",\n  \"name\": \"MVNO\",\n  \"involvementRole\": \"MVNO\",\n  \"description\": \"MVNO wholesale catalog permissions for partner network operators\",\n  \"permissionSpecification\": [\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"MVNO:read\",\n      \"description\": \"Read access to MVNO wholesale catalog resources\",\n      \"function\": \"productCatalog\",\n      \"action\": \"Read\"\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"MVNO:write\",\n      \"description\": \"Write access to MVNO wholesale catalog resources\",\n      \"function\": \"productCatalog\",\n      \"action\": \"ReadWrite\"\n    }\n  ]\n}",
+              "raw": "{\n  \"@type\": \"PermissionSpecificationSet\",\n  \"@baseType\": \"PermissionSpecificationSet\",\n  \"name\": \"MVNO\",\n  \"involvementRole\": \"MVNO\",\n  \"description\": \"MVNO wholesale catalog permissions for partner network operators\",\n  \"permissionSpecification\": [\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"MVNO:Catalog\",\n      \"description\": \"Read and change each Catalog that belongs to example-mvno\",\n      \"function\": \"Catalog\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"example-mvno\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"MVNO:Category\",\n      \"description\": \"Read and change each Category that belongs to example-mvno\",\n      \"function\": \"Category\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"example-mvno\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"MVNO:ProductOffering\",\n      \"description\": \"Read and change each ProductOffering that belongs to example-mvno\",\n      \"function\": \"ProductOffering\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"example-mvno\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"MVNO:ProductSpecification\",\n      \"description\": \"Read and change each ProductSpecification that belongs to example-mvno\",\n      \"function\": \"ProductSpecification\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"example-mvno\" }]\n      }]\n    },\n    {\n      \"@type\": \"PermissionSpecification\",\n      \"name\": \"MVNO:ProductOfferingPrice\",\n      \"description\": \"Read and change each ProductOfferingPrice that belongs to example-mvno\",\n      \"function\": \"ProductOfferingPrice\",\n      \"action\": \"ReadWrite\",\n      \"specificationCharacteristic\": [{\n        \"@type\": \"CharacteristicSpecification\",\n        \"name\": \"organizationId\",\n        \"valueType\": \"string\",\n        \"characteristicValueSpecification\": [{ \"@type\": \"StringCharacteristicValueSpecification\", \"valueType\": \"string\", \"value\": \"example-mvno\" }]\n      }]\n    }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
