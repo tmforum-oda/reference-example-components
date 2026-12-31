@@ -6,6 +6,7 @@ const fs = require('fs'), path = require('path'), http = require('http');
 const mongoUtils = require('./utils/mongoUtils');
 const swaggerUtils = require('./utils/swaggerUtils');
 const entrypointUtils = require('./utils/entrypoint');
+const authorization = require('./utils/authorization');
 const {TError, TErrorEnum, sendError} = require('./utils/errorUtils');
 
 const app = require('connect')();
@@ -44,7 +45,10 @@ fs.readFile(path.join(__dirname, './node_modules/swagger-ui-dist/index.html'), '
 swaggerDoc.basePath = '/' + componentName + swaggerDoc.basePath;
 
 swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
+  // For the startup probe, which has no token. The gateway does not expose this path.
+  app.use('/healthz', health);
   app.use(middleware.swaggerMetadata());
+  app.use(authorization.middleware);
   app.use(middleware.swaggerValidator({ validateResponse: false }));
   app.use(errorHandler);
   app.use(middleware.swaggerRouter(options));
@@ -53,6 +57,7 @@ swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
     swaggerUi: swaggerDoc.basePath + 'docs',
     swaggerUiDir: path.join(__dirname, 'node_modules', 'swagger-ui-dist')
   }));
+  app.use(swaggerDoc.basePath, authorization.entrypoint);
   app.use(swaggerDoc.basePath, entrypointUtils.entrypoint);
   http.createServer(app).listen(serverPort, function() {
     console.log('Your server is listening on port %d (http://localhost:%d)', serverPort, serverPort);
@@ -60,9 +65,16 @@ swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
   });
 });
 
+function health(req, res) {
+  mongoUtils.connect().then(() => 200, () => 503).then(status => {
+    res.statusCode = status;
+    res.end();
+  });
+}
+
 function errorHandler(err, req, res, next) {
   if (err && err.failedValidation) {
-    const internalError = new TError(TErrorEnum.INVALID_INPUT_VALUE, err.message);
+    const internalError = new TError(TErrorEnum.INVALID_BODY, err.message);
     sendError(res, internalError);
   } else {
     next(err);

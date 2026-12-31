@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-svcatapi
         version: {{.Values.svcatapi.versionLabel}}
     spec:
+      {{- include "servicecatalogmanagement.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-svcatapi
         image: {{.Values.svcatapi.image}}
@@ -42,13 +43,22 @@ spec:
           value: "{{.Values.canvasinfo.host}}"
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}"
+        {{- $mode := include "servicecatalogmanagement.authorizationMode" . }}
+        {{- if ne $mode "off" }}
+        {{- include "servicecatalogmanagement.authorizationEnv" . | nindent 8 }}
+        {{- include "servicecatalogmanagement.permissionsEnv" . | nindent 8 }}
+        - name: INTERNAL_LISTENER_URL
+          value: http://{{.Release.Name}}-{{.Values.component.name}}-sm:4000/listener
+        {{- end }}
+        {{- include "servicecatalogmanagement.identityEnv" . | nindent 8 }}
+        {{- include "servicecatalogmanagement.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always
         ports:
         - name: {{.Release.Name}}-scapi
           containerPort: 8080
         startupProbe:
           httpGet:
-            path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/serviceCatalogManagement/v4/serviceCatalog
+            path: /healthz
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5

@@ -222,6 +222,12 @@ def make(spec_path: Path, out: Path, compat: Path | None = None, api: str | None
     return cfg
 
 
+def access_controlled(out: Path):
+    """The component's services that check access. The new service is next to them."""
+    source = Path(out).resolve().parent.parent
+    return sorted(f.parent.parent.parent.name for f in source.glob("*/implementation/utils/authorization.js"))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--spec", required=True, type=Path, help="the official v5 OAS")
@@ -240,6 +246,11 @@ def main(argv=None):
     mode = "dual running" if cfg["compatPackage"] else "v5 only"
     print(f"wrote {a.out} ({cfg['api']} v{cfg['version']}, {mode}): {', '.join(cfg['resources'])}; "
           f"next: cd {a.out} && npm install && npm test")
+    guarded = access_controlled(a.out)
+    if guarded:
+        print(f"WARNING: {', '.join(guarded)} checks access, and this v5 service does not: with "
+              "security.authorization.mode=enforce, anyone could read and change the same data through v5. "
+              "Add the checks before the chart exposes it (references/v5-service.md, 'Access control').", file=sys.stderr)
 
 
 if __name__ == "__main__":

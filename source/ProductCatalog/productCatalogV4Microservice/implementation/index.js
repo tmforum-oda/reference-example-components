@@ -2,6 +2,8 @@
 require("dotenv").config();
 require('./utils/instrumentationUtil').init();
 
+const authorization = require('./utils/authorization');
+
 
 const fs = require('fs'),
       path = require('path'),
@@ -61,8 +63,19 @@ swaggerDoc.basePath = '/' + componentName + swaggerDoc.basePath
 // Initialize the Swagger middleware
 swaggerTools.initializeMiddleware(swaggerDoc, function (middleware) {
 
+  // For the startup probe, which has no token. The gateway does not expose this path.
+  app.use('/healthz', (req, res) => {
+    mongoUtils.connect().then(() => 200, () => 503).then(status => {
+      res.statusCode = status;
+      res.end();
+    });
+  });
+
   // Interpret Swagger resources and attach metadata to request - must be first in swagger-tools middleware chain
   app.use(middleware.swaggerMetadata());
+
+  // Before the validation, so that a caller without access learns nothing from it
+  app.use(authorization.middleware);
 
  // app.use(function (req, res, next) {
  //     res.header("Access-Control-Allow-Origin", "*"); // CORS should be parametrized by configuration
@@ -89,6 +102,7 @@ swaggerTools.initializeMiddleware(swaggerDoc, function (middleware) {
 
   // create an entrypoint
   console.log('app.use entrypoint');
+  app.use(swaggerDoc.basePath, authorization.entrypoint);
   app.use(swaggerDoc.basePath, entrypointUtils.entrypoint);
 
     // Start the server

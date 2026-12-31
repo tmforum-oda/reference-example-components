@@ -86,7 +86,7 @@ async function listResource(req, res) {
     doc = await db.collection(resourceType).find(query.criteria, query.options).toArray();
   } catch (error) {
     console.log("listResource: error=" + error);
-    sendError(res, internalError);
+    return sendError(res, internalError);
   }
 
 

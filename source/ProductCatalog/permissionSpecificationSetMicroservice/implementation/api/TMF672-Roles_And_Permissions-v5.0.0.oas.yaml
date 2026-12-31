@@ -3305,6 +3305,12 @@ components:
           PermissionSpecificationRef: '#/components/schemas/PermissionSpecificationRef_MVO'
       allOf:
       - $ref: '#/components/schemas/EntityRef_MVO'
+      - required:
+        - id
+        type: object
+        not:
+          required:
+          - function
     PermissionSpecificationSet:
       discriminator:
         propertyName: '@type'
@@ -3557,7 +3563,11 @@ components:
           PermissionSpecification: '#/components/schemas/PermissionSpecification_MVO'
       allOf:
       - $ref: '#/components/schemas/Entity'
-      - type: object
+      - required:
+        - action
+        - function
+        - name
+        type: object
         properties:
           name:
             type: string

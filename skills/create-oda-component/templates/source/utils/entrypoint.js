@@ -31,7 +31,8 @@ function entrypoint(req, res) {
     var responseJSON = {
       "_links": linksObject
     }
-    res.end(JSON.stringify(responseJSON));  
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(responseJSON));
   }
   else {
     console.log('Return 404 error for url ' + req.url);

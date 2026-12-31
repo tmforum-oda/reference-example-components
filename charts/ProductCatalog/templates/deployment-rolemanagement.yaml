@@ -4,6 +4,7 @@ This template conditionally deploys either:
 - Permission Specification Set API (TMF672) when permissionspec.enabled=true (default)
 - Party Role API (TMF669) when permissionspec.enabled=false
 */}}
+{{- $mode := include "productcatalog.authorizationMode" . }}
 {{- if .Values.permissionspec.enabled }}
 apiVersion: apps/v1
 kind: Deployment
@@ -23,6 +24,9 @@ spec:
         impl: {{.Release.Name}}-permissionspecapi
         version: {{.Values.permissionspec.versionLabel}}
     spec:
+      {{- if ne $mode "off" }}
+      {{- include "productcatalog.identityVolumes" . | nindent 6 }}
+      {{- end }}
       containers:
       - name: {{.Release.Name}}-permissionspecapi
         image: {{.Values.permissionspec.image}}
@@ -39,13 +43,21 @@ spec:
           value: {{.Values.mongodb.database}}
         - name: NODE_ENV
           value: production
+        {{- if ne $mode "off" }}
+        {{- include "productcatalog.authorizationEnv" . | nindent 8 }}
+        - name: AUTHORIZATION_ADMIN_ROLE
+          value: {{ .Values.security.authorization.administratorRole | quote }}
+        {{- /* It signs in too, to recognize the tokens of the component itself */}}
+        {{- include "productcatalog.identityEnv" . | nindent 8 }}
+        {{- include "productcatalog.identityMounts" . | nindent 8 }}
+        {{- end }}
         imagePullPolicy: Always
         ports:
         - name: {{.Release.Name}}-psapi
           containerPort: 8080
         startupProbe:
           httpGet:
-            path: /{{.Release.Name}}-{{.Values.component.name}}/rolesAndPermissionsManagement/v5/permissionSpecificationSet
+            path: /healthz
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5

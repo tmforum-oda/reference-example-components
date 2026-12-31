@@ -1,0 +1,328 @@
+{
+  "info": {
+    "name": "ServiceInventory - Vodafone and Partner Cleanup",
+    "description": "Deletes the services that the Vodafone and Partner collection creates, matched by name and customer. Other services are left alone. If the component checks tokens, select an environment with the passwords first, as the README describes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost/si1-serviceinventory/tmf-api/serviceInventory/v4",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "keycloakToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientUrl",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Get a token",
+      "description": "Signs in to Keycloak with the passwords in the environment. Without an administratorPassword, these requests are skipped and the others have no usable token, which is fine for a component that does not check tokens. A client for the sign-in exists only while this folder runs. The token lasts five minutes with Keycloak's default settings.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.variables.get('administratorPassword')) {",
+              "    console.log('No administratorPassword is set, so no token is requested');",
+              "    pm.collectionVariables.set('accessToken', '');",
+              "    pm.execution.skipRequest();",
+              "}",
+              "if (!pm.variables.get('keycloakAdminPassword')) throw new Error('Fill in keycloakAdminPassword in the environment too');"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Token for the Keycloak administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives its administrator a token', function() { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('keycloakToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "admin-cli",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{keycloakAdmin}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{keycloakAdminPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/master/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "master",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add a client for the sign-in",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clientId', 'service-inventory-postman-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client added', function() { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('clientUrl', pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicClient\": true,\n  \"directAccessGrantsEnabled\": true,\n  \"standardFlowEnabled\": false\n}"
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/admin/realms/{{realm}}/clients",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "admin",
+                "realms",
+                "{{realm}}",
+                "clients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token for the administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives the administrator a token', function() { pm.response.to.have.status(200); });",
+                  "var token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('accessToken', token);",
+                  "",
+                  "// A component accepts only tokens that name it, which Keycloak does if the user has a role on it",
+                  "var claims = JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString());",
+                  "['baseUrl'].forEach(function(name) {",
+                  "    var component = pm.variables.replaceIn('{{' + name + '}}').match(/([^/]+)\\/tmf-api\\//)[1];",
+                  "    pm.test('The token is meant for ' + component, function() { pm.expect([].concat(claims.aud)).to.include(component); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{administratorUser}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{administratorPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client removed', function() { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{clientUrl}}",
+              "host": [
+                "{{clientUrl}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Delete the services",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var made = [\"Vodafone Mobile Voice / customer-1001\",\"Vodafone 5G Mobile Data / customer-1001\",\"Vodafone eSIM Profile / customer-1001\",\"Vodafone Fibre Access / customer-1002\",\"Vodafone Managed Home Wi-Fi / customer-1002\",\"Vodafone IoT SIM Connectivity / example-mvno\",\"Vodafone Fibre Access / customer-1003\",\"Partner Cloud Backup / customer-2001\",\"Partner Endpoint Protection / customer-2001\",\"Partner Video Streaming / customer-2002\",\"Partner Screen Repair / customer-2003\"];",
+              "pm.test('List service', function() { pm.response.to.have.status(200); });",
+              "var url = pm.variables.replaceIn('{{baseUrl}}') + '/service/';",
+              "// Requests from a script do not get the collection's authorization",
+              "var token = pm.collectionVariables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "pm.response.json().filter(function(item) {",
+              "    return (item.relatedParty || []).some(function(party) { return party.role === 'Customer' && made.includes(item.name + ' / ' + party.id); });",
+              "}).forEach(function(item) {",
+              "    pm.sendRequest({ url: url + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name + ' (' + item.id + ')', function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/service",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "service"
+          ]
+        }
+      }
+    }
+  ]
+}

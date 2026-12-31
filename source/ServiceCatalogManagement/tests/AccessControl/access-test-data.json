@@ -1,0 +1,1464 @@
+{
+  "namePrefix": "Access Test ",
+  "rolePrefix": "access-test-",
+  "client": "access-test-app",
+  "administrator": "access-test-roles-admin",
+  "permissionSets": [
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-vodafone-viewer",
+      "involvementRole": "access-test-vodafone-viewer",
+      "description": "Reads the catalogs of Vodafone",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-viewer:ServiceCatalog",
+          "function": "ServiceCatalog",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-viewer:ServiceCategory",
+          "function": "ServiceCategory",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-viewer:ServiceCandidate",
+          "function": "ServiceCandidate",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-viewer:ServiceSpecification",
+          "function": "ServiceSpecification",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-viewer:ServiceLevelSpecification",
+          "function": "ServiceLevelSpecification",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-viewer:ServiceLevelObjective",
+          "function": "ServiceLevelObjective",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-vodafone-editor",
+      "involvementRole": "access-test-vodafone-editor",
+      "description": "Reads and changes the catalogs of Vodafone",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-editor:ServiceCatalog",
+          "function": "ServiceCatalog",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-editor:ServiceCategory",
+          "function": "ServiceCategory",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-editor:ServiceCandidate",
+          "function": "ServiceCandidate",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-editor:ServiceSpecification",
+          "function": "ServiceSpecification",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-editor:ServiceLevelSpecification",
+          "function": "ServiceLevelSpecification",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-vodafone-editor:ServiceLevelObjective",
+          "function": "ServiceLevelObjective",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-partner-viewer",
+      "involvementRole": "access-test-partner-viewer",
+      "description": "Reads the catalogs of the partner",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-viewer:ServiceCatalog",
+          "function": "ServiceCatalog",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-viewer:ServiceCategory",
+          "function": "ServiceCategory",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-viewer:ServiceCandidate",
+          "function": "ServiceCandidate",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-viewer:ServiceSpecification",
+          "function": "ServiceSpecification",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-viewer:ServiceLevelSpecification",
+          "function": "ServiceLevelSpecification",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-viewer:ServiceLevelObjective",
+          "function": "ServiceLevelObjective",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-partner-editor",
+      "involvementRole": "access-test-partner-editor",
+      "description": "Reads and changes the catalogs of the partner",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-editor:ServiceCatalog",
+          "function": "ServiceCatalog",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-editor:ServiceCategory",
+          "function": "ServiceCategory",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-editor:ServiceCandidate",
+          "function": "ServiceCandidate",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-editor:ServiceSpecification",
+          "function": "ServiceSpecification",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-editor:ServiceLevelSpecification",
+          "function": "ServiceLevelSpecification",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-partner-editor:ServiceLevelObjective",
+          "function": "ServiceLevelObjective",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "example-partner"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-catalog-admin",
+      "involvementRole": "access-test-catalog-admin",
+      "description": "Reads and changes the catalogs of every organization",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-catalog-admin:ServiceCatalog",
+          "function": "ServiceCatalog",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "*"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-catalog-admin:ServiceCategory",
+          "function": "ServiceCategory",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "*"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-catalog-admin:ServiceCandidate",
+          "function": "ServiceCandidate",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "*"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-catalog-admin:ServiceSpecification",
+          "function": "ServiceSpecification",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "*"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-catalog-admin:ServiceLevelSpecification",
+          "function": "ServiceLevelSpecification",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "*"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-catalog-admin:ServiceLevelObjective",
+          "function": "ServiceLevelObjective",
+          "action": "ReadWrite",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "*"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-specification-viewer",
+      "involvementRole": "access-test-specification-viewer",
+      "description": "Reads the specifications of Vodafone and nothing else",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-specification-viewer:ServiceSpecification",
+          "function": "ServiceSpecification",
+          "action": "Read",
+          "specificationCharacteristic": [
+            {
+              "@type": "CharacteristicSpecification",
+              "name": "organizationId",
+              "valueType": "string",
+              "characteristicValueSpecification": [
+                {
+                  "@type": "StringCharacteristicValueSpecification",
+                  "valueType": "string",
+                  "value": "vodafone"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-no-limit",
+      "involvementRole": "access-test-no-limit",
+      "description": "Has no organizationId, so it must grant nothing",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-no-limit:ServiceCatalog",
+          "function": "ServiceCatalog",
+          "action": "Read"
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-no-limit:ServiceCategory",
+          "function": "ServiceCategory",
+          "action": "Read"
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-no-limit:ServiceCandidate",
+          "function": "ServiceCandidate",
+          "action": "Read"
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-no-limit:ServiceSpecification",
+          "function": "ServiceSpecification",
+          "action": "Read"
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-no-limit:ServiceLevelSpecification",
+          "function": "ServiceLevelSpecification",
+          "action": "Read"
+        },
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-no-limit:ServiceLevelObjective",
+          "function": "ServiceLevelObjective",
+          "action": "Read"
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-roles-viewer",
+      "involvementRole": "access-test-roles-viewer",
+      "description": "Reads the permission sets",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-roles-viewer:PermissionSpecificationSet",
+          "function": "PermissionSpecificationSet",
+          "action": "Read"
+        }
+      ]
+    },
+    {
+      "@type": "PermissionSpecificationSet",
+      "name": "access-test-roles-editor",
+      "involvementRole": "access-test-roles-editor",
+      "description": "Has ReadWrite on the permission sets, which only allows reading them",
+      "permissionSpecification": [
+        {
+          "@type": "PermissionSpecification",
+          "name": "access-test-roles-editor:PermissionSpecificationSet",
+          "function": "PermissionSpecificationSet",
+          "action": "ReadWrite"
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "access-test-vodafone-viewer",
+      "roles": [
+        "access-test-vodafone-viewer"
+      ],
+      "description": "Sees only the Vodafone catalog",
+      "sees": {
+        "ServiceCatalog": [
+          "Access Test Vodafone Catalog"
+        ],
+        "ServiceCategory": [
+          "Access Test Vodafone Category",
+          "Access Test Vodafone Subcategory"
+        ],
+        "ServiceCandidate": [
+          "Access Test Vodafone Candidate",
+          "Access Test Vodafone Shared Candidate"
+        ],
+        "ServiceSpecification": [
+          "Access Test Shared Specification",
+          "Access Test Vodafone Specification"
+        ],
+        "ServiceLevelSpecification": [
+          "Access Test Shared Service Level",
+          "Access Test Vodafone Service Level"
+        ],
+        "ServiceLevelObjective": [
+          "Access Test Shared Objective",
+          "Access Test Vodafone Objective"
+        ]
+      }
+    },
+    {
+      "username": "access-test-vodafone-editor",
+      "roles": [
+        "access-test-vodafone-editor"
+      ],
+      "description": "Sees and changes only the Vodafone catalog",
+      "sees": {
+        "ServiceCatalog": [
+          "Access Test Vodafone Catalog"
+        ],
+        "ServiceCategory": [
+          "Access Test Vodafone Category",
+          "Access Test Vodafone Subcategory"
+        ],
+        "ServiceCandidate": [
+          "Access Test Vodafone Candidate",
+          "Access Test Vodafone Shared Candidate"
+        ],
+        "ServiceSpecification": [
+          "Access Test Shared Specification",
+          "Access Test Vodafone Specification"
+        ],
+        "ServiceLevelSpecification": [
+          "Access Test Shared Service Level",
+          "Access Test Vodafone Service Level"
+        ],
+        "ServiceLevelObjective": [
+          "Access Test Shared Objective",
+          "Access Test Vodafone Objective"
+        ]
+      }
+    },
+    {
+      "username": "access-test-partner-viewer",
+      "roles": [
+        "access-test-partner-viewer"
+      ],
+      "description": "Sees only the partner catalog",
+      "sees": {
+        "ServiceCatalog": [
+          "Access Test Partner Catalog"
+        ],
+        "ServiceCategory": [
+          "Access Test Partner Category"
+        ],
+        "ServiceCandidate": [
+          "Access Test Partner Candidate",
+          "Access Test Partner Shared Candidate"
+        ],
+        "ServiceSpecification": [
+          "Access Test Partner Draft Specification",
+          "Access Test Partner Specification",
+          "Access Test Shared Specification"
+        ],
+        "ServiceLevelSpecification": [
+          "Access Test Partner Service Level",
+          "Access Test Shared Service Level"
+        ],
+        "ServiceLevelObjective": [
+          "Access Test Partner Objective",
+          "Access Test Shared Objective"
+        ]
+      }
+    },
+    {
+      "username": "access-test-partner-editor",
+      "roles": [
+        "access-test-partner-editor"
+      ],
+      "description": "Sees and changes only the partner catalog",
+      "sees": {
+        "ServiceCatalog": [
+          "Access Test Partner Catalog"
+        ],
+        "ServiceCategory": [
+          "Access Test Partner Category"
+        ],
+        "ServiceCandidate": [
+          "Access Test Partner Candidate",
+          "Access Test Partner Shared Candidate"
+        ],
+        "ServiceSpecification": [
+          "Access Test Partner Draft Specification",
+          "Access Test Partner Specification",
+          "Access Test Shared Specification"
+        ],
+        "ServiceLevelSpecification": [
+          "Access Test Partner Service Level",
+          "Access Test Shared Service Level"
+        ],
+        "ServiceLevelObjective": [
+          "Access Test Partner Objective",
+          "Access Test Shared Objective"
+        ]
+      }
+    },
+    {
+      "username": "access-test-both-viewer",
+      "roles": [
+        "access-test-vodafone-viewer",
+        "access-test-partner-viewer"
+      ],
+      "description": "Two roles are combined",
+      "sees": {
+        "ServiceCatalog": [
+          "Access Test Partner Catalog",
+          "Access Test Vodafone Catalog"
+        ],
+        "ServiceCategory": [
+          "Access Test Partner Category",
+          "Access Test Vodafone Category",
+          "Access Test Vodafone Subcategory"
+        ],
+        "ServiceCandidate": [
+          "Access Test Partner Candidate",
+          "Access Test Partner Shared Candidate",
+          "Access Test Vodafone Candidate",
+          "Access Test Vodafone Shared Candidate"
+        ],
+        "ServiceSpecification": [
+          "Access Test Partner Draft Specification",
+          "Access Test Partner Specification",
+          "Access Test Shared Specification",
+          "Access Test Vodafone Specification"
+        ],
+        "ServiceLevelSpecification": [
+          "Access Test Partner Service Level",
+          "Access Test Shared Service Level",
+          "Access Test Vodafone Service Level"
+        ],
+        "ServiceLevelObjective": [
+          "Access Test Partner Objective",
+          "Access Test Shared Objective",
+          "Access Test Vodafone Objective"
+        ]
+      }
+    },
+    {
+      "username": "access-test-mixed",
+      "roles": [
+        "access-test-vodafone-editor",
+        "access-test-partner-viewer"
+      ],
+      "description": "Sees both catalogs and changes only the Vodafone one",
+      "sees": {
+        "ServiceCatalog": [
+          "Access Test Partner Catalog",
+          "Access Test Vodafone Catalog"
+        ],
+        "ServiceCategory": [
+          "Access Test Partner Category",
+          "Access Test Vodafone Category",
+          "Access Test Vodafone Subcategory"
+        ],
+        "ServiceCandidate": [
+          "Access Test Partner Candidate",
+          "Access Test Partner Shared Candidate",
+          "Access Test Vodafone Candidate",
+          "Access Test Vodafone Shared Candidate"
+        ],
+        "ServiceSpecification": [
+          "Access Test Partner Draft Specification",
+          "Access Test Partner Specification",
+          "Access Test Shared Specification",
+          "Access Test Vodafone Specification"
+        ],
+        "ServiceLevelSpecification": [
+          "Access Test Partner Service Level",
+          "Access Test Shared Service Level",
+          "Access Test Vodafone Service Level"
+        ],
+        "ServiceLevelObjective": [
+          "Access Test Partner Objective",
+          "Access Test Shared Objective",
+          "Access Test Vodafone Objective"
+        ]
+      }
+    },
+    {
+      "username": "access-test-catalog-admin",
+      "roles": [
+        "access-test-catalog-admin"
+      ],
+      "description": "Sees everything, including what has no owner",
+      "sees": {
+        "ServiceCatalog": [
+          "Access Test Partner Catalog",
+          "Access Test Unowned Catalog",
+          "Access Test Vodafone Catalog"
+        ],
+        "ServiceCategory": [
+          "Access Test Partner Category",
+          "Access Test Unowned Category",
+          "Access Test Vodafone Category",
+          "Access Test Vodafone Subcategory"
+        ],
+        "ServiceCandidate": [
+          "Access Test Partner Candidate",
+          "Access Test Partner Shared Candidate",
+          "Access Test Unowned Candidate",
+          "Access Test Vodafone Candidate",
+          "Access Test Vodafone Shared Candidate"
+        ],
+        "ServiceSpecification": [
+          "Access Test Orphan Specification",
+          "Access Test Partner Draft Specification",
+          "Access Test Partner Specification",
+          "Access Test Shared Specification",
+          "Access Test Unowned Specification",
+          "Access Test Vodafone Specification"
+        ],
+        "ServiceLevelSpecification": [
+          "Access Test Orphan Service Level",
+          "Access Test Partner Service Level",
+          "Access Test Shared Service Level",
+          "Access Test Vodafone Service Level"
+        ],
+        "ServiceLevelObjective": [
+          "Access Test Orphan Objective",
+          "Access Test Partner Objective",
+          "Access Test Shared Objective",
+          "Access Test Vodafone Objective"
+        ]
+      }
+    },
+    {
+      "username": "access-test-specification-viewer",
+      "roles": [
+        "access-test-specification-viewer"
+      ],
+      "description": "A permission on one kind of resource gives nothing on the others",
+      "sees": {
+        "ServiceCatalog": 403,
+        "ServiceCategory": 403,
+        "ServiceCandidate": 403,
+        "ServiceSpecification": [
+          "Access Test Shared Specification",
+          "Access Test Vodafone Specification"
+        ],
+        "ServiceLevelSpecification": 403,
+        "ServiceLevelObjective": 403
+      }
+    },
+    {
+      "username": "access-test-no-limit",
+      "roles": [
+        "access-test-no-limit"
+      ],
+      "description": "A permission without an organization limit grants nothing",
+      "sees": {
+        "ServiceCatalog": 403,
+        "ServiceCategory": 403,
+        "ServiceCandidate": 403,
+        "ServiceSpecification": 403,
+        "ServiceLevelSpecification": 403,
+        "ServiceLevelObjective": 403
+      }
+    },
+    {
+      "username": "access-test-no-role",
+      "roles": [],
+      "description": "Keycloak leaves the component out of the audience of a user without a role on it, so the token is refused",
+      "sees": {
+        "ServiceCatalog": 401,
+        "ServiceCategory": 401,
+        "ServiceCandidate": 401,
+        "ServiceSpecification": 401,
+        "ServiceLevelSpecification": 401,
+        "ServiceLevelObjective": 401
+      }
+    },
+    {
+      "username": "access-test-roles-viewer",
+      "roles": [
+        "access-test-roles-viewer"
+      ],
+      "description": "Reads the roles, not the catalogs",
+      "sees": {
+        "ServiceCatalog": 403,
+        "ServiceCategory": 403,
+        "ServiceCandidate": 403,
+        "ServiceSpecification": 403,
+        "ServiceLevelSpecification": 403,
+        "ServiceLevelObjective": 403
+      }
+    },
+    {
+      "username": "access-test-roles-editor",
+      "roles": [
+        "access-test-roles-editor"
+      ],
+      "description": "Reads the roles. Only the administrator role can change them",
+      "sees": {
+        "ServiceCatalog": 403,
+        "ServiceCategory": 403,
+        "ServiceCandidate": 403,
+        "ServiceSpecification": 403,
+        "ServiceLevelSpecification": 403,
+        "ServiceLevelObjective": 403
+      }
+    },
+    {
+      "username": "access-test-roles-admin",
+      "roles": [
+        "$administratorRole"
+      ],
+      "description": "Has the administrator role, so it changes the roles, and sees no catalog",
+      "sees": {
+        "ServiceCatalog": 403,
+        "ServiceCategory": 403,
+        "ServiceCandidate": 403,
+        "ServiceSpecification": 403,
+        "ServiceLevelSpecification": 403,
+        "ServiceLevelObjective": 403
+      }
+    }
+  ],
+  "catalog": [
+    {
+      "type": "ServiceLevelObjective",
+      "body": {
+        "name": "Access Test Vodafone Objective",
+        "conformanceComparator": ">=",
+        "conformanceTarget": "99.9%",
+        "serviceLevelObjectiveParameter": {
+          "name": "Availability per month",
+          "parameterType": "KQI"
+        }
+      }
+    },
+    {
+      "type": "ServiceLevelObjective",
+      "body": {
+        "name": "Access Test Partner Objective",
+        "conformanceComparator": ">=",
+        "conformanceTarget": "99.9%",
+        "serviceLevelObjectiveParameter": {
+          "name": "Availability per month",
+          "parameterType": "KQI"
+        }
+      }
+    },
+    {
+      "type": "ServiceLevelObjective",
+      "body": {
+        "name": "Access Test Shared Objective",
+        "conformanceComparator": ">=",
+        "conformanceTarget": "99.9%",
+        "serviceLevelObjectiveParameter": {
+          "name": "Availability per month",
+          "parameterType": "KQI"
+        }
+      }
+    },
+    {
+      "type": "ServiceLevelObjective",
+      "body": {
+        "name": "Access Test Orphan Objective",
+        "conformanceComparator": ">=",
+        "conformanceTarget": "99.9%",
+        "serviceLevelObjectiveParameter": {
+          "name": "Availability per month",
+          "parameterType": "KQI"
+        }
+      }
+    },
+    {
+      "type": "ServiceLevelSpecification",
+      "body": {
+        "name": "Access Test Vodafone Service Level",
+        "description": "Only used by a Vodafone specification",
+        "relatedServiceLevelObjective": [
+          {
+            "$ref": "Access Test Vodafone Objective"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceLevelSpecification",
+      "body": {
+        "name": "Access Test Partner Service Level",
+        "description": "Only used by a partner specification",
+        "relatedServiceLevelObjective": [
+          {
+            "$ref": "Access Test Partner Objective"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceLevelSpecification",
+      "body": {
+        "name": "Access Test Shared Service Level",
+        "description": "Used by the specification that both catalogs offer",
+        "relatedServiceLevelObjective": [
+          {
+            "$ref": "Access Test Shared Objective"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceLevelSpecification",
+      "body": {
+        "name": "Access Test Orphan Service Level",
+        "description": "Used by no specification",
+        "relatedServiceLevelObjective": [
+          {
+            "$ref": "Access Test Orphan Objective"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceSpecification",
+      "body": {
+        "name": "Access Test Partner Specification",
+        "description": "Only in the partner catalog",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceLevelSpecification": [
+          {
+            "$ref": "Access Test Partner Service Level"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceSpecification",
+      "body": {
+        "name": "Access Test Vodafone Specification",
+        "description": "Only in the Vodafone catalog. It depends on a specification that Vodafone roles cannot see",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceSpecRelationship": [
+          {
+            "$ref": "Access Test Partner Specification",
+            "relationshipType": "dependency"
+          }
+        ],
+        "serviceLevelSpecification": [
+          {
+            "$ref": "Access Test Vodafone Service Level"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceSpecification",
+      "body": {
+        "name": "Access Test Shared Specification",
+        "description": "Offered in both catalogs, so a role for one organization can read it but not change it",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceLevelSpecification": [
+          {
+            "$ref": "Access Test Shared Service Level"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceSpecification",
+      "body": {
+        "name": "Access Test Partner Draft Specification",
+        "description": "In no catalog, but it names the partner as its own owner",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "relatedParty": [
+          {
+            "id": "example-partner",
+            "name": "Example Partner Ltd",
+            "role": "Owner",
+            "@referredType": "Organization"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceSpecification",
+      "body": {
+        "name": "Access Test Unowned Specification",
+        "description": "In a catalog that names no owner",
+        "lifecycleStatus": "Active",
+        "version": "1.0"
+      }
+    },
+    {
+      "type": "ServiceSpecification",
+      "body": {
+        "name": "Access Test Orphan Specification",
+        "description": "In no catalog and without an owner",
+        "lifecycleStatus": "Active",
+        "version": "1.0"
+      }
+    },
+    {
+      "type": "ServiceCandidate",
+      "body": {
+        "name": "Access Test Vodafone Candidate",
+        "description": "Only in the Vodafone catalog",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceSpecification": {
+          "$ref": "Access Test Vodafone Specification"
+        }
+      }
+    },
+    {
+      "type": "ServiceCandidate",
+      "body": {
+        "name": "Access Test Vodafone Shared Candidate",
+        "description": "The Vodafone offer of the shared specification",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceSpecification": {
+          "$ref": "Access Test Shared Specification"
+        }
+      }
+    },
+    {
+      "type": "ServiceCandidate",
+      "body": {
+        "name": "Access Test Partner Candidate",
+        "description": "Only in the partner catalog",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceSpecification": {
+          "$ref": "Access Test Partner Specification"
+        }
+      }
+    },
+    {
+      "type": "ServiceCandidate",
+      "body": {
+        "name": "Access Test Partner Shared Candidate",
+        "description": "The partner offer of the shared specification",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceSpecification": {
+          "$ref": "Access Test Shared Specification"
+        }
+      }
+    },
+    {
+      "type": "ServiceCandidate",
+      "body": {
+        "name": "Access Test Unowned Candidate",
+        "description": "In a catalog that names no owner",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceSpecification": {
+          "$ref": "Access Test Unowned Specification"
+        }
+      }
+    },
+    {
+      "type": "ServiceCategory",
+      "body": {
+        "name": "Access Test Vodafone Subcategory",
+        "description": "A category inside another one",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "serviceCandidate": [
+          {
+            "$ref": "Access Test Vodafone Shared Candidate"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceCategory",
+      "body": {
+        "name": "Access Test Vodafone Category",
+        "description": "The top category of the Vodafone catalog",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "isRoot": true,
+        "category": [
+          {
+            "$ref": "Access Test Vodafone Subcategory"
+          }
+        ],
+        "serviceCandidate": [
+          {
+            "$ref": "Access Test Vodafone Candidate"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceCategory",
+      "body": {
+        "name": "Access Test Partner Category",
+        "description": "The top category of the partner catalog",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "isRoot": true,
+        "serviceCandidate": [
+          {
+            "$ref": "Access Test Partner Candidate"
+          },
+          {
+            "$ref": "Access Test Partner Shared Candidate"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceCategory",
+      "body": {
+        "name": "Access Test Unowned Category",
+        "description": "The top category of the catalog without an owner",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "isRoot": true,
+        "serviceCandidate": [
+          {
+            "$ref": "Access Test Unowned Candidate"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceCatalog",
+      "body": {
+        "name": "Access Test Vodafone Catalog",
+        "description": "Belongs to Vodafone",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "relatedParty": [
+          {
+            "id": "vodafone",
+            "name": "Vodafone",
+            "role": "Owner",
+            "@referredType": "Organization"
+          }
+        ],
+        "category": [
+          {
+            "$ref": "Access Test Vodafone Category"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceCatalog",
+      "body": {
+        "name": "Access Test Partner Catalog",
+        "description": "Belongs to the partner",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "relatedParty": [
+          {
+            "id": "example-partner",
+            "name": "Example Partner Ltd",
+            "role": "Owner",
+            "@referredType": "Organization"
+          }
+        ],
+        "category": [
+          {
+            "$ref": "Access Test Partner Category"
+          }
+        ]
+      }
+    },
+    {
+      "type": "ServiceCatalog",
+      "body": {
+        "name": "Access Test Unowned Catalog",
+        "description": "Names no owner, so only a role for every organization can see it",
+        "lifecycleStatus": "Active",
+        "version": "1.0",
+        "category": [
+          {
+            "$ref": "Access Test Unowned Category"
+          }
+        ]
+      }
+    }
+  ]
+}

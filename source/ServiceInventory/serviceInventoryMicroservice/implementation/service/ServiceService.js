@@ -1,5 +1,7 @@
 'use strict';
 
+const {createResource, patchResource, deleteResource} = require('../utils/writeResource');
+
 //Minimal Service with filtering (equality match only) and attribute selection
 //Error Handling Need to define a global error handler
 //Paging and Range based Iterator to be added
@@ -35,98 +37,11 @@ const MongoClient = require('mongodb').MongoClient;
 const assert = require('assert');
 
 exports.createService = function(req, res, next) {
-  /**
-   * Creates a Service
-   * This operation creates a Service entity.
-   *
-   * service Service_Create The Service to be created
-   * returns Service
-   **/
-
-  console.log('createService :: ' + req.method + ' ' + req.url + ' ' + req.headers.host);
-
-  /* matching isRestfulCreate - argument service */
-  
-  const resourceType = getResponseType(req);
-  const requestSchema = getPayloadSchema(req);
-
-  swaggerUtils.getPayload(req)
-    .then(payload => validateRequest(req, 'createService', payload))
-    .then(payload => traverse(req, requestSchema, payload,[],getPayloadType(req)))
-    .then(payload => processCommonAttributes(req, resourceType, payload))
-    .then(payload => processAssignmentRules('createService', payload))
-    .then(payload => {
-
-      const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
-
-      payload = swaggerUtils.updatePayloadServiceType(payload, req,'');
-
-      mongoUtils.connect().then(db => {
-        db.collection(resourceType)
-          .insertOne(payload)
-          .then(() => {
-
-            payload = cleanPayloadServiceType(payload);
-
-            sendDoc(res, 201, payload);
-            notificationUtils.publish(req,payload);
-          })
-          .catch((error) => {
-            console.log("createService: error=" + error);
-            sendError(res, internalError);
-          })
-      })
-      .catch((error) => {
-        console.log("createService: error=" + error);
-        sendError(res, internalError);
-      })
-    })
-    .catch( error => {
-      console.log("createService: error=" + error.toString());
-      sendError(res, error);
-    });
-
+  createResource(req, res, 'createService');
 };
 
 exports.deleteService = function(req, res, next) {
-  /**
-   * Deletes a Service
-   * This operation deletes a Service entity.
-   *
-   * id String Identifier of the Service
-   * no response value expected for this operation
-   **/
-
-  console.log('deleteService :: ' + req.method + ' ' + req.url + ' ' + req.headers.host);
-
-  /* matching isRestfulDestroy */
-
-  const id = String(req.swagger.params.id.value);
-
-  var query = {
-    id: id
-  };
-
-  query = swaggerUtils.updateQueryServiceType(query, req,'id');
-
-  const resourceType = getResponseType(req); 
-
-  const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
-
-  mongoUtils.connect().then(db => {
-    db.collection(resourceType)
-      .deleteOne(query)
-      .then(doc => {
-        if (doc.result.n == 1) {
-           sendDoc(res, 204, {});
-           notificationUtils.publish(req,doc);
-        } else { 
-           sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND,"No resource with given id found"));
-        }
-      }).catch(error => sendError(res, internalError))
-  })
-  .catch(error => sendError(res, internalError));
-
+  deleteResource(req, res, 'deleteService');
 };
 
 exports.listService = async function(req, res, next) {
@@ -146,84 +61,7 @@ exports.listService = async function(req, res, next) {
 };
 
 exports.patchService = function(req, res, next) {
-  /**
-   * Updates partially a Service
-   * This operation updates partially a Service entity.
-   *
-   * id String Identifier of the Service
-   * service Service_Update The Service to be updated
-   * returns Service
-   **/
-
-  console.log('patchService :: ' + req.method + ' ' + req.url + ' ' + req.headers.host);
-
-  /* matching isRestfulPatch */
-
-  const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Unable to update resource");
-
-  const resourceType = getResponseType(req);
-  const requestSchema = getPayloadSchema(req);
-
-  const id = String(req.swagger.params.id.value);
-  var query = {
-   id: id
-  };
-
-  query = swaggerUtils.updateQueryServiceType(query, req, 'id');
-
-  swaggerUtils.getPayload(req)
-    .then(payload => validateRequest(req,'patchService',payload))
-    .then(payload => traverse(req,requestSchema,payload,[],getPayloadType(req)))
-    .then(payload => {
-
-      mongoUtils.connect().then(db => {
-        // first check if resource exists
-        db.collection(resourceType)
-        .findOne(query)
-        .then(old => {
-          if (old==undefined) {
-            return sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND,"No resource with given id"));
-          }
-
-          payload = swaggerUtils.updatePayloadServiceType(payload, req, 'id');
-          
-          // then update and return the complete resource
-          db.collection(resourceType)
-            .updateOne(query, {$set: payload}, {upsert: false})
-            .then(() => {
-              db.collection(resourceType).findOne(query)
-                .then((doc) => {
-
-                  doc = swaggerUtils.cleanPayloadServiceType(doc);
-
-                  sendDoc(res, 201, doc);
-                  notificationUtils.publish(req,doc,old);
-                })
-                .catch((error) => {
-                  console.log("patchService error=" + error);
-                  return sendError(res, internalError);
-                });
-            })
-            .catch((error) => {
-              console.log("patchService error=" + error);
-              return sendError(res, internalError);
-            })
-          })
-        .catch((error) => {
-          console.log("patchService error=" + error);
-          return sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND,"No resource with given id"));
-        });        
-      })
-      .catch((error) => {
-        console.log("patchService error=" + error);
-        return sendError(res, internalError);
-      });
-  })
-  .catch(error => {
-    console.log("patchService error=" + error);
-    return sendError(res, error);
-  });
-
+  patchResource(req, res, 'patchService');
 };
 
 exports.retrieveService = function(req, res, next) {

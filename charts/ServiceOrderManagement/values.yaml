@@ -45,8 +45,8 @@ mongodb:
   database: tmf
 
 api:
-  image: tmforumodacanvas/serviceorderapi:1.0.0
-  versionLabel: serviceorderapi-1.0.0
+  image: tmforumodacanvas/serviceorderapi:1.0.1
+  versionLabel: serviceorderapi-1.0.1
   otlp:
     console:
       enabled: false
