@@ -265,6 +265,16 @@ images:
       - source/ServiceCatalogManagement/roleInitializationMicroservice
     republishedFrom: lesterthomas/roleinitialization:0.1
 
+  # ServiceCatalogUI
+  - name: servicecatalogui
+    version: 1.13.0
+    context: source/ServiceCatalogUI
+    dockerfile: svcatui-dockerfile
+    paths:
+      - source/ServiceCatalogUI/svcatui-dockerfile
+      - source/ServiceCatalogUI/svcatui-dockerfile.dockerignore
+      - source/ServiceCatalogUI/serviceCatalogUIMicroservice
+
   # ServiceInventory
   - name: serviceinventoryapi
     version: 1.0.4

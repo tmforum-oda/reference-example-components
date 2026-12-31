@@ -42,6 +42,7 @@ A user interface is a solution component: an ODA Component that TM Forum has no 
 
 | User interface | Chart name | Chart | Source |
 |----------------|------------|-------|--------|
+| Service Catalog UI, for TMFC006 Service Catalog Management | `servicecatalogui` | [charts/ServiceCatalogUI](charts/ServiceCatalogUI/) | [source/ServiceCatalogUI](source/ServiceCatalogUI/) |
 
 ## Optional Features
 
