@@ -1,0 +1,6 @@
+apiVersion: v2
+name: inventoryui
+description: "A solution component with a user interface for Product Inventory and Service Inventory"
+type: application
+version: 1.2.0
+appVersion: "1.2.0"

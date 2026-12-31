@@ -348,3 +348,13 @@ images:
       - source/ServiceOrderManagement/roleinitialization-dockerfile
       - source/ServiceOrderManagement/roleInitializationMicroservice
     republishedFrom: lesterthomas/roleinitialization:0.6
+
+  # InventoryUI
+  - name: inventoryui
+    version: 1.2.0
+    context: source/InventoryUI
+    dockerfile: inventoryui-dockerfile
+    paths:
+      - source/InventoryUI/inventoryui-dockerfile
+      - source/InventoryUI/inventoryui-dockerfile.dockerignore
+      - source/InventoryUI/inventoryUIMicroservice

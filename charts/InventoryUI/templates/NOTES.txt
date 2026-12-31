@@ -1,0 +1,28 @@
+{{- if .Values.component.enabled }}
+{{ include "inventoryui.componentName" . }} is an ODA Component. It waits until the Canvas resolves its dependent APIs:
+
+  kubectl get components,dependentapis -n {{ .Release.Namespace }} -l oda.tmforum.org/componentName={{ include "inventoryui.componentName" . }}
+
+If the Canvas resolves dependencies with Keycloak, give the service account of the client {{ include "inventoryui.componentName" . }}
+a role on the client of each component that it should work with: Product Inventory and Service Inventory.
+{{- else }}
+Inventory works with these addresses:
+
+  {{ include "inventoryui.upstreams" . }}
+{{- end }}
+
+To open it:
+{{- if include "inventoryui.usesExposedUI" . }}
+
+The Canvas publishes it and sets up its sign-in. Its address and state are in:
+
+  kubectl get exposedui -n {{ .Release.Namespace }} {{ include "inventoryui.exposedUIName" . }}
+{{- else if .Values.gateway.enabled }}
+
+  {{ trimSuffix "/" .Values.signIn.publicUrl }}{{ include "inventoryui.basePath" . }}/
+{{- else }}
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ .Release.Name }}-inventoryui 8080:{{ .Values.service.port }}
+
+Then browse to http://localhost:8080{{ include "inventoryui.basePath" . }}/
+{{- end }}

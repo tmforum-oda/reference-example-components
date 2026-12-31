@@ -1,0 +1,25 @@
+{{- if and .Values.gateway.enabled (not (include "inventoryui.usesExposedUI" .)) }}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ .Release.Name }}-inventoryui
+  labels:
+    app: {{ .Release.Name }}-inventoryui
+    {{- if .Values.component.enabled }}
+    oda.tmforum.org/componentName: {{ include "inventoryui.componentName" . }}
+    {{- end }}
+spec:
+  hosts: [{{ .Values.gateway.host | quote }}]
+  gateways: [{{ .Values.gateway.name }}]
+  http:
+  - match:
+    - uri:
+        exact: {{ include "inventoryui.basePath" . | default "/" }}
+    - uri:
+        prefix: {{ include "inventoryui.basePath" . }}/
+    route:
+    - destination:
+        host: {{ .Release.Name }}-inventoryui
+        port:
+          number: {{ .Values.service.port }}
+{{- end }}
