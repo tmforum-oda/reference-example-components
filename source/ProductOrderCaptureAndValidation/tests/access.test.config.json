@@ -1,0 +1,32 @@
+{
+  "services": [
+    {
+      "dir": "productOrderingMicroservice/implementation",
+      "resources": [
+        {
+          "type": "ProductOrder",
+          "path": "/productOrder",
+          "ownerFromCaller": true,
+          "create": {
+            "description": "Broadband",
+            "productOrderItem": [
+              {
+                "id": "1",
+                "action": "add"
+              }
+            ]
+          },
+          "patch": {
+            "description": "Changed",
+            "productOrderItem": [
+              {
+                "id": "1",
+                "action": "add"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

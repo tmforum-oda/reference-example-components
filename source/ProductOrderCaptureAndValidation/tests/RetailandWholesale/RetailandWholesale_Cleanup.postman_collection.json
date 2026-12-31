@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "e5f6a7b8-c9d0-1234-efab-345678901234",
     "name": "ProductOrderCaptureAndValidation - Retail and Wholesale Cleanup",
-    "description": "Deletes all product orders and PermissionSpecificationSets (except canvasRole) from the Product Ordering (po1) instance.",
+    "description": "Deletes the product orders of Vodafone and Example MVNO Ltd, and the RedBrand PermissionSpecificationSet from the Product Ordering (po1) instance. If the component checks tokens, select an environment with the passwords first, as the README describes.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,85 +15,547 @@
       "key": "permBaseUrl",
       "value": "https://localhost/po1-productordercaptureandvalidation/rolesAndPermissionsManagement/v5",
       "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "salesAgentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mvnoBuyerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "keycloakToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "clientUrl",
+      "value": "",
+      "type": "string"
     }
   ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
   "item": [
     {
-      "name": "1. Delete All Product Orders",
+      "name": "0. Get a token",
+      "description": "Signs in to Keycloak with the passwords in the environment. Without an administratorPassword, these requests are skipped and the others have no usable token, which is fine for a component that does not check tokens. A client for the sign-in exists only while this folder runs. The token lasts five minutes with Keycloak's default settings.",
       "event": [
         {
-          "listen": "test",
+          "listen": "prerequest",
           "script": {
+            "type": "text/javascript",
             "exec": [
-              "var json = pm.response.json();",
-              "var baseUrl = pm.collectionVariables.get('baseUrl');",
-              "var deleted = 0;",
-              "var total = json.length;",
-              "",
-              "if (total === 0) {",
-              "    pm.test('No product orders to delete', function() { pm.expect(true).to.be.true; });",
-              "} else {",
-              "    json.forEach(function(item) {",
-              "        pm.sendRequest({",
-              "            url: baseUrl + '/productOrder/' + item.id,",
-              "            method: 'DELETE'",
-              "        }, function(err, res) {",
-              "            deleted++;",
-              "            console.log('Deleted productOrder: ' + item.id + ' status=' + res.status);",
-              "            if (deleted === total) {",
-              "                pm.test('All ' + total + ' product order(s) deleted', function() {",
-              "                    pm.expect(deleted).to.equal(total);",
-              "                });",
-              "            }",
-              "        });",
-              "    });",
-              "}"
-            ],
-            "type": "text/javascript"
+              "if (!pm.variables.get('administratorPassword')) {",
+              "    console.log('No administratorPassword is set, so no token is requested');",
+              "    pm.collectionVariables.set('accessToken', '');",
+              "    pm.collectionVariables.set('salesAgentToken', '');",
+              "    pm.collectionVariables.set('mvnoBuyerToken', '');",
+              "    pm.execution.skipRequest();",
+              "}",
+              "['keycloakAdminPassword', 'salesAgentPassword', 'mvnoBuyerPassword'].forEach(function(name) {",
+              "    if (!pm.variables.get(name)) throw new Error('Fill in ' + name + ' in the environment too');",
+              "});"
+            ]
           }
         }
       ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "{{baseUrl}}/productOrder",
-          "host": ["{{baseUrl}}"],
-          "path": ["productOrder"]
+      "item": [
+        {
+          "name": "Token for the Keycloak administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives its administrator a token', function() { pm.response.to.have.status(200); });",
+                  "pm.collectionVariables.set('keycloakToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "admin-cli",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{keycloakAdmin}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{keycloakAdminPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/master/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "master",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add a client for the sign-in",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clientId', 'product-order-postman-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client added', function() { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('clientUrl', pm.response.headers.get('Location'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"publicClient\": true,\n  \"directAccessGrantsEnabled\": true,\n  \"standardFlowEnabled\": false\n}"
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/admin/realms/{{realm}}/clients",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "admin",
+                "realms",
+                "{{realm}}",
+                "clients"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token for the administrator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives the administrator a token', function() { pm.response.to.have.status(200); });",
+                  "var token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('accessToken', token);",
+                  "",
+                  "// A component accepts only tokens that name it, which Keycloak does if the user has a role on it",
+                  "var claims = JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString());",
+                  "['baseUrl'].forEach(function(name) {",
+                  "    var component = pm.variables.replaceIn('{{' + name + '}}').match(/([^/]+)\\/tmf-api\\//)[1];",
+                  "    pm.test('The token is meant for ' + component, function() { pm.expect([].concat(claims.aud)).to.include(component); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{administratorUser}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{administratorPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token for the sales agent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives the sales agent a token', function() { pm.response.to.have.status(200); });",
+                  "var token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('salesAgentToken', token);",
+                  "",
+                  "// A component accepts only tokens that name it, which Keycloak does if the user has a role on it",
+                  "var claims = JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString());",
+                  "['baseUrl'].forEach(function(name) {",
+                  "    var component = pm.variables.replaceIn('{{' + name + '}}').match(/([^/]+)\\/tmf-api\\//)[1];",
+                  "    pm.test('The token is meant for ' + component, function() { pm.expect([].concat(claims.aud)).to.include(component); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{salesAgentUser}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{salesAgentPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token for the MVNO buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak gives the MVNO buyer a token', function() { pm.response.to.have.status(200); });",
+                  "var token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set('mvnoBuyerToken', token);",
+                  "",
+                  "// A component accepts only tokens that name it, which Keycloak does if the user has a role on it",
+                  "var claims = JSON.parse(require('buffer').Buffer.from(token.split('.')[1], 'base64').toString());",
+                  "['baseUrl'].forEach(function(name) {",
+                  "    var component = pm.variables.replaceIn('{{' + name + '}}').match(/([^/]+)\\/tmf-api\\//)[1];",
+                  "    pm.test('The token is meant for ' + component, function() { pm.expect([].concat(claims.aud)).to.include(component); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "username",
+                  "value": "{{mvnoBuyerUser}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{mvnoBuyerPassword}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "{{realm}}",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Client removed', function() { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{keycloakToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{clientUrl}}",
+              "host": [
+                "{{clientUrl}}"
+              ]
+            }
+          }
         }
-      }
+      ]
     },
     {
-      "name": "2. Delete All Permission Specification Sets",
+      "name": "1. Delete the Product Orders",
+      "item": [
+        {
+          "name": "Orders of Vodafone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('List productOrder', function() { pm.response.to.have.status(200); });",
+                  "var url = pm.variables.replaceIn('{{baseUrl}}') + '/productOrder/';",
+                  "// Requests from a script do not get the collection's authorization",
+                  "var token = pm.variables.get('salesAgentToken');",
+                  "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+                  "pm.response.json().forEach(function(item) {",
+                  "    pm.sendRequest({ url: url + item.id, method: 'DELETE', header: header }, function(err, res) {",
+                  "        pm.test('Delete ' + 'order ' + item.id, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productOrder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productOrder"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salesAgentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Orders of Example MVNO Ltd",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('List productOrder', function() { pm.response.to.have.status(200); });",
+                  "var url = pm.variables.replaceIn('{{baseUrl}}') + '/productOrder/';",
+                  "// Requests from a script do not get the collection's authorization",
+                  "var token = pm.variables.get('mvnoBuyerToken');",
+                  "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+                  "pm.response.json().forEach(function(item) {",
+                  "    pm.sendRequest({ url: url + item.id, method: 'DELETE', header: header }, function(err, res) {",
+                  "        pm.test('Delete ' + 'order ' + item.id, function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productOrder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productOrder"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{mvnoBuyerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Delete the RedBrand Permission Specification Set",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
-              "var json = pm.response.json();",
-              "var permBaseUrl = pm.collectionVariables.get('permBaseUrl');",
-              "var toDelete = json.filter(function(item) { return item.name !== 'canvasRole'; });",
-              "var deleted = 0;",
-              "var deleteTotal = toDelete.length;",
-              "",
-              "if (deleteTotal === 0) {",
-              "    pm.test('No permission specification sets to delete', function() { pm.expect(true).to.be.true; });",
-              "} else {",
-              "    toDelete.forEach(function(item) {",
-              "        pm.sendRequest({",
-              "            url: permBaseUrl + '/permissionSpecificationSet/' + item.id,",
-              "            method: 'DELETE'",
-              "        }, function(err, res) {",
-              "            deleted++;",
-              "            console.log('Deleted permissionSpecificationSet: ' + item.name + ' (' + item.id + ') status=' + res.status);",
-              "            if (deleted === deleteTotal) {",
-              "                pm.test('All ' + deleteTotal + ' permission specification set(s) deleted', function() {",
-              "                    pm.expect(deleted).to.equal(deleteTotal);",
-              "                });",
-              "            }",
-              "        });",
+              "pm.test('List permissionSpecificationSet', function() { pm.response.to.have.status(200); });",
+              "var url = pm.variables.replaceIn('{{permBaseUrl}}') + '/permissionSpecificationSet/';",
+              "// Requests from a script do not get the collection's authorization",
+              "var token = pm.collectionVariables.get('accessToken');",
+              "var header = token ? { Authorization: 'Bearer ' + token } : {};",
+              "// Any other set gives some role its access, so deleting it could lock users out",
+              "pm.response.json().filter(function(item) { return item.name === 'RedBrand'; }).forEach(function(item) {",
+              "    pm.sendRequest({ url: url + item.id, method: 'DELETE', header: header }, function(err, res) {",
+              "        pm.test('Delete ' + item.name + ' (' + item.id + ')', function() { pm.expect(err).to.equal(null); pm.expect(res.code).to.equal(204); });",
               "    });",
-              "}"
+              "});"
             ],
             "type": "text/javascript"
           }
@@ -104,8 +566,12 @@
         "header": [],
         "url": {
           "raw": "{{permBaseUrl}}/permissionSpecificationSet",
-          "host": ["{{permBaseUrl}}"],
-          "path": ["permissionSpecificationSet"]
+          "host": [
+            "{{permBaseUrl}}"
+          ],
+          "path": [
+            "permissionSpecificationSet"
+          ]
         }
       }
     }

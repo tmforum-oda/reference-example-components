@@ -39,12 +39,27 @@ component:
     template: ""
 security:
   canvasSystemRole: canvasRole
+  # The client that the Canvas creates for this component at the identity provider. The component signs
+  # in with it to call other components, which decide what its roles allow
+  componentClient:
+    # The Secret with client_id and client_secret, which the Canvas's credentials operator creates.
+    # Defaults to <release name>-<component name>-secret
+    secretName: ""
+    # The rest overrides what the Canvas says about the identity provider. Leave it empty
+    #
+    # The token endpoint, if it is not the one in the discovery document
+    tokenUrl: ""
+    # Some providers need a scope that says which API a token is for. This is the one for this
+    # component's own APIs
+    scope: ""
+    # The scope for each API that the component calls, by the name of the dependent API
+    scopes: {}
 mongodb:
   port: 27017
   database: tmf
 api:
-  image: tmforumodacanvas/partymanagementapi:1.0.0
-  versionLabel: partymanagementapi-1.0.0
+  image: tmforumodacanvas/partymanagementapi:1.0.2
+  versionLabel: partymanagementapi-1.0.2
   otlp:
     console:
       enabled: false
