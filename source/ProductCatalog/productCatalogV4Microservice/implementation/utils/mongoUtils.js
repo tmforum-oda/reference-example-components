@@ -210,5 +210,11 @@ function sendDoc(res, code, doc) {
 }
 
 
-module.exports = { connect, connectDb, getMongoQuery, sendDoc };
+// Attributes that start with an underscore are for the database only
+function withoutInternalAttributes(doc) {
+  return Object.keys(doc).filter(key => !key.startsWith('_'))
+    .reduce((clean, key) => Object.assign(clean, { [key]: doc[key] }), {});
+}
+
+module.exports = { connect, connectDb, getMongoQuery, sendDoc, withoutInternalAttributes };
 

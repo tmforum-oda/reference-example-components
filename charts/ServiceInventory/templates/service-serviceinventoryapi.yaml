@@ -10,6 +10,6 @@ spec:
   - port: 8080
     targetPort: {{.Release.Name}}-siapi
     name: http-{{.Release.Name}}-serviceinventoryapi
-  type: NodePort
+  type: {{ include "serviceinventory.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-serviceinventoryapi

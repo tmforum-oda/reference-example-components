@@ -45,6 +45,12 @@ The main API microservice lives in `productOrderingMicroservice/implementation/`
 | `service/EventsSubscriptionService.js` | Delegates hub register/unregister to `notificationUtils` |
 | `service/NotificationListenersClientSideService.js` | Stub implementations for incoming notification listener endpoints |
 | `utils/downstreamAPI.js` | Extended downstream API client — supports multiple named dependency URLs (parameterised by `dependencyName`) and both GET and POST operations |
+| `utils/componentClient.js` | Signs in as the component's own client at the identity provider, and adds the token to the calls to the inventory. The calls to the catalog have the caller's token when access is checked |
+| `utils/identityProvider.js` | Reads the identity provider's settings from the ConfigMap that the Canvas provides, and its OpenID Connect discovery document |
+| `utils/authorization.js`, `accessToken.js`, `rolePermissions.js`, `organizationScope.js` | Role-based access, see below |
+| `utils/ownership.js` | Who owns what in this API |
+| `utils/orderOwner.js` | Sets the owner of an order from the caller's role |
+| `utils/writeResource.js` | Generic create, patch and delete |
 | `utils/listResource.js` | Local-only list query (no downstream federation for orders) |
 | `utils/retrieveResource.js` | Local-only retrieve by ID (no downstream federation for orders) |
 | `utils/notificationUtils.js` | Hub subscription management and event dispatch to registered listeners |
@@ -66,13 +72,71 @@ The main API microservice lives in `productOrderingMicroservice/implementation/`
 
 `service/ProductOrderService.js` implements the TMFC002-specific flow on `createProductOrder`:
 
-1. Extracts all `productOrderItem[].productOffering.id` values from the request.
-2. Calls `retrieveFromDownstreamAPI('downstreamproductcatalog', 'productOffering', id)` for each — returns HTTP 422 if any offering is not found.
+1. Extracts all `productOrderItem[].productOffering.id` values from the request, including those of nested items.
+2. Calls `retrieveFromDownstreamAPI('downstreamproductcatalog', 'productOffering', id, callerAuthorization)` for each — returns HTTP 422 if any offering is not found, or the caller cannot see it. A change to an order (`patchProductOrder`) does the same for the offerings that it adds.
 3. Sets `state: 'acknowledged'` and `orderDate` on the order, then persists it to MongoDB.
 4. For each order item with `action: 'add'`, calls `createInDownstreamAPI('downstreamproductinventory', 'product', productPayload)` to create the product instance.
-5. Publishes a `ProductOrderCreationNotification` event to registered listeners.
+5. Publishes a `ProductOrderCreateEvent` event to registered listeners.
 
 The two downstream dependency names (`downstreamproductcatalog` and `downstreamproductinventory`) are declared in the Component CRD and resolved at runtime by the Canvas into actual URLs, which are discovered via the Canvas Info Service Inventory API.
+
+## Role-based access
+
+The TMF622 API can check every request against the roles in the caller's token. The files are the ones of the `add-component-access-control` skill. Only `utils/ownership.js` and `utils/orderOwner.js` are specific to this API. The chart's `security.authorization.mode` sets `AUTHORIZATION_MODE`: `off` (the default), `log` or `enforce`. The [chart README](../../charts/ProductOrderCaptureAndValidation/README.md#role-based-access) says how to turn it on and what it does not cover yet.
+
+1. **Token.** The signature, issuer, expiry and audience are checked with the issuer's public keys. The Canvas says which claim holds the roles.
+2. **Permissions.** Each role is the `involvementRole` of a TMF672 `PermissionSpecificationSet`. A permission has the `function` `ProductOrder` or `CancelProductOrder`, the `action` `Read` or `ReadWrite`, and a characteristic named `organizationId`, with the ids of the organizations the role covers or `*` for all. Without that limit it grants nothing.
+3. **Organization.** An order belongs to the organization in its `relatedParty` that has the role `Owner` and the `@referredType` `Organization`. A cancellation belongs to the owner of its `productOrder`. Another party that they name, such as the customer, gets no access from that.
+
+4. **Owner.** The component sets the owner of a new order, from the one organization that the caller's role covers. A request does not need to name it, and cannot name another. A caller whose roles cover several organizations, or all of them, cannot place an order. The owner never changes after that. The organization's id comes from the permission set, which holds no name, so the owner has none.
+
+5. **Offerings.** A caller can order exactly the offerings that the Product Catalog lets that caller retrieve, also those of another organization. The component asks the catalog with the caller's own token. The catalog has its own roles and permission sets, so the caller needs a role there too, and a token that is also meant for that component.
+
+A request names the customer, with the role `Customer`:
+
+```json
+"relatedParty": [{ "id": "CUST-1001", "name": "Priya Shah", "role": "Customer", "@referredType": "Individual" }]
+```
+
+The component stores this, and gives the product that it creates the same related parties:
+
+```json
+"relatedParty": [
+  { "id": "CUST-1001", "name": "Priya Shah", "role": "Customer", "@referredType": "Individual" },
+  { "id": "vodafone", "role": "Owner", "@referredType": "Organization" }
+]
+```
+
+The component does not require a customer. If it does not check access, it stores the related parties as they are sent.
+
+| Case | Response |
+|---|---|
+| No token, or one that is invalid, expired or for another audience | 401 |
+| No role that allows the operation | 403 |
+| A list | 200 with only the permitted orders, and `X-Total-Count` for those |
+| An order of another organization | 404 |
+| A new or changed order that names another owner | 403 |
+| A new order from a caller whose roles do not cover exactly one organization | 403, before the catalog or the inventory is called |
+| A new order, or a change that adds an item, with an offering that does not exist or that the caller cannot retrieve | 422, the same for both |
+| The same, with a token that is not valid for the Product Catalog | 403 |
+| The keys or the permission sets cannot be read, or the Product Catalog does not answer | 503 |
+
+**Calls to the inventory** carry a token of the component's own client, and not the caller's. So do calls to the catalog when access is not checked (`off` or `log`), because the caller is not known then. That client needs a role in each of them:
+
+| Component | Permission |
+|---|---|
+| Product Catalog | `Read` on `ProductOffering`, used only with `off` or `log`. With `enforce` the role still connects the two components, if the Canvas uses Keycloak for that |
+| Product Inventory | `ReadWrite` on `Product` |
+
+### Tests
+
+[`tests/access.test.js`](tests/access.test.js) and [`tests/orders.test.js`](tests/orders.test.js) start the API with a real MongoDB on port 27017, and stand-ins for Keycloak, the catalog and the inventory. [`tests/openid-connect.test.js`](tests/openid-connect.test.js) also starts the TMF672 API, and runs both with three kinds of OpenID Connect provider: like Entra ID, like RFC 9068 describes, and like Keycloak. Install the packages of both APIs first:
+
+```bash
+(cd ../ProductCatalog/permissionSpecificationSetMicroservice/implementation && npm install)
+(cd productOrderingMicroservice/implementation && npm install)
+cd tests && npm test
+```
 
 ## Building Docker Images
 
@@ -82,7 +146,7 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 
 | Image | Dockerfile |
 |-------|------------|
-| `tmforumodacanvas/productorderingapi:1.0.0` | `productordering-dockerfile` |
+| `tmforumodacanvas/productorderingapi:1.0.4` | `productordering-dockerfile` |
 | `tmforumodacanvas/productordercaptureandvalidationmetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
 | `tmforumodacanvas/productorderprocessor:1.0.0` | `productorderprocessor-dockerfile` |
 | `tmforumodacanvas/productorderinitialization:1.0.0` | `productorderinitialization-dockerfile` |

@@ -7,7 +7,7 @@ const rp = require('request-promise');
 const queryToMongo = require('query-to-mongo');
 const querystring = require('querystring');
 
-const { transform, isEqual, isObject, isArray } = require('lodash');
+const { isEqual, isObject, isArray } = require('lodash');
 
 const swaggerUtils = require('./swaggerUtils');
 const mongoUtils = require('./mongoUtils');
@@ -121,9 +121,25 @@ function register(req, res, next) {
       }
 
       mongoUtils.connect().then(db => {
+        // A listener already registered with the same callback and query is returned as it is,
+        // so registering again (for example when the initialization job re-runs) doesn't
+        // deliver every event twice. (_query can't be compared: it includes the new id.)
+        const sameListener = {
+          callback: doc.callback,
+          query: (doc.query === undefined) ? { $exists: false } : doc.query,
+          _serviceGroup: doc._serviceGroup
+        };
         db.collection(HUB)
-          .insertOne(doc)
-          .then(() => sendDoc(res, 201, payload))
+          .findOne(sameListener)
+          .then((existing) => {
+            if (existing) {
+              console.log("register: listener already registered for callback " + doc.callback + ", id " + existing.id);
+              return sendDoc(res, 201, clean(existing));
+            }
+            return db.collection(HUB)
+              .insertOne(doc)
+              .then(() => sendDoc(res, 201, payload));
+          })
           .catch((error) => sendError(res, TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Database error")));
       })
       .catch((error) => sendError(res, TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Database error")));
@@ -341,7 +357,7 @@ function publish(req,doc,old) {
   const method = req.method; // POST, GET etc
   const resourceType = getResponseType(req).replace(/^TMF.../,"");
 
-  const message = createEventMessage(resourceType, method, doc, old);
+  if(getEventType(resourceType, method, doc, old) === undefined) return;
 
   const query = {
     _serviceGroup: getServiceGroup(req)
@@ -352,7 +368,7 @@ function publish(req,doc,old) {
   .then(db => {
     db.collection(HUB)
     .find(query).toArray()
-    .then(clients => notify(db,clients,message))
+    .then(clients => notify(db,clients,createEventMessage(resourceType,method,mongoUtils.withoutInternalAttributes(doc),old)))
     .catch(error => console.log("notify error=" + error))
   })
   .catch(error => console.log("notify error=" + error));
@@ -458,25 +474,31 @@ function copy(doc) {
   return JSON.parse(JSON.stringify(doc));
 }
 
-function createEventMessage(resourceType, operation, doc, old) {
-  var eventType = resourceType; 
+// The event names are the ones that the API specification defines, for example
+// ServiceCatalogChangeEvent in TMF633 and ServiceLevelObjectiveAttributeValueChangeEvent in TMF657.
+// Returns undefined for a resource without events in the specification, such as ImportJob.
+function getEventType(resourceType, operation, doc, old) {
+  var candidates = [];
 
   if(operation === "POST") {
-    eventType = eventType + "Creation";
+    candidates = ["Create"];
   } else if(operation === "DELETE") {
-    eventType = eventType + "Remove";
+    candidates = ["Delete"];
   } else if(operation === "PUT" || operation === "PATCH") {
-    var change = "AttributeValueChange"; 
-    if(old!==undefined) {
-      const diff = difference(doc,old);
-      console.log("createEventMessage: diff=" + JSON.stringify(diff));
-      if(diff.state!==undefined || diff.status!==undefined) {
-        change = "StateChange"; 
-      }
+    candidates = ["AttributeValueChange", "Change"];
+    if(old!==undefined && (!isEqual(doc.state, old.state) || !isEqual(doc.status, old.status))) {
+      candidates.unshift("StateChange");
     }
-    eventType = eventType + change; 
   }
-  eventType = eventType + "Notification";
+
+  return candidates
+    .map(change => resourceType + change + "Event")
+    .find(eventType => swaggerUtils.getTypeDefinition(eventType) !== undefined);
+}
+
+function createEventMessage(resourceType, operation, doc, old) {
+  const eventType = getEventType(resourceType, operation, doc, old);
+  if(eventType === undefined) return undefined;
 
   var message = {
     eventId: uuid.v4(),
@@ -489,20 +511,6 @@ function createEventMessage(resourceType, operation, doc, old) {
 
   return message;
 
-}
-
-/**
- * Deep diff between two object, using lodash
- * @param  {Object} object Object compared
- * @param  {Object} base   Object to compare with
- * @return {Object}        Return a new object who represent the diff
- */
-function difference(object, base) {
-  return transform(object, (result, value, key) => {
-    if (!isEqual(value, base[key])) {
-      result[key] = isObject(value) && isObject(base[key]) ? difference(value, base[key]) : value;
-    }
-  });
 }
 
 module.exports = { publish, index, show, register, unregister, patch, update };

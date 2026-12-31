@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-serviceinventoryapi
         version: {{.Values.api.versionLabel}}
     spec:
+      {{- include "serviceinventory.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-serviceinventoryapi
         image: {{.Values.api.image}}
@@ -46,13 +47,21 @@ spec:
           value: "{{.Values.canvasinfo.host}}"
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}"
+        {{- if ne (include "serviceinventory.authorizationMode" .) "off" }}
+        {{- include "serviceinventory.authorizationEnv" . | nindent 8 }}
+        {{- include "serviceinventory.permissionsEnv" . | nindent 8 }}
+        - name: INTERNAL_LISTENER_URL
+          value: http://{{.Release.Name}}-{{.Values.component.name}}-sm:4000/listener
+        {{- end }}
+        {{- include "serviceinventory.identityEnv" . | nindent 8 }}
+        {{- include "serviceinventory.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always
         ports:
         - name: {{.Release.Name}}-siapi
           containerPort: 8080
         startupProbe:
           httpGet:
-            path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/serviceInventory/v4/service
+            path: /healthz
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5

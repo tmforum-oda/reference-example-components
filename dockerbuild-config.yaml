@@ -23,7 +23,7 @@ images:
 
   # Shared by every chart (source lives in ProductCatalog)
   - name: partyroleapi
-    version: 1.0.0
+    version: 1.0.1
     context: source/ProductCatalog
     dockerfile: partyrole-dockerfile
     paths:
@@ -31,7 +31,7 @@ images:
       - source/ProductCatalog/partyRoleMicroservice
     republishedFrom: lesterthomas/partyroleapi:1.1
   - name: permissionspecapi
-    version: 1.0.0
+    version: 1.0.5
     context: source/ProductCatalog
     dockerfile: permissionspec-dockerfile
     paths:
@@ -41,7 +41,7 @@ images:
 
   # PartyManagement
   - name: partymanagementapi
-    version: 1.0.0
+    version: 1.0.2
     context: source/PartyManagement
     dockerfile: partymanagement-dockerfile
     paths:
@@ -75,7 +75,7 @@ images:
 
   # ProductCatalog
   - name: productcatalogapi
-    version: 1.1.0
+    version: 1.1.2
     context: source/ProductCatalog
     dockerfile: prodcat-v4-dockerfile
     paths:
@@ -84,7 +84,7 @@ images:
       - source/ProductCatalog/shared/tmf620-compat
     republishedFrom: lesterthomas/productcatalogapi:1.6
   - name: productcatalogapiv5
-    version: 1.0.0
+    version: 1.0.2
     context: source/ProductCatalog
     dockerfile: prodcat-v5-dockerfile
     paths:
@@ -108,7 +108,7 @@ images:
       - source/ProductCatalog/MCPServerMicroservice
     republishedFrom: lesterthomas/productcatalogmcp:0.14
   - name: promotionmgmtapi
-    version: 1.0.0
+    version: 1.0.2
     context: source/ProductCatalog
     dockerfile: promotionmgmt-dockerfile
     paths:
@@ -134,13 +134,12 @@ images:
 
   # ProductInventory
   - name: productinventoryapi
-    version: 1.0.0
+    version: 1.0.4
     context: source/ProductInventory
     dockerfile: productinventory-dockerfile
     paths:
       - source/ProductInventory/productinventory-dockerfile
       - source/ProductInventory/productInventoryMicroservice
-    republishedFrom: lesterthomas/productinventoryapi:0.4
   - name: productinventorymetrics
     version: 1.0.0
     context: source/ProductInventory
@@ -168,7 +167,7 @@ images:
 
   # ProductOrderCaptureAndValidation
   - name: productorderingapi
-    version: 1.0.0
+    version: 1.0.4
     context: source/ProductOrderCaptureAndValidation
     dockerfile: productordering-dockerfile
     paths:
@@ -210,7 +209,7 @@ images:
 
   # ServiceCatalogManagement
   - name: servicecatalogapi
-    version: 1.0.0
+    version: 1.0.6
     context: source/ServiceCatalogManagement
     dockerfile: svcatapi-dockerfile
     paths:
@@ -218,7 +217,7 @@ images:
       - source/ServiceCatalogManagement/serviceCatalogMicroservice
     republishedFrom: lesterthomas/servicecatalogapi:0.2
   - name: servicequalityapi
-    version: 1.0.0
+    version: 1.0.4
     context: source/ServiceCatalogManagement
     dockerfile: svcqualapi-dockerfile
     paths:
@@ -226,7 +225,7 @@ images:
       - source/ServiceCatalogManagement/serviceQualityManagementMicroservice
     republishedFrom: lesterthomas/servicequalityapi:0.2
   - name: processflowapi
-    version: 1.0.0
+    version: 1.0.3
     context: source/ServiceCatalogManagement
     dockerfile: procflowapi-dockerfile
     paths:
@@ -234,7 +233,7 @@ images:
       - source/ServiceCatalogManagement/processFlowMicroservice
     republishedFrom: lesterthomas/processflowapi:0.2
   - name: servicecatalogmetrics
-    version: 1.0.0
+    version: 1.0.1
     context: source/ServiceCatalogManagement
     dockerfile: openMetricsMicroservice-dockerfile
     paths:
@@ -242,7 +241,7 @@ images:
       - source/ServiceCatalogManagement/openMetricsMicroservice
     republishedFrom: lesterthomas/servicecatalogmetrics:0.1
   - name: servicecatalogmcp
-    version: 1.0.1
+    version: 1.0.2
     context: source/ServiceCatalogManagement
     dockerfile: svcatmcp-dockerfile
     paths:
@@ -250,7 +249,7 @@ images:
       - source/ServiceCatalogManagement/MCPServerMicroservice
     republishedFrom: lesterthomas/servicecatalogmcp:0.1
   - name: servicecataloginitialization
-    version: 1.0.0
+    version: 1.0.1
     context: source/ServiceCatalogManagement
     dockerfile: svcatinit-dockerfile
     paths:
@@ -266,15 +265,24 @@ images:
       - source/ServiceCatalogManagement/roleInitializationMicroservice
     republishedFrom: lesterthomas/roleinitialization:0.1
 
+  # ServiceCatalogUI
+  - name: servicecatalogui
+    version: 1.13.0
+    context: source/ServiceCatalogUI
+    dockerfile: svcatui-dockerfile
+    paths:
+      - source/ServiceCatalogUI/svcatui-dockerfile
+      - source/ServiceCatalogUI/svcatui-dockerfile.dockerignore
+      - source/ServiceCatalogUI/serviceCatalogUIMicroservice
+
   # ServiceInventory
   - name: serviceinventoryapi
-    version: 1.0.0
+    version: 1.0.4
     context: source/ServiceInventory
     dockerfile: serviceinventory-dockerfile
     paths:
       - source/ServiceInventory/serviceinventory-dockerfile
       - source/ServiceInventory/serviceInventoryMicroservice
-    republishedFrom: lesterthomas/serviceinventoryapi:0.4
   - name: serviceinventorymetrics
     version: 1.0.0
     context: source/ServiceInventory
@@ -302,13 +310,12 @@ images:
 
   # ServiceOrderManagement
   - name: serviceorderapi
-    version: 1.0.0
+    version: 1.0.3
     context: source/ServiceOrderManagement
     dockerfile: serviceordermanagement-dockerfile
     paths:
       - source/ServiceOrderManagement/serviceordermanagement-dockerfile
       - source/ServiceOrderManagement/serviceOrderManagementMicroservice
-    republishedFrom: lesterthomas/serviceorderapi:0.1
   - name: serviceordermanagementmetrics
     version: 1.0.0
     context: source/ServiceOrderManagement
@@ -341,3 +348,33 @@ images:
       - source/ServiceOrderManagement/roleinitialization-dockerfile
       - source/ServiceOrderManagement/roleInitializationMicroservice
     republishedFrom: lesterthomas/roleinitialization:0.6
+
+  # InventoryUI
+  - name: inventoryui
+    version: 1.2.0
+    context: source/InventoryUI
+    dockerfile: inventoryui-dockerfile
+    paths:
+      - source/InventoryUI/inventoryui-dockerfile
+      - source/InventoryUI/inventoryui-dockerfile.dockerignore
+      - source/InventoryUI/inventoryUIMicroservice
+
+  # ProductCatalogUI
+  - name: productcatalogui
+    version: 1.3.0
+    context: source/ProductCatalogUI
+    dockerfile: productcatalogui-dockerfile
+    paths:
+      - source/ProductCatalogUI/productcatalogui-dockerfile
+      - source/ProductCatalogUI/productcatalogui-dockerfile.dockerignore
+      - source/ProductCatalogUI/productCatalogUIMicroservice
+
+  # ProductOrderCaptureUI
+  - name: productordercaptureui
+    version: 1.4.0
+    context: source/ProductOrderCaptureUI
+    dockerfile: productordercaptureui-dockerfile
+    paths:
+      - source/ProductOrderCaptureUI/productordercaptureui-dockerfile
+      - source/ProductOrderCaptureUI/productordercaptureui-dockerfile.dockerignore
+      - source/ProductOrderCaptureUI/productOrderCaptureUIMicroservice

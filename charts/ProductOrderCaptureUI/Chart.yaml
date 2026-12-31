@@ -1,0 +1,6 @@
+apiVersion: v2
+name: productordercaptureui
+description: "A solution component with a user interface for Product Order Capture and Validation, Product Catalog, Product Inventory, Service Catalog Management and Service Inventory"
+type: application
+version: 1.4.0
+appVersion: "1.4.0"

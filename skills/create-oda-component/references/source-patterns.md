@@ -22,7 +22,7 @@ source/{ComponentName}/
 │       │   └── {Resource}.js                   # Thin controller passthrough
 │       ├── service/
 │       │   └── {Resource}Service.js            # Business logic with MongoDB CRUD
-│       └── utils/                              # Copy all 14 utils from ProductCatalog
+│       └── utils/                              # Copy all 15 utils from templates/source/utils
 ├── roleInitializationMicroservice/
 │   └── implementation/
 │       ├── initialization.js                   
@@ -110,78 +110,11 @@ Build an image locally with `python scripts/images.py build {componentnamelower}
 
 ---
 
-## index.js Pattern (Express + Swagger entrypoint)
+## index.js (Express + Swagger entrypoint)
 
-Every Node.js API microservice uses this standard pattern:
+Copy `templates/source/index.js` into every Node.js API microservice and replace `{componentnamelower}`. It loads the swagger spec, puts the component name in front of its base path, and adds in this order: `/healthz`, the request validation, the error handler (a request that fails validation gets a 400), the router, the Swagger UI and the entry point.
 
-```javascript
-'use strict';
-require("dotenv").config();
-require('./utils/instrumentationUtil').init();
-
-const fs = require('fs'), path = require('path'), http = require('http');
-const mongoUtils = require('./utils/mongoUtils');
-const swaggerUtils = require('./utils/swaggerUtils');
-const entrypointUtils = require('./utils/entrypoint');
-const {TError, TErrorEnum, sendError} = require('./utils/errorUtils');
-
-const app = require('connect')();
-const swaggerTools = require('swagger-tools');
-const serverPort = process.env.PORT || 8080;
-
-// Copy index.html_replacement to swagger-ui-dist
-try {
-  fs.copyFileSync(path.join(__dirname, './index.html_replacement'),
-    path.join(__dirname, './node_modules/swagger-ui-dist/index.html'))
-} catch (err) { console.log('Unable to replace swagger-ui-dist/index.html'); process.exit(1); }
-
-const options = {
-  swaggerUi: path.join(__dirname, '/swagger.json'),
-  controllers: path.join(__dirname, './controllers'),
-  useStubs: process.env.NODE_ENV === 'development'
-};
-
-const swaggerDoc = swaggerUtils.getSwaggerDoc();
-
-// Get component instance name and prepend to API base path
-let componentName = process.env.COMPONENT_NAME;
-if (!componentName) {
-  componentName = 'r1-{componentnamelower}'; // local testing default
-}
-
-// Update swagger-ui to use correct URL
-fs.readFile(path.join(__dirname, './node_modules/swagger-ui-dist/index.html'), 'utf8', function(err, data) {
-  if (err) return console.log(err);
-  let result = data.replace(/url: \"/g, 'url: \"/' + componentName);
-  fs.writeFile(path.join(__dirname, './node_modules/swagger-ui-dist/index.html'), result, 'utf8', function(err) {
-    if (err) return console.log(err);
-  });
-});
-
-swaggerDoc.basePath = '/' + componentName + swaggerDoc.basePath;
-
-swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
-  app.use(middleware.swaggerMetadata());
-  app.use(middleware.swaggerValidator({ validateResponse: false }));
-  app.use(errorHandler);
-  app.use(middleware.swaggerRouter(options));
-  app.use(middleware.swaggerUi({
-    apiDocs: swaggerDoc.basePath + 'api-docs',
-    swaggerUi: swaggerDoc.basePath + 'docs',
-    swaggerUiDir: path.join(__dirname, 'node_modules', 'swagger-ui-dist')
-  }));
-  app.use(swaggerDoc.basePath, entrypointUtils.entrypoint);
-  http.createServer(app).listen(serverPort, function() {
-    console.log('Listening on port %d', serverPort);
-  });
-});
-
-function errorHandler(err, req, res, next) {
-  if (err && err.failedValidation) {
-    // ... standard TMForum error handling from errorUtils
-  } else { next(err); }
-}
-```
+Keep the `Swagger-ui is available on` log line: `implement-dual-version-api` finds its place by it.
 
 ---
 
@@ -261,46 +194,20 @@ Only include CRUD operations that are defined in the swagger spec. For list-only
 
 ---
 
-## Service Pattern (business logic + MongoDB CRUD)
+## Service Pattern
+
+Each operation is one call to a generic operation in `utils/`. The third argument is the swagger `operationId`, which `validateRequest` and `processAssignmentRules` use.
 
 ```javascript
 // service/{Resource}Service.js
 'use strict';
 
-const mongoUtils = require('../utils/mongoUtils');
-const swaggerUtils = require('../utils/swaggerUtils');
-const notificationUtils = require('../utils/notificationUtils');
 const listResource = require('../utils/listResource').listResource;
 const retrieveResource = require('../utils/retrieveResource').retrieveResource;
-const {sendDoc} = require('../utils/mongoUtils');
-const {setBaseProperties, traverse, addHref, processCommonAttributes} = require('../utils/operationsUtils');
-const {validateRequest} = require('../utils/ruleUtils');
-const {processAssignmentRules} = require('../utils/operations');
-const {getPayloadType, getPayloadSchema, getResponseType} = require('../utils/swaggerUtils');
-const {updateQueryServiceType, updatePayloadServiceType, cleanPayloadServiceType} = require('../utils/swaggerUtils');
-const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
+const {createResource, patchResource, deleteResource} = require('../utils/writeResource');
 
 exports.create{Resource} = function(req, res, next) {
-  const resourceType = getResponseType(req);
-  const requestSchema = getPayloadSchema(req);
-  swaggerUtils.getPayload(req)
-    .then(payload => validateRequest(req, 'create{Resource}', payload))
-    .then(payload => traverse(req, requestSchema, payload, [], getPayloadType(req)))
-    .then(payload => processCommonAttributes(req, resourceType, payload))
-    .then(payload => processAssignmentRules('create{Resource}', payload))
-    .then(payload => {
-      const internalError = new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
-      payload = swaggerUtils.updatePayloadServiceType(payload, req, '');
-      mongoUtils.connect().then(db => {
-        db.collection(resourceType).insertOne(payload)
-          .then(() => {
-            payload = cleanPayloadServiceType(payload);
-            sendDoc(res, 201, payload);
-            notificationUtils.publish(req, payload);
-          })
-          .catch(error => { console.log("create{Resource}: error=" + error); sendError(res, internalError); })
-      }).catch(error => { sendError(res, internalError); });
-    }).catch(error => sendError(res, error));
+  createResource(req, res, 'create{Resource}');
 };
 
 exports.list{Resource} = function(req, res, next) {
@@ -312,23 +219,15 @@ exports.retrieve{Resource} = function(req, res, next) {
 };
 
 exports.patch{Resource} = function(req, res, next) {
-  // Similar pattern: getPayload → validate → traverse → patch in MongoDB → notify
+  patchResource(req, res, 'patch{Resource}');
 };
 
 exports.delete{Resource} = function(req, res, next) {
-  const resourceType = getResponseType(req);
-  const internalError = new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
-  mongoUtils.connect().then(db => {
-    const id = swaggerUtils.getResourceId(req);
-    db.collection(resourceType).deleteOne({id: id})
-      .then(result => {
-        if (result.deletedCount === 0) sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND, "No resource with given id found"));
-        else sendDoc(res, 204, {});
-      })
-      .catch(error => sendError(res, internalError));
-  }).catch(error => sendError(res, internalError));
+  deleteResource(req, res, 'delete{Resource}');
 };
 ```
+
+Leave out the operations that the swagger spec doesn't have. For a resource nested under another one, pass the extra match criteria as the fourth argument of `patchResource`.
 
 ---
 
@@ -339,8 +238,8 @@ Copy all utils from `templates/source/utils/` (bundled in this skill) into each 
 | File | Purpose |
 |------|---------|
 | `mongoUtils.js` | MongoDB connection using `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_DATABASE` env vars |
-| `swaggerUtils.js` | Load swagger spec, extract types, manage payload schemas |
-| `notificationUtils.js` | Publish events to hub subscriptions |
+| `swaggerUtils.js` | Load swagger spec, extract types, manage payload schemas, `getResourceId` |
+| `notificationUtils.js` | Publish events, named as in the swagger spec, to hub subscriptions |
 | `instrumentationUtil.js` | OpenTelemetry setup for tracing |
 | `errorUtils.js` | `TError`/`TErrorEnum` structured error handling |
 | `entrypoint.js` | TMF630-compliant API entrypoint listing all operations |
@@ -349,7 +248,10 @@ Copy all utils from `templates/source/utils/` (bundled in this skill) into each 
 | `operations.js` → `rules.js` | `processAssignmentRules` business logic hooks |
 | `listResource.js` | Standard list/filter/paginate operation |
 | `retrieveResource.js` | Standard single resource retrieval |
+| `writeResource.js` | Standard create, patch and delete, which publish the event |
 | `downstreamAPI.js` | Call downstream dependent APIs |
+| `identityProvider.js` | Read the identity provider's settings from the ConfigMap that the Canvas provides. Nothing here knows which product it is |
+| `componentClient.js` | Sign in as the component's own client at the identity provider, and add the token to calls to other components. Every call to another component goes through its `request` |
 | `writer.js` | Response writing helpers |
 
 The `MONGODB_HOST` is set to `{ReleaseName}-mongodb` in Kubernetes (the MongoDB service name).
@@ -418,39 +320,7 @@ createRole();
 
 ## Metrics Microservice (openMetrics)
 
-Simple Express server that listens for event notifications and tracks them as Prometheus counters.
-
-```javascript
-// openMetricsMicroservice/index.js
-const express = require('express');
-const server = express();
-server.use(express.json());
-var componentName = process.env.COMPONENT_NAME || '{componentnamelower}';
-const client = require('prom-client');
-const counter = new client.Counter({
-  name: '{componentnamelower}_api_counter',
-  help: 'Count of Notification Events from {TMFXXX} {API Name}',
-  labelNames: ['NotificationEvent']
-});
-
-server.post('/listener', function(req, res) {
-  const notificationEvent = req.body['@type'] || req.body.eventType || 'unknown';
-  counter.inc({NotificationEvent: notificationEvent});
-  res.status(204).send();
-});
-
-server.get('/metrics', async (req, res) => {
-  res.set('Content-Type', client.register.contentType);
-  res.end(await client.register.metrics());
-});
-
-server.listen(4000, () => console.log('Metrics server listening on port 4000'));
-```
-
-```json
-// openMetricsMicroservice/package.json
-{ "name": "openmetrics", "version": "1.0.0", "dependencies": { "express": "^4.17.1", "prom-client": "^14.0.0" } }
-```
+Simple Express server that listens for event notifications and tracks them as Prometheus counters. Copy `index.js` and `package.json` from `templates/source/openMetricsMicroservice/`. It must serve the metrics at `/{COMPONENT_NAME}/metrics`, because that is the path the component exposes; `/metrics` alone is never scraped through the component.
 
 ---
 

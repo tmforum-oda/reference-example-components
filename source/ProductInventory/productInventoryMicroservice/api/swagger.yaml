@@ -998,8 +998,6 @@ definitions:
         type: "string"
         description: "Is the serial number for the product. This is typically applicable\
           \ to tangible products e.g. Broadband Router."
-      randomAtt:
-        type: "string"
       startDate:
         type: "string"
         format: "date-time"
@@ -1346,7 +1344,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -1683,7 +1680,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -1907,7 +1903,6 @@ definitions:
         id: "id"
         href: "http://example.com/aeiou"
         '@schemaLocation': "http://example.com/aeiou"
-      randomAtt: "randomAtt"
       productSerialNumber: "productSerialNumber"
       name: "name"
       productRelationship:
@@ -2100,8 +2095,6 @@ definitions:
         type: "string"
         description: "Is the serial number for the product. This is typically applicable\
           \ to tangible products e.g. Broadband Router."
-      randomAtt:
-        type: "string"
       startDate:
         type: "string"
         format: "date-time"
@@ -2341,7 +2334,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -2678,7 +2670,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -2975,7 +2966,6 @@ definitions:
         href: "http://example.com/aeiou"
         '@schemaLocation': "http://example.com/aeiou"
       terminationDate: "2000-01-23T04:56:07.000+00:00"
-      randomAtt: "randomAtt"
       productSerialNumber: "productSerialNumber"
       realizingResource:
       - '@referredType': "@referredType"
@@ -3199,8 +3189,6 @@ definitions:
         type: "string"
         description: "Is the serial number for the product. This is typically applicable\
           \ to tangible products e.g. Broadband Router."
-      randomAtt:
-        type: "string"
       startDate:
         type: "string"
         format: "date-time"
@@ -3440,7 +3428,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -3777,7 +3764,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -4074,7 +4060,6 @@ definitions:
         href: "http://example.com/aeiou"
         '@schemaLocation': "http://example.com/aeiou"
       terminationDate: "2000-01-23T04:56:07.000+00:00"
-      randomAtt: "randomAtt"
       productSerialNumber: "productSerialNumber"
       realizingResource:
       - '@referredType': "@referredType"
@@ -4526,8 +4511,6 @@ definitions:
         type: "string"
         description: "Is the serial number for the product. This is typically applicable\
           \ to tangible products e.g. Broadband Router."
-      randomAtt:
-        type: "string"
       startDate:
         type: "string"
         format: "date-time"
@@ -4780,7 +4763,6 @@ definitions:
         id: "id"
         href: "http://example.com/aeiou"
         '@schemaLocation': "http://example.com/aeiou"
-      randomAtt: "randomAtt"
       productSerialNumber: "productSerialNumber"
       name: "name"
       productRelationship:
@@ -5670,7 +5652,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -6007,7 +5988,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -6231,7 +6211,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -6688,7 +6667,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -7025,7 +7003,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -7249,7 +7226,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -7745,7 +7721,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -8082,7 +8057,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -8306,7 +8280,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -8761,7 +8734,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -9098,7 +9070,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -9322,7 +9293,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -9812,7 +9782,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -10149,7 +10118,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -10373,7 +10341,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -10830,7 +10797,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -11167,7 +11133,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -11391,7 +11356,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -11881,7 +11845,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -12218,7 +12181,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -12442,7 +12404,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -12899,7 +12860,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -13236,7 +13196,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -13460,7 +13419,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:
@@ -13950,7 +13908,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -14287,7 +14244,6 @@ definitions:
               id: "id"
               href: "http://example.com/aeiou"
               '@schemaLocation': "http://example.com/aeiou"
-            randomAtt: "randomAtt"
             productSerialNumber: "productSerialNumber"
             name: "name"
             productRelationship:
@@ -14511,7 +14467,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -14968,7 +14923,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -15305,7 +15259,6 @@ definitions:
             id: "id"
             href: "http://example.com/aeiou"
             '@schemaLocation': "http://example.com/aeiou"
-          randomAtt: "randomAtt"
           productSerialNumber: "productSerialNumber"
           name: "name"
           productRelationship:
@@ -15529,7 +15482,6 @@ definitions:
           id: "id"
           href: "http://example.com/aeiou"
           '@schemaLocation': "http://example.com/aeiou"
-        randomAtt: "randomAtt"
         productSerialNumber: "productSerialNumber"
         name: "name"
         productRelationship:

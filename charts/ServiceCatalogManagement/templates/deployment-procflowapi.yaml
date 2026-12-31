@@ -17,6 +17,7 @@ spec:
         impl: {{.Release.Name}}-procflowapi
         version: {{.Values.processflow.versionLabel}}
     spec:
+      {{- include "servicecatalogmanagement.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-procflowapi
         image: {{.Values.processflow.image}}
@@ -43,6 +44,8 @@ spec:
           value: "{{.Values.canvasinfo.host}}"
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}"
+        {{- include "servicecatalogmanagement.identityEnv" . | nindent 8 }}
+        {{- include "servicecatalogmanagement.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always
         ports:
         - name: {{.Release.Name}}-pfapi

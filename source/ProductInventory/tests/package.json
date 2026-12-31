@@ -1,0 +1,12 @@
+{
+  "name": "productinventory-access-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:services": "npm install --prefix ../productInventoryMicroservice",
+    "test": "node --test access.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

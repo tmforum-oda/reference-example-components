@@ -10,6 +10,6 @@ spec:
   - port: 8080
     targetPort: {{.Release.Name}}-pcapi4
     name: http-{{.Release.Name}}-prodcatapiv4
-  type: NodePort
+  type: {{ include "productcatalog.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-prodcatapiv4

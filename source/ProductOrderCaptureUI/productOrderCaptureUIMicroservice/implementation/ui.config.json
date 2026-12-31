@@ -1,0 +1,551 @@
+{
+  "name": "ProductOrderCaptureUI",
+  "component": "productordercaptureui",
+  "id": "SOL-ProductOrderCaptureUI",
+  "title": "Product ordering",
+  "description": "A web interface for placing product orders, with a view of the product catalog, the service catalog and both inventories.",
+  "about": [
+    "Lets you place product orders, and see everything that belongs to them: what can be ordered, what customers have, and the services behind it.",
+    "You can place, change and delete orders, and ask for one to be cancelled. The catalogs and the inventories are only for viewing here, whatever your roles allow elsewhere."
+  ],
+  "maintainer": {
+    "name": "Lester Thomas",
+    "email": "lester.thomas@vodafone.com"
+  },
+  "role": "productOrderCaptureUIUser",
+  "components": [
+    {
+      "key": "productordercaptureandvalidation",
+      "code": "TMFC002",
+      "title": "Product Order Capture and Validation",
+      "about": "Takes orders for products, checks them, and keeps track of their state. It also records requests to cancel an order.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf622",
+          "id": "TMF622",
+          "title": "Product Ordering API",
+          "about": "Lists, creates, changes and deletes product orders, and records requests to cancel them.",
+          "segment": "coreFunction",
+          "dependencyName": "productorderingmanagement",
+          "specification": "https://raw.githubusercontent.com/tmforum-apis/TMF622_ProductOrdering/master/TMF622-ProductOrdering-v4.0.0.swagger.json",
+          "service": "productorderingapi",
+          "port": 8080,
+          "path": "/tmf-api/productOrderingManagement/v4",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "productOrder",
+              "path": "productOrder",
+              "definition": "ProductOrder",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "product order",
+              "many": "Product orders",
+              "about": "A request to add, change or end products for a customer, with one item for each product.",
+              "titleField": "description",
+              "columns": [
+                "description",
+                "customer",
+                "externalId",
+                "state",
+                "orderDate",
+                "productOrderItem"
+              ],
+              "attributes": {
+                "productOrderItem": "What is ordered. An item adds a product from the catalog, or changes or ends one that the customer has. For a new product you choose an offering and its options.",
+                "state": "Where the order is, such as acknowledged, inProgress or completed. The component sets it to acknowledged when the order is placed.",
+                "externalId": "The customer's own number for the order.",
+                "priority": "From 0, the highest, to 4, the lowest.",
+                "relatedParty": "Who the order is for, as the customer, and the organization that owns it. The owner is the organization of the user who placed the order, and decides which roles can see it."
+              },
+              "help": "Choose an offering for each item, and then the options that its specification leaves open. The component refuses an order for an offering that is not in the product catalog, and adds a product to the inventory for each item that adds one. It only records an item that changes or ends a product, and leaves that product as it is. Changing an order later does not change those products. You say which customer the order is for. The owner is always your own organization, so there is nothing to choose: the component sets it when you place the order."
+            },
+            {
+              "type": "cancelProductOrder",
+              "path": "cancelProductOrder",
+              "definition": "CancelProductOrder",
+              "operations": [
+                "GET",
+                "POST"
+              ],
+              "one": "cancellation request",
+              "many": "Cancellation requests",
+              "about": "A request to cancel a product order that was placed earlier.",
+              "titleField": "cancellationReason",
+              "columns": [
+                "cancellationReason",
+                "productOrder",
+                "requestedCancellationDate"
+              ],
+              "attributes": {
+                "productOrder": "The order to cancel.",
+                "cancellationReason": "Why the order should be cancelled.",
+                "requestedCancellationDate": "When the order should be cancelled."
+              },
+              "help": "A request cannot be changed or deleted after it is sent. The component records the request, and does not change the state of the order. Where access checks are on, a request belongs to the owner of its order."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "productcatalogmanagement",
+      "code": "TMFC001",
+      "title": "Product Catalog",
+      "about": "Holds the products that are sold, with their prices, categories and specifications. You can only view it here.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf620v5",
+          "id": "TMF620",
+          "title": "Product Catalog Management API",
+          "about": "Lists the catalogs and everything in them. This interface uses version 5 of the API, and only reads. Use the Product Catalog's own interface to change something.",
+          "segment": "coreFunction",
+          "dependencyName": "productcatalogmanagement",
+          "specification": "https://raw.githubusercontent.com/tmforum-apis/TMF620_ProductCatalog/main/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml",
+          "service": "prodcatapiv5",
+          "port": 8080,
+          "path": "/tmf-api/productCatalogManagement/v5",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "productCatalog",
+              "path": "productCatalog",
+              "definition": "ProductCatalog",
+              "operations": [
+                "GET"
+              ],
+              "one": "product catalog",
+              "many": "Product catalogs",
+              "about": "A collection of categories, and through them of product offerings, for one market or sales channel.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "catalogType",
+                "lifecycleStatus",
+                "category",
+                "version"
+              ],
+              "attributes": {
+                "lifecycleStatus": "Where the catalog is in its life, such as in design or active.",
+                "category": "The root categories in this catalog.",
+                "relatedParty": "The people and organizations involved. The one with the role Owner and the referred type Organization decides which roles can see it."
+              }
+            },
+            {
+              "type": "category",
+              "path": "category",
+              "definition": "Category",
+              "operations": [
+                "GET"
+              ],
+              "one": "category",
+              "many": "Categories",
+              "about": "A group of product offerings. A category can contain other categories.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "parent",
+                "productOffering",
+                "version"
+              ],
+              "attributes": {
+                "isRoot": "Whether this category is at the top, directly in a catalog.",
+                "parent": "The category that contains this one.",
+                "subCategory": "The categories in this one.",
+                "productOffering": "The product offerings in this category."
+              }
+            },
+            {
+              "type": "productOffering",
+              "path": "productOffering",
+              "definition": "ProductOffering",
+              "operations": [
+                "GET"
+              ],
+              "one": "offering",
+              "many": "Offerings",
+              "about": "Something that a customer can order, with its prices and conditions.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "category",
+                "productSpecification",
+                "productOfferingPrice"
+              ],
+              "attributes": {
+                "lifecycleStatus": "Where the offering is in its life, such as in design or active.",
+                "isSellable": "Whether it can be sold on its own, or only as part of a bundle.",
+                "isBundle": "Whether it is a bundle of other offerings.",
+                "category": "The categories that it is in.",
+                "productSpecification": "What the customer gets.",
+                "productOfferingPrice": "What it costs. An offering can have several prices, such as a one-off and a monthly one.",
+                "productOfferingTerm": "The conditions, such as how long the customer commits to it.",
+                "bundledProductOffering": "The offerings in a bundle.",
+                "channel": "Where it is sold, such as online or in a shop.",
+                "marketSegment": "Which customers it is meant for.",
+                "place": "Where it is sold or delivered."
+              },
+              "help": "You choose an offering for each item of a product order."
+            },
+            {
+              "type": "productOfferingPrice",
+              "path": "productOfferingPrice",
+              "definition": "ProductOfferingPrice",
+              "operations": [
+                "GET"
+              ],
+              "one": "price",
+              "many": "Prices",
+              "about": "What a customer pays for a product offering, once or repeatedly, or a change to another price such as a discount.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "priceType",
+                "price",
+                "recurringChargePeriodType",
+                "lifecycleStatus"
+              ],
+              "attributes": {
+                "priceType": "The kind of price, such as recurring, discount or penalty.",
+                "price": "The amount and its currency.",
+                "recurringChargePeriodType": "How often it is charged, such as every month.",
+                "recurringChargePeriodLength": "How many of those periods are between two charges.",
+                "percentage": "How much a discount or other change takes off or adds, in percent.",
+                "unitOfMeasure": "What the price is for, such as 1 GB.",
+                "tax": "The taxes on the price."
+              }
+            },
+            {
+              "type": "productSpecification",
+              "path": "productSpecification",
+              "definition": "ProductSpecification",
+              "operations": [
+                "GET"
+              ],
+              "one": "specification",
+              "many": "Specifications",
+              "about": "What a product is: its characteristics, and the services and resources that it needs.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "brand",
+                "productNumber",
+                "lifecycleStatus",
+                "version"
+              ],
+              "attributes": {
+                "productSpecCharacteristic": "The properties that the product can have, such as its speed or colour, and the values that each can take.",
+                "serviceSpecification": "The services that are needed to deliver the product.",
+                "resourceSpecification": "The resources that are needed, such as a router.",
+                "brand": "The manufacturer or trademark.",
+                "productNumber": "The number that identifies the specification.",
+                "relatedParty": "The people and organizations involved."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "productinventory",
+      "code": "TMFC005",
+      "title": "Product Inventory",
+      "about": "Holds the products that customers have, with their status and price. You can only view it here.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf637",
+          "id": "TMF637",
+          "title": "Product Inventory API",
+          "about": "Lists the products in the inventory. This interface only reads. The ordering component adds a product when an order asks for one.",
+          "segment": "coreFunction",
+          "dependencyName": "productinventorymanagement",
+          "specification": "https://raw.githubusercontent.com/tmforum-apis/TMF637_ProductInventory/master/TMF637-ProductInventory-v4.0.0.swagger.json",
+          "service": "productinventoryapi",
+          "port": 8080,
+          "path": "/tmf-api/productInventory/v4",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "product",
+              "path": "product",
+              "definition": "Product",
+              "operations": [
+                "GET"
+              ],
+              "one": "product",
+              "many": "Products",
+              "about": "Something that a customer has, as an instance of a product offering.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "customer",
+                "status",
+                "productOffering",
+                "realizingService",
+                "startDate"
+              ],
+              "attributes": {
+                "status": "Where the product is in its life, such as active or terminated.",
+                "realizingService": "The services that deliver this product.",
+                "productOffering": "What was sold.",
+                "relatedParty": "The people and organizations involved, such as the customer who has the product. The one with the role Owner and the referred type Organization decides which roles can see it."
+              },
+              "help": "An order item that adds a product creates one here. An item that changes or ends a product refers to it, but the ordering component does not change the product."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "servicecatalogmanagement",
+      "code": "TMFC006",
+      "title": "Service Catalog Management",
+      "about": "Describes the services that products are made of. You can only view it here.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf633",
+          "id": "TMF633",
+          "title": "Service Catalog Management API",
+          "about": "Lists the service catalogs and everything in them. This interface only reads. Use the Service Catalog's own interface to change something.",
+          "segment": "coreFunction",
+          "dependencyName": "servicecatalogmanagement",
+          "specification": "https://raw.githubusercontent.com/tmforum-apis/TMF633_ServiceCatalog/main/TMF633_Service_Catalog_Management_API_v4.0.0_swagger.json",
+          "service": "svcatapi",
+          "port": 8080,
+          "path": "/tmf-api/serviceCatalogManagement/v4",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "serviceCatalog",
+              "path": "serviceCatalog",
+              "definition": "ServiceCatalog",
+              "operations": [
+                "GET"
+              ],
+              "one": "service catalog",
+              "many": "Service catalogs",
+              "about": "A named collection of service categories, for example one per brand or partner.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "category",
+                "version"
+              ],
+              "attributes": {
+                "category": "The root categories in this catalog.",
+                "relatedParty": "The people and organizations involved. The one with the role Owner and the referred type Organization decides which roles can see it."
+              }
+            },
+            {
+              "type": "serviceCategory",
+              "path": "serviceCategory",
+              "definition": "ServiceCategory",
+              "operations": [
+                "GET"
+              ],
+              "one": "service category",
+              "many": "Service categories",
+              "about": "Groups service candidates, and other categories, inside a catalog.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "serviceCandidate",
+                "version"
+              ],
+              "attributes": {
+                "parentId": "The category that contains this one.",
+                "serviceCandidate": "The service candidates in this category."
+              }
+            },
+            {
+              "type": "serviceCandidate",
+              "path": "serviceCandidate",
+              "definition": "ServiceCandidate",
+              "operations": [
+                "GET"
+              ],
+              "one": "service candidate",
+              "many": "Service candidates",
+              "about": "Makes a service specification available in one or more categories.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "serviceSpecification",
+                "lifecycleStatus",
+                "version"
+              ],
+              "attributes": {
+                "serviceSpecification": "The service that it offers.",
+                "category": "The categories that it is in."
+              }
+            },
+            {
+              "type": "serviceSpecification",
+              "path": "serviceSpecification",
+              "definition": "ServiceSpecification",
+              "operations": [
+                "GET"
+              ],
+              "one": "service specification",
+              "many": "Service specifications",
+              "about": "Describes a service: what it is and how it can be configured.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "version",
+                "lastUpdate"
+              ],
+              "attributes": {
+                "specCharacteristic": "The properties that the service can have, and the values that each can take.",
+                "serviceSpecRelationship": "Other service specifications that it needs or is related to."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "serviceinventory",
+      "code": "TMFC008",
+      "title": "Service Inventory",
+      "about": "Holds the services that deliver those products, with their state and characteristics. You can only view it here.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf638",
+          "id": "TMF638",
+          "title": "Service Inventory Management API",
+          "about": "Lists the services in the inventory. This interface only reads.",
+          "segment": "coreFunction",
+          "dependencyName": "serviceinventorymanagement",
+          "specification": "https://tmf-open-api-table-documents.s3.eu-west-1.amazonaws.com/OpenApiTable/TMF638_Service_Inventory/4.0.0/swagger/TMF638_Service_Inventory_Management_API_v4.0.0_swagger.json",
+          "service": "serviceinventoryapi",
+          "port": 8080,
+          "path": "/tmf-api/serviceInventory/v4",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "service",
+              "path": "service",
+              "definition": "Service",
+              "operations": [
+                "GET"
+              ],
+              "one": "service",
+              "many": "Services",
+              "about": "A running instance of a service specification.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "state",
+                "serviceSpecification",
+                "startDate"
+              ],
+              "attributes": {
+                "state": "The life cycle state of the service.",
+                "serviceSpecification": "The specification from which this service was instantiated.",
+                "serviceCharacteristic": "A list of characteristics that characterize this service.",
+                "relatedParty": "The people and organizations involved. The one with the role Owner and the referred type Organization decides which roles can see it."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "title": "Product ordering",
+      "about": "tmf622",
+      "types": [
+        "productOrder",
+        "cancelProductOrder"
+      ]
+    },
+    {
+      "title": "Product Catalog",
+      "about": "tmf620v5",
+      "types": [
+        "productCatalog",
+        "category",
+        "productOffering",
+        "productOfferingPrice",
+        "productSpecification"
+      ]
+    },
+    {
+      "title": "Product Inventory",
+      "about": "tmf637",
+      "types": [
+        "product"
+      ]
+    },
+    {
+      "title": "Service Catalog",
+      "about": "tmf633",
+      "types": [
+        "serviceCatalog",
+        "serviceCategory",
+        "serviceCandidate",
+        "serviceSpecification"
+      ]
+    },
+    {
+      "title": "Service Inventory",
+      "about": "tmf638",
+      "types": [
+        "service"
+      ]
+    }
+  ],
+  "map": [
+    "productOrder",
+    "productOffering",
+    "productSpecification",
+    "serviceSpecification"
+  ],
+  "labels": {
+    "productOfferingPrice": "Prices",
+    "productSpecCharacteristic": "Characteristics",
+    "productOfferingCharacteristic": "Characteristics",
+    "prodSpecCharValueUse": "Characteristic values used",
+    "bundledPopRelationship": "Bundled prices",
+    "popRelationship": "Related prices",
+    "subCategory": "Subcategories",
+    "isRoot": "Root category",
+    "productOfferingTerm": "Terms",
+    "recurringChargePeriodType": "Charge period",
+    "recurringChargePeriodLength": "Periods between charges",
+    "productSpecification": "Product specification",
+    "realizingService": "Realizing services",
+    "productOrderItem": "Order items",
+    "externalId": "Customer's order number",
+    "orderTotalPrice": "Total price",
+    "requestedStartDate": "Requested start",
+    "requestedCompletionDate": "Requested completion",
+    "expectedCompletionDate": "Expected completion",
+    "itemTerm": "Terms",
+    "parentId": "Parent category",
+    "serviceSpecification": "Service specification"
+  },
+  "topics": [],
+  "attributeTopics": {}
+}

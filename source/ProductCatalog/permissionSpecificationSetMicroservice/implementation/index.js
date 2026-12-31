@@ -8,6 +8,8 @@ var jsyaml = require('js-yaml');
 
 var oas3Tools = require('oas3-tools');
 const entrypointUtils = require('./utils/entrypoint');
+const authorization = require('./utils/authorization');
+const mongoUtils = require('./utils/mongoUtils');
 const express = require('express');
 var serverPort = process.env.PORT || 8080;
 
@@ -47,9 +49,17 @@ const app = express();
 const basePath = `/${oasSpec.servers[0].variables.apiRoot.default}`;
 console.log('Adding entrypoint at:', basePath);
 
+// For the startup probe, which has no token. It returns no data, and the gateway does not expose it.
+app.get('/healthz', (req, res) => {
+  mongoUtils.connect().then(() => res.sendStatus(200), () => res.sendStatus(503));
+});
+
+// Everything after this needs a token when access is enforced, except the paths that authorization.js leaves open
+app.use(authorization.middleware(basePath));
+
 // Create routes for entrypoint
-app.get(basePath, entrypointUtils.entrypoint);
-app.get(basePath + '/', entrypointUtils.entrypoint);
+app.get(basePath, authorization.entrypoint(basePath), entrypointUtils.entrypoint);
+app.get(basePath + '/', authorization.entrypoint(basePath), entrypointUtils.entrypoint);
 
 var expressAppConfig = oas3Tools.expressAppConfig(modifiedOasPath, options);
 var oasApp = expressAppConfig.getApp();
@@ -62,4 +72,3 @@ http.createServer(app).listen(serverPort, function () {
     console.log('Your server is listening on port %d (http://localhost:%d)', serverPort, serverPort);
     console.log('Swagger-ui is available on http://localhost:%d/docs', serverPort);
 });
-

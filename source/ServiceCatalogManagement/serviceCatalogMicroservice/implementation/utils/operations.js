@@ -9,11 +9,18 @@ function processAssignmentRules(operation, doc) {
   return new Promise(function(resolve, reject) {
 
     //
-    // TMF620_Product_Catalog
+    // TMF633_Service_Catalog
     //
 
-    if (operation === 'tMF620createCatalog'){
-      //doc.lifecycleStatus= "Active";
+    // lifecycleStatus and isBundle are mandatory in TMF633 responses, so default them on
+    // create when the client does not supply them
+    const tmf633CreateOperations = ['createServiceCatalog', 'createServiceCategory',
+                                    'createServiceCandidate', 'createServiceSpecification'];
+    if (tmf633CreateOperations.includes(operation) && doc.lifecycleStatus === undefined){
+      doc.lifecycleStatus = "In design";
+    }
+    if (operation === 'createServiceSpecification' && doc.isBundle === undefined){
+      doc.isBundle = false;
     }
     
     //

@@ -4,6 +4,7 @@ const uuid = require('uuid');
 const { transform, isEqual, isObject, isArray } = require('lodash');
 
 const mongoUtils = require('./mongoUtils');
+const authorization = require('./authorization');
 
 const HUB = "HUB";
 
@@ -14,6 +15,7 @@ function publish(req, doc, old) {
   const resourceType = "PermissionSpecificationSet";
 
   const message = createEventMessage(resourceType, method, doc, old);
+  message.event = authorization.eventContent(message.event);
 
   console.log(`[NOTIFICATION] Publishing event: ${message.eventType} for resource: ${resourceType}`);
   console.log(`[NOTIFICATION] Event ID: ${message.eventId}, Event Time: ${message.eventTime}`);

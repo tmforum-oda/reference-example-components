@@ -1,0 +1,23 @@
+{
+  "services": [
+    {
+      "dir": "serviceInventoryMicroservice/implementation",
+      "resources": [
+        {
+          "type": "Service",
+          "path": "/service",
+          "create": {
+            "name": "Access line",
+            "state": "active",
+            "serviceSpecification": {
+              "id": "1"
+            }
+          },
+          "patch": {
+            "description": "Changed"
+          }
+        }
+      ]
+    }
+  ]
+}

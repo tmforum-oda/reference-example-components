@@ -1,4 +1,6 @@
 'use strict';
+
+const authorization = require('./utils/authorization');
 require("dotenv").config();
 require('./utils/instrumentationUtil').init();
 
@@ -59,7 +61,15 @@ swaggerDoc.basePath = '/' + componentName + swaggerDoc.basePath
 swaggerTools.initializeMiddleware(swaggerDoc, function (middleware) {
 
   // Interpret Swagger resources and attach metadata to request - must be first in swagger-tools middleware chain
+  // For the startup probe, which has no token. The gateway does not expose this path.
+  app.use('/healthz', (req, res) => {
+    require('./utils/mongoUtils').connect().then(() => 200, () => 503).then(status => {
+      res.statusCode = status;
+      res.end();
+    });
+  });
   app.use(middleware.swaggerMetadata());
+  app.use(authorization.middleware);
 
   // Validate Swagger requests
   app.use(middleware.swaggerValidator({
@@ -80,6 +90,7 @@ swaggerTools.initializeMiddleware(swaggerDoc, function (middleware) {
 
   // create an entrypoint
   console.log('app.use entrypoint');
+  app.use(swaggerDoc.basePath, authorization.entrypoint);
   app.use(swaggerDoc.basePath, entrypointUtils.entrypoint);
 
   // Start the server

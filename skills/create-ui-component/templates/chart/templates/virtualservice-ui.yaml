@@ -1,0 +1,25 @@
+{{- if and .Values.gateway.enabled (not (include "__COMPONENT__.usesExposedUI" .)) }}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ .Release.Name }}-__COMPONENT__
+  labels:
+    app: {{ .Release.Name }}-__COMPONENT__
+    {{- if .Values.component.enabled }}
+    oda.tmforum.org/componentName: {{ include "__COMPONENT__.componentName" . }}
+    {{- end }}
+spec:
+  hosts: [{{ .Values.gateway.host | quote }}]
+  gateways: [{{ .Values.gateway.name }}]
+  http:
+  - match:
+    - uri:
+        exact: {{ include "__COMPONENT__.basePath" . | default "/" }}
+    - uri:
+        prefix: {{ include "__COMPONENT__.basePath" . }}/
+    route:
+    - destination:
+        host: {{ .Release.Name }}-__COMPONENT__
+        port:
+          number: {{ .Values.service.port }}
+{{- end }}

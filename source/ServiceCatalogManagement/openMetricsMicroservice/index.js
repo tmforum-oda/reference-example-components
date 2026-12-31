@@ -15,7 +15,8 @@ server.post('/listener', function(req, res) {
   res.status(204).send();
 });
 
-server.get('/metrics', async (req, res) => {
+// The path that the component exposes, and /metrics for a direct scrape of the pod
+server.get(['/' + componentName + '/metrics', '/metrics'], async (req, res) => {
   res.set('Content-Type', client.register.contentType);
   res.end(await client.register.metrics());
 });

@@ -52,7 +52,7 @@ So adding the v4 API to a v5-only component later needs no data change.
 - **Publishing:**
   - After a create, patch or delete, the service publishes the change once to every listener, in that listener's version.
   - v5 events are named from the OAS (`<V5Def>CreateEvent`, …). A change the OAS has no event for is not sent.
-  - v4 listeners get the v4 generator's events (`<V4Def>CreationNotification`, …), with the document translated to v4.
+  - v4 listeners get the events that the v4 service sends, with the document translated to v4: the v4 generator's names (`<V4Def>CreationNotification`, …), or the v4 specification's (`<V4Def>CreateEvent`, …) when `events.v4` is in `compat.config.json`.
 - **Delivery:** events are sent after the response, and a listener that fails doesn't affect the others or the request.
 - **Listener filters:** a v5 listener can register with `query: "eventType=A,B"` to receive only some events.
 
@@ -78,3 +78,17 @@ These answer 501, with the reason:
 `tests/test_v5_service.py` covers both modes:
 - the TMF620 dual-running service against #87's 25 v5 tests plus the generic tests;
 - TMF632 v5-only and dual running against the generic tests, where the dual instance's compat package is generated from the draft matrix.
+
+## Access control
+
+The v5 service has no access checks of its own. If another service of the component has
+`utils/authorization.js`, `make_v5.py` prints a warning: both APIs serve the same store, so an
+unchecked v5 API undoes the checks on v4. Before the chart exposes v5:
+
+- add the same checks to the v5 service: the token and role check before the handlers, the
+  organization limits on list, retrieve, create, patch and delete, the entry point, and the
+  listeners' limits (`add-component-access-control` describes each one);
+- give its deployment the same `AUTHORIZATION_*` settings as v4, and its Service the same type;
+- run the access tests against both versions.
+
+Until then, leave `component.<tmfxxx>v5.enabled` at `false`, and tell the user why.

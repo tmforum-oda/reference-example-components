@@ -78,6 +78,8 @@ These 14 files are identical across all reference components — they are copied
 | `errorUtils.js` | `TError`, `TErrorEnum`, `sendError` |
 | `writer.js` | HTTP response helpers |
 | `downstreamAPI.js` | Helpers for calling dependent APIs |
+| `componentClient.js` | Signs in as the component's own client at the identity provider, and adds the token to calls to other components |
+| `identityProvider.js` | Reads the identity provider's settings from the ConfigMap that the Canvas provides, and its OpenID Connect discovery document |
 | `instrumentationUtil.js` | OpenTelemetry instrumentation setup |
 
 ## Building Docker images
@@ -88,7 +90,7 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 
 | Image | Dockerfile |
 |-------|------------|
-| `tmforumodacanvas/partymanagementapi:1.0.0` | `partymanagement-dockerfile` |
+| `tmforumodacanvas/partymanagementapi:1.0.2` | `partymanagement-dockerfile` |
 | `tmforumodacanvas/partymanagementmetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
 | `tmforumodacanvas/partymanagementinitialization:1.0.0` | `partymanagementinitialization-dockerfile` |
 | `tmforumodacanvas/partymanagement-roleinitialization:1.0.0` | `roleinitialization-dockerfile` |
