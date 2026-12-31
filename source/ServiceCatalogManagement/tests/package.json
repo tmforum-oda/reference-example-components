@@ -1,0 +1,13 @@
+{
+  "name": "servicecatalogmanagement-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API tests for the Service Catalog Management component, run against a real MongoDB",
+  "scripts": {
+    "install:services": "npm install --prefix ../serviceCatalogMicroservice/implementation && npm install --prefix ../serviceQualityManagementMicroservice/implementation && npm install --prefix ../processFlowMicroservice/implementation && npm install --prefix ../openMetricsMicroservice",
+    "test": "node --test api.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -62,7 +62,7 @@ swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
 
 function errorHandler(err, req, res, next) {
   if (err && err.failedValidation) {
-    const internalError = new TError(TErrorEnum.INVALID_INPUT_VALUE, err.message);
+    const internalError = new TError(TErrorEnum.INVALID_BODY, err.message);
     sendError(res, internalError);
   } else {
     next(err);

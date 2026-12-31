@@ -1,0 +1,18 @@
+{
+  "metrics": "openMetricsMicroservice",
+  "services": [
+    {
+      "dir": "{apiname}Microservice/implementation",
+      "resources": [
+        {
+          "type": "{Resource}",
+          "path": "/{resource}",
+          "create": { "name": "Test {Resource}" },
+          "patch": { "name": "Changed {Resource}" },
+          "invalid": { "name": "x", "unknownAttribute": 1 },
+          "dateAttribute": "lastUpdate"
+        }
+      ]
+    }
+  ]
+}

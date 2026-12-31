@@ -10,9 +10,10 @@ This is the Node.js reference implementation of the [TMFC006 Service Catalog Man
 | `serviceQualityManagementMicroservice/` | Node.js implementation of the TMF657 Service Quality Management Open API |
 | `processFlowMicroservice/` | Node.js implementation of the TMF701 Process Flow Management Open API (optional) |
 | `roleInitializationMicroservice/` | Bootstraps the initial `canvasRole` on first deploy |
-| `serviceCatalogInitializationMicroservice/` | Registers the metrics microservice as a hub listener on first deploy |
+| `serviceCatalogInitializationMicroservice/` | Registers the metrics microservice as a hub listener on every install and upgrade |
 | `openMetricsMicroservice/` | Prometheus/OpenMetrics endpoint that counts business events |
 | `MCPServerMicroservice/` | Python/FastMCP server exposing the Service Catalog API as tools for AI agents |
+| `tests/` | API tests, run against a real MongoDB |
 | `svcatapi-dockerfile` | Dockerfile for the Service Catalog API microservice |
 | `svcqualapi-dockerfile` | Dockerfile for the Service Quality Management API microservice |
 | `procflowapi-dockerfile` | Dockerfile for the Process Flow Management API microservice |
@@ -31,9 +32,9 @@ The microservices interact as follows:
 
 3. **processFlowMicroservice** (optional) provides the TMF701 Process Flow Management API. Deployed only when `processflow.enabled=true` in the Helm chart.
 
-4. **serviceCatalogInitializationMicroservice** runs once as a Kubernetes Job on startup. It POSTs to the Service Catalog hub endpoint to register the metrics microservice as a listener. After registration it exits.
+4. **serviceCatalogInitializationMicroservice** runs as a Kubernetes Job on every Helm install and upgrade. It POSTs to the Service Catalog hub endpoint to register the metrics microservice as a listener. The hub returns the existing listener if there is one, so running it again is safe. After registration it exits.
 
-5. **openMetricsMicroservice** listens on `/listener` (POST) for events from the Service Catalog API. Each event increments a Prometheus counter (`{release}_servicecatalogmanagement_api_counter`). It also serves metrics at `/{componentName}/metrics` for Prometheus scraping.
+5. **openMetricsMicroservice** listens on `/listener` (POST) for events from the Service Catalog API. Each event increments a Prometheus counter (`servicecatalogmanagement_api_counter`). It also serves metrics at `/{componentName}/metrics` for Prometheus scraping.
 
 6. **roleInitializationMicroservice** runs once as a Kubernetes Job on startup. It POSTs an initial `canvasRole` to either the TMF672 PermissionSpecificationSet API or the TMF669 PartyRole API depending on the `USE_PERMISSION_SPEC` environment variable.
 
@@ -70,13 +71,13 @@ The microservices interact as follows:
 | `controllers/EventsSubscription.js` | Delegates `registerListener`/`unregisterListener` to `EventsSubscriptionService` |
 | `controllers/NotificationListenersClientSide.js` | Delegates all event listener endpoints to `NotificationListenersClientSideService` |
 | `service/` | Business logic — MongoDB CRUD, event publishing for each resource type |
-| `utils/` | 14 shared utility files (see below) |
+| `utils/` | Shared utility files (see below) |
 | `config.json` | `{"strict_schema": true}` |
 | `package.json` | npm dependencies |
 
 ### Shared utilities (`utils/`)
 
-These 14 files are identical across all reference components — they are copied verbatim from the `templates/source/utils/` directory in the `create-oda-component` skill:
+These files started as copies of the `templates/source/utils/` directory in the `create-oda-component` skill. `writeResource.js` was added in this component, and `mongoUtils.js`, `notificationUtils.js`, `swaggerUtils.js`, `listResource.js` and `operations.js` have fixes that the skill's copies do not have:
 
 | File | Purpose |
 |---|---|
@@ -85,6 +86,7 @@ These 14 files are identical across all reference components — they are copied
 | `swaggerUtils.js` | Loads `swagger.yaml`, provides `getPayload`, `getPayloadSchema`, `updatePayloadServiceType` |
 | `listResource.js` | Generic list (GET collection) with filtering and field selection |
 | `retrieveResource.js` | Generic retrieve (GET by id) |
+| `writeResource.js` | Generic create, patch and delete, which also publish the event |
 | `operationsUtils.js` | `traverse`, `processCommonAttributes`, `addHref` |
 | `operations.js` | `processAssignmentRules` |
 | `ruleUtils.js` | `validateRequest` |
@@ -103,12 +105,12 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 
 | Image | Dockerfile |
 |-------|------------|
-| `tmforumodacanvas/servicecatalogapi:1.0.0` | `svcatapi-dockerfile` |
-| `tmforumodacanvas/servicequalityapi:1.0.0` | `svcqualapi-dockerfile` |
-| `tmforumodacanvas/processflowapi:1.0.0` | `procflowapi-dockerfile` |
-| `tmforumodacanvas/servicecatalogmetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
+| `tmforumodacanvas/servicecatalogapi:1.0.1` | `svcatapi-dockerfile` |
+| `tmforumodacanvas/servicequalityapi:1.0.1` | `svcqualapi-dockerfile` |
+| `tmforumodacanvas/processflowapi:1.0.1` | `procflowapi-dockerfile` |
+| `tmforumodacanvas/servicecatalogmetrics:1.0.1` | `openMetricsMicroservice-dockerfile` |
 | `tmforumodacanvas/servicecatalogmcp:1.0.1` | `svcatmcp-dockerfile` |
-| `tmforumodacanvas/servicecataloginitialization:1.0.0` | `svcatinit-dockerfile` |
+| `tmforumodacanvas/servicecataloginitialization:1.0.1` | `svcatinit-dockerfile` |
 | `tmforumodacanvas/servicecatalogmanagement-roleinitialization:1.0.0` | `roleinit-dockerfile` |
 
 To publish a change, bump the image's `version` in `dockerbuild-config.yaml` and in the chart's
@@ -133,12 +135,16 @@ MONGODB_HOST=localhost MONGODB_PORT=27017 MONGODB_DATABASE=tmf COMPONENT_NAME=r1
 
 The API will be available at `http://localhost:8080/r1-servicecatalogmanagement/tmf-api/serviceCatalog/v4/` with Swagger UI at `/r1-servicecatalogmanagement/tmf-api/serviceCatalog/v4/docs`.
 
+## Running the tests
+
+The API tests in [`tests/`](tests/) start the microservices locally and call them with a real MongoDB. See its README for the commands and for the TM Forum conformance test kits.
+
 ## Extending the component
 
 To add a new resource or operation:
 
 1. Add the path and schema to `api/swagger.yaml`, setting `x-swagger-router-controller` to the controller name.
 2. Create or update the controller in `controllers/` (thin passthrough).
-3. Create or update the service in `service/` using the MongoDB promise chain pattern.
+3. Create or update the service in `service/`, calling the generic operations in `utils/`.
 4. Rebuild the Docker image and push (`docker buildx build ...`).
 5. Upgrade the Helm release (`helm upgrade r1 ../../charts/ServiceCatalogManagement -n components`).

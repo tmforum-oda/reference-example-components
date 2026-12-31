@@ -3,7 +3,7 @@ const retrieveFromDownstreamAPI = require('../utils/downstreamAPI').retrieveFrom
 const mongoUtils = require('../utils/mongoUtils');
 const swaggerUtils = require('../utils/swaggerUtils');
 const {getResponseType} = require('../utils/swaggerUtils');
-const {sendDoc} = require('../utils/mongoUtils');
+const {sendDoc, withoutInternalAttributes} = require('../utils/mongoUtils');
 const {cleanPayloadServiceType} = require('../utils/swaggerUtils');
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 
@@ -40,7 +40,7 @@ async function retrieveResource(req, res) {
 
 
     if (doc) {
-      const cleanedDoc = cleanPayloadServiceType(doc);
+      const cleanedDoc = cleanPayloadServiceType(withoutInternalAttributes(doc));
       sendDoc(res, 200, cleanedDoc);
     } else {
 
