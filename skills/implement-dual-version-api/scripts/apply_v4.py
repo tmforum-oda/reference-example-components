@@ -22,6 +22,16 @@ notificationUtils.js and one service/<Resource>Service.js per resource). The scr
    Next to it goes <dockerfile>.dockerignore, so node_modules installed on the host stay
    out of the image (they would replace the image's, with a broken link to the package).
 
+A service with access control (utils/authorization.js, from add-component-access-control)
+keeps it: the script never replaces a file that calls it. listResource.js,
+retrieveResource.js and resourceOperations.js must then be merged by hand, and the script
+stops until each of them uses both the access checks and the compat storage
+(references/v4-integration.md, "A service with access control").
+
+If the service names its events from its specification (getEventType in
+notificationUtils.js), the script lists them as events.v4 in the compat package's
+compat.config.json, so the v5 service sends v4 listeners the same names.
+
 Every edit is checked: if an anchor is missing (the service was changed by hand), the
 script stops and says which, and changes nothing. Run it again on an applied service
 and it does nothing.
@@ -40,6 +50,10 @@ MARK = 'implement-dual-version-api'
 
 
 class AnchorMissing(Exception):
+    pass
+
+
+class AccessControlUnmerged(Exception):
     pass
 
 
@@ -64,8 +78,8 @@ MONGO_ELSE = """ else {
 
 def edit_mongo(s):
     """Adds an else to the `if (typeof propVal === 'string')` around the date regex."""
-    if MARK in s:
-        return s
+    if MARK in s or 'propVal[op] instanceof Date' in s:
+        return s    # already applied, or a service generated with the fix
     if 'Date.parse(propVal)' not in s:
         return s    # this generator version has no date regex filter, so nothing to fix
     return sub_once(s, MONGO_ANCHOR + r"(\s*\n\s*\})", lambda m: m.group(1) + m.group(2) + MONGO_ELSE,
@@ -126,6 +140,7 @@ def edit_package(s, name, rel):
     return json.dumps(pkg, indent=2) + '\n'
 
 
+WRITE_REQUIRE = r"const \{[^}]*\} = require\('\.\./utils/writeResource'\);\n"
 SERVICE_REQUIRE = "const {createResource, patchResource, updateResource, deleteResource} = require('../utils/resourceOperations');\n"
 
 
@@ -146,9 +161,37 @@ def edit_service(s, v4def):
         body = (f"  console.log('{opid} :: ' + req.method + ' ' + req.url + ' ' + req.headers.host);\n"
                 f"  return {fn}(req, res, '{opid}');")
         s = s[:start.end()] + body + s[end:]
+    if re.search(WRITE_REQUIRE, s):   # generated with utils/writeResource.js, which has the same signatures
+        return re.sub(WRITE_REQUIRE, SERVICE_REQUIRE, s, count=1)
     s = sub_once(s, r"(const \{TError, TErrorEnum, sendError\} = require\('\.\./utils/errorUtils'\);\n)",
                  lambda m: m.group(1) + '\n' + SERVICE_REQUIRE, f'{v4def}Service.js: the errorUtils require')
     return s
+
+
+# ---------------------------------------------------------------- access control
+
+GUARDED = ('listResource.js', 'retrieveResource.js', 'resourceOperations.js')
+
+
+def has_access_control(service: Path):
+    return (service / 'utils' / 'authorization.js').exists()
+
+
+def unmerged(service: Path):
+    """The files that must use both the access checks and the compat storage, and don't yet."""
+    def merged(f):
+        text = f.read_text(encoding='utf-8') if f.exists() else ''
+        return re.search(r"require\([^)]*/authorization'\)", text) and re.search(r"require\([^)]*/compatStorage'\)", text)
+    return [f for f in GUARDED if not merged(service / 'utils' / f)]
+
+
+def v4_event_names(service: Path):
+    """The event definitions of the service's specification, if it names its events from them."""
+    if 'getEventType' not in (service / 'utils' / 'notificationUtils.js').read_text(encoding='utf-8'):
+        return None
+    import yaml
+    spec = yaml.safe_load((service / 'api' / 'swagger.yaml').read_text(encoding='utf-8'))
+    return sorted(d for d in spec.get('definitions') or {} if d.endswith('Event'))
 
 
 # ---------------------------------------------------------------- main
@@ -175,7 +218,15 @@ def apply(service: Path, compat: Path, dry_run=False, dockerfile=None):
     name = json.loads((compat / 'package.json').read_text(encoding='utf-8'))['name']
     rel = os.path.relpath(compat, service).replace(os.sep, '/')
 
+    guarded = has_access_control(service)
+    if guarded and unmerged(service):
+        raise AccessControlUnmerged(', '.join('utils/' + f for f in unmerged(service)))
+
     changes = {}
+    events = v4_event_names(service)
+    if events is not None and (cfg.get('events') or {}).get('v4') != events:
+        cfg['events'] = dict(cfg.get('events') or {}, v4=events)
+        changes[compat / 'compat.config.json'] = json.dumps(cfg, indent=2, ensure_ascii=False) + '\n'
 
     def change(rel_path, fn):
         p = service / rel_path
@@ -195,6 +246,8 @@ def apply(service: Path, compat: Path, dry_run=False, dockerfile=None):
         change(f, lambda s, d=r['v4Def']: edit_service(s, d))
     for folder in ('utils', 'test'):
         for f in (TEMPLATE / folder).iterdir():
+            if guarded and folder == 'utils' and f.name in GUARDED:
+                continue   # merged by hand, checked above
             text = f.read_text(encoding='utf-8').replace('@@COMPAT_PACKAGE@@', name)
             p = service / folder / f.name
             if not p.exists() or p.read_text(encoding='utf-8') != text:
@@ -226,6 +279,11 @@ def main(argv=None):
         changed = apply(a.service, a.compat, a.dry_run, a.dockerfile)
     except AnchorMissing as e:
         print(f'not applied: anchor not found in {e}. Make this change by hand (references/v4-integration.md).', file=sys.stderr)
+        return 1
+    except AccessControlUnmerged as e:
+        print(f'not applied: this service checks access (utils/authorization.js), and {e} must keep those checks. '
+              'Merge them by hand first (references/v4-integration.md, "A service with access control"). '
+              'Do not copy the templates over them: that removes the access checks.', file=sys.stderr)
         return 1
     print(('would change' if a.dry_run else 'changed') + f' {len(changed)} files' + (':\n  ' + '\n  '.join(changed) if changed else ''))
     return 0

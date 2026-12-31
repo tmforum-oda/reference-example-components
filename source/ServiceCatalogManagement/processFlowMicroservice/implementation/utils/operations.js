@@ -9,11 +9,12 @@ function processAssignmentRules(operation, doc) {
   return new Promise(function(resolve, reject) {
 
     //
-    // TMF620_Product_Catalog
+    // TMF701_Process_Flow
     //
 
-    if (operation === 'tMF620createCatalog'){
-      //doc.lifecycleStatus= "Active";
+    if (operation === 'createProcessFlow'){
+      doc.state = 'active';
+      doc.processFlowDate = (new Date()).toISOString();
     }
     
     //

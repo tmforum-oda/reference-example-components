@@ -7,7 +7,7 @@ info:
     Customer Order management system to service order management system or between
     a service provider and a partner and vice versa."
   version: "4.2.0"
-basePath: /tmf-api/serviceOrdering/v4
+basePath: /tmf-api/serviceOrdering/v4/
 schemes:
   - https
   - http

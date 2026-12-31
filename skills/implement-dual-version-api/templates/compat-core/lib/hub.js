@@ -12,7 +12,7 @@
 // /<release>-<component> prefix and '<apiName>/v4' without one (docker-compose). Every
 // change is published once to every listener, in that listener's version:
 //
-//   const hub = makeHub({ apiName, resources, v5Events, toV4, v5Hrefs });
+//   const hub = makeHub({ apiName, resources, v5Events, v4Events, toV4, v5Hrefs });
 //   const events = hub.createPublisher({ connect, post, log });
 //   events.publish({ resource, change: 'create' | 'update' | 'delete', doc, old, versions: ['v5'], ctx })
 //
@@ -24,7 +24,10 @@
 // a change the v5 OAS has no event for is not published to v5 listeners. v4 events use
 // the names of the v4 service's generated notificationUtils (<V4Def>CreationNotification,
 // ...AttributeValueChangeNotification, ...StateChangeNotification, ...RemoveNotification),
-// so a v4 listener gets the same event whichever service made the change.
+// so a v4 listener gets the same event whichever service made the change. A v4 service that
+// names its events from its own specification (create-oda-component's notificationUtils since
+// it has getEventType) gives those names in v4Events, for example CatalogCreateEvent. They
+// are then used in the same way as there, and a change without a v4 event is not published.
 //
 //   resources: { <key>: { v5Def, v4Def?, subtypeOf?, v5Type? } }: a subtype (TMF639
 //     physicalResource) sends v5 listeners its base's v5 event (ResourceCreateEvent)
@@ -53,6 +56,15 @@ function changeKind(change, doc, old) {
   return 'attributeValueChange';
 }
 
+// The v4 event name for a change, chosen from the v4 specification as getEventType does
+// in the v4 service's notificationUtils
+function v4EventFromSpec(names, v4Def, kind, doc, old) {
+  const changed = k => old && JSON.stringify(doc[k]) !== JSON.stringify(old[k]);
+  const suffixes = kind === 'create' ? ['Create'] : kind === 'delete' ? ['Delete']
+    : (changed('state') || changed('status') ? ['StateChange'] : []).concat('AttributeValueChange', 'Change');
+  return suffixes.map(s => `${v4Def}${s}Event`).find(n => names.has(n));
+}
+
 function clean(doc) {
   const out = JSON.parse(JSON.stringify(doc));
   Object.keys(out).forEach(k => { if (k.charAt(0) === '_') delete out[k]; });
@@ -79,6 +91,7 @@ function makeHub(options) {
   const apiName = options.apiName;
   const resources = options.resources;
   const v5Events = new Set(options.v5Events || []);
+  const v4Events = new Set(options.v4Events || []);
   const toV4 = options.toV4;
   const keyFor = options.keyFor || (k => k);
   const v5Hrefs = options.v5Hrefs;
@@ -90,7 +103,7 @@ function makeHub(options) {
   }
 
   // The event a listener of `version` gets, or undefined when that version has none
-  function eventFor(version, resource, kind, storedV5, ctx, now) {
+  function eventFor(version, resource, kind, storedV5, ctx, now, old) {
     const info = resources[resource];
     const time = (now || (() => new Date().toISOString()))();
     const eventId = crypto.randomUUID();
@@ -106,7 +119,8 @@ function makeHub(options) {
     const info4 = resources[key4] || info;
     if (!toV4 || !info4.v4Def) return undefined;
     const view = toV4(key4, storedV5, ctx || {}).doc;
-    const eventType = info4.v4Def + V4_SUFFIX[kind];
+    const eventType = v4Events.size ? v4EventFromSpec(v4Events, info4.v4Def, kind, storedV5, old) : info4.v4Def + V4_SUFFIX[kind];
+    if (!eventType) return undefined;
     return { eventId, eventTime: time, eventType, event: { [lowerFirst(info4.v4Def)]: clean(view) } };
   }
 
@@ -128,7 +142,7 @@ function makeHub(options) {
         await Promise.all(listeners.map(async l => {
           const v = versionOf(l);
           if (want.indexOf(v) < 0) return;
-          if (!(v in byVersion)) byVersion[v] = eventFor(v, resource, kind, doc, ctx, opts.now);
+          if (!(v in byVersion)) byVersion[v] = eventFor(v, resource, kind, doc, ctx, opts.now, old);
           const event = byVersion[v];
           if (!event || !wants(l, event.eventType)) return;
           try {

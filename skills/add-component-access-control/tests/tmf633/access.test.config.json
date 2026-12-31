@@ -1,0 +1,12 @@
+{"services": [
+  {"dir": "serviceCatalogMicroservice/implementation", "resources": [
+    {"type": "ServiceCatalog", "path": "/serviceCatalog", "create": {"name": "Test"}, "patch": {"name": "Changed"}},
+    {"type": "ServiceCategory", "path": "/serviceCategory", "create": {"name": "Test"}, "patch": {"name": "Changed"}},
+    {"type": "ServiceSpecification", "path": "/serviceSpecification", "create": {"name": "Test"}, "patch": {"name": "Changed"}}
+  ]},
+  {"dir": "serviceQualityManagementMicroservice/implementation", "resources": [
+    {"type": "ServiceLevelObjective", "path": "/serviceLevelObjective",
+     "create": {"name": "Test", "conformanceComparator": ">=", "conformanceTarget": "99", "serviceLevelObjectiveParameter": {"name": "Availability"}},
+     "patch": {"name": "Changed"}}
+  ]}
+]}

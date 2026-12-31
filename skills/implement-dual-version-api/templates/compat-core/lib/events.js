@@ -1,7 +1,7 @@
 'use strict';
 
 // Events to /hub listeners of both API versions (spec §3, rule 12): lib/hub.js bound
-// to compat.config.json (apiName, resources, "events.v5") and the v4 translator.
+// to compat.config.json (apiName, resources, "events.v5" and "events.v4") and the v4 translator.
 
 const { config } = require('./config');
 const { RESOURCES, keyFor } = require('./model');
@@ -14,6 +14,7 @@ module.exports = makeHub({
   resources: RESOURCES,
   keyFor,
   v5Events: (config.events || {}).v5,
+  v4Events: (config.events || {}).v4,
   toV4,
   v5Hrefs: (doc, ctx) => mapHrefs(doc, h => buildHref(h, 'v5', ctx.v5BaseUrl))
 });

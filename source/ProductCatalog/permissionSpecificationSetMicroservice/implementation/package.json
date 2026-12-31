@@ -14,8 +14,10 @@
   "license": "Unlicense",
   "private": true,
   "dependencies": {
+    "axios": "^1.7.3",
     "connect": "^3.2.0",
     "dotenv": "^8.2.0",
+    "jose": "^4.15.9",
     "js-yaml": "^3.3.0",
     "lodash": "^4.17.21",
     "mongodb": "^3.1.1",

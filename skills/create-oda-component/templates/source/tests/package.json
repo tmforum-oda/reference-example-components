@@ -1,0 +1,12 @@
+{
+  "name": "{componentnamelower}-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API tests for the {ComponentName} component, run against a real MongoDB",
+  "scripts": {
+    "test": "node --test api.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
