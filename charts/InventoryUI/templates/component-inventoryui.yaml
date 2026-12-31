@@ -1,0 +1,64 @@
+{{- if .Values.component.enabled }}
+# A solution component: it follows the ODA Component model, and there is no TM Forum specification of it.
+apiVersion: oda.tmforum.org/v1
+kind: Component
+metadata:
+  name: {{ include "inventoryui.componentName" . }}
+  labels:
+    oda.tmforum.org/componentName: {{ include "inventoryui.componentName" . }}
+spec:
+  componentMetadata:
+    id: {{ .Values.component.id }}
+    name: {{ .Values.component.name }}
+    functionalBlock: {{ .Values.component.functionalBlock }}
+    publicationDate: {{ .Values.component.publicationDate }}
+    status: specified
+    version: {{ .Chart.AppVersion | quote }}
+    description: "A web interface for viewing and editing the products and services that customers have. A solution component, not a TM Forum standard one."
+    maintainers:
+    - name: "Lester Thomas"
+      email: "lester.thomas@vodafone.com"
+    owners:
+    - name: "Lester Thomas"
+      email: "lester.thomas@vodafone.com"
+  coreFunction:
+    exposedAPIs: []
+    # The Canvas finds each API by the address of its specification, so it has to be the one that the
+    # component declares. The interface finds the resolved APIs by their names here. The APIs of one
+    # component must be from the same installation of it.
+    dependentAPIs:
+    # Product Inventory
+    - name: productinventorymanagement
+      id: TMF637
+      apiType: openapi
+      required: true
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF637_ProductInventory/master/TMF637-ProductInventory-v4.0.0.swagger.json"
+    # Service Inventory
+    - name: serviceinventorymanagement
+      id: TMF638
+      apiType: openapi
+      required: true
+      specification:
+      - url: "https://tmf-open-api-table-documents.s3.eu-west-1.amazonaws.com/OpenApiTable/TMF638_Service_Inventory/4.0.0/swagger/TMF638_Service_Inventory_Management_API_v4.0.0_swagger.json"
+  eventNotification:
+    publishedEvents: []
+    subscribedEvents: []
+  managementFunction:
+    exposedAPIs:
+    - name: metrics
+      apiType: prometheus
+      implementation: {{ .Release.Name }}-inventoryui-metrics
+      path: {{ include "inventoryui.metricsPath" . }}
+      port: {{ .Values.metrics.port }}
+    dependentAPIs: []
+  securityFunction:
+    canvasSystemRole: {{ .Values.security.canvasSystemRole }}
+    {{- with .Values.security.userRole }}
+    componentRole:
+    - name: {{ . }}
+      description: "May use the Inventory interface. What they may do in a component that checks tokens comes from their roles there"
+    {{- end }}
+    exposedAPIs: []
+    dependentAPIs: []
+{{- end }}

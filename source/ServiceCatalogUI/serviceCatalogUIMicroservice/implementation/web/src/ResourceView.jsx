@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import { AboutLink } from './About.jsx';
+import { ATTRIBUTE_TOPICS } from './aboutTopics.js';
+import { reload, remove, useAccess, useDocument, useLists } from './api.js';
+import { CHARACTERISTIC_LISTS, valuesKeyOf } from './characteristics.js';
+import { CharacteristicTable } from './Characteristics.jsx';
+import { findUses, isNamedReference } from './graph.js';
+import { ALL_ORGANIZATIONS, ORGANIZATION_LIMIT, characteristicValues, ownersOf } from './permissions.js';
+import { RESOURCES, label, titleOf } from './resources.js';
+import { navigate, paths } from './router.js';
+import { Dialog, Empty, Heading, Loading, Problem, ResourceLink, formatDate, looksLikeDate } from './ui.jsx';
+
+const LINKABLE = ['serviceCatalog', 'serviceCategory', 'serviceCandidate', 'serviceSpecification', 'serviceLevelObjective', 'serviceLevelSpecification'];
+const FIRST = ['description', 'involvementRole', 'lifecycleStatus', 'version'];
+const LAST = ['lastUpdate', 'id', 'href', '@type', '@baseType', '@schemaLocation'];
+
+const order = (key) => (FIRST.includes(key) ? FIRST.indexOf(key) - FIRST.length : LAST.includes(key) ? 1 + LAST.indexOf(key) : 0);
+
+/** Finds the listed resource an embedded reference or parentId points to. */
+function useResolver(lists) {
+  const byId = new Map();
+  for (const type of LINKABLE) for (const item of lists[type].data || []) byId.set(item.id, { type, item });
+  return (id) => byId.get(id);
+}
+
+export default function ResourceView({ type, id, onDone }) {
+  const { one, noEdit } = RESOURCES[type];
+  const list = useDocument(`api/${RESOURCES[type].service}/${type}`);
+  const lists = useLists(LINKABLE);
+  const find = useResolver(lists);
+  const { canWrite } = useAccess();
+  const [confirming, setConfirming] = useState(false);
+  const item = list.data?.find((entry) => entry.id === id);
+
+  if (!item) {
+    if (list.status === 'loading' || list.status === 'refreshing') return <Loading />;
+    if (list.error) return <Problem title={`This ${one} could not be loaded`} error={list.error} onRetry={() => reload(type)} />;
+    return (
+      <Empty title={`This ${one} no longer exists`}>
+        <p>It may have been deleted. <a href={paths.list(type)}>See all {RESOURCES[type].many.toLowerCase()}</a></p>
+      </Empty>
+    );
+  }
+
+  const uses = findUses(Object.fromEntries(LINKABLE.map((t) => [t, lists[t].data])), type, id);
+  const title = titleOf(type, item);
+  const keys = Object.keys(item).filter((key) => key !== (RESOURCES[type].titleField || 'name')).sort((a, b) => order(a) - order(b));
+
+  return (
+    <>
+      <Heading type={type} title={title}>
+        {canWrite(type) && !noEdit && <a className="button primary" href={paths.edit(type, id)}>Edit</a>}
+        {canWrite(type) && <button type="button" onClick={() => setConfirming(true)}>Delete</button>}
+      </Heading>
+      <dl className="record">
+        {keys.map((key) => (
+          <div key={key} className={LAST.includes(key) ? 'minor' : undefined}>
+            <dt>{label(key)}<AboutLink topic={ATTRIBUTE_TOPICS[key]} /></dt>
+            <dd>
+              {key === 'permissionSpecification' ? <Permissions list={item[key]} owners={ownersOf(lists.serviceCatalog.data || [])} />
+                : <Value name={key} value={item[key]} find={find} />}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {uses.length > 0 && (
+        <section className="uses">
+          <h2>Used by<AboutLink topic="model" /></h2>
+          <ul>{uses.map((use) => <li key={use.item.id}><ResourceLink {...use} /> <span>{RESOURCES[use.type].one}</span></li>)}</ul>
+        </section>
+      )}
+      <details className="json"><summary>Show as JSON</summary><pre>{JSON.stringify(item, null, 2)}</pre></details>
+      {confirming && <ConfirmDelete {...{ type, item, title, uses, onDone }} onClose={() => setConfirming(false)} />}
+    </>
+  );
+}
+
+function Permissions({ list = [], owners }) {
+  if (!list.length) return <span className="unset">Not set</span>;
+  return (
+    <table>
+      <thead><tr><th scope="col">Function</th><th scope="col">Action</th><th scope="col">Limits</th></tr></thead>
+      <tbody>
+        {list.map((permission, i) => (
+          <tr key={i}>
+            <td>{permission.function || permission.name || permission.id}</td>
+            <td>{permission.action}</td>
+            <td>{(permission.specificationCharacteristic || []).map((limit) => <Limit key={limit.name} limit={limit} owners={owners} />)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Limit({ limit, owners }) {
+  const values = characteristicValues(limit);
+  if (limit.name !== ORGANIZATION_LIMIT) return <div>{label(limit.name)}: {values.map(String).join(', ')}</div>;
+  if (values.includes(ALL_ORGANIZATIONS)) return <div>Catalogs of all organizations</div>;
+  return values.map((id) => <div key={id}>Catalogs of {owners.find((owner) => owner.id === id)?.name || `${id} (owns no catalog)`}</div>);
+}
+
+function Value({ name, value, find }) {
+  if (value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return <span className="unset">Not set</span>;
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (looksLikeDate(value)) return <time dateTime={value}>{formatDate(value)}</time>;
+  if (name === 'parentId' && find(value)) return <ResourceLink {...find(value)} />;
+  if (Array.isArray(value) && Object.hasOwn(CHARACTERISTIC_LISTS, name)) {
+    return <CharacteristicTable list={value} valuesKey={valuesKeyOf(CHARACTERISTIC_LISTS[name])} renderRest={(rest) => <Value value={rest} find={find} />} />;
+  }
+  if (Array.isArray(value)) {
+    return <ul className="values">{value.map((entry, i) => <li key={i}><Value name={name} value={entry} find={find} /></li>)}</ul>;
+  }
+  if (typeof value === 'object') {
+    const target = value.id && find(value.id);
+    const named = target ? <ResourceLink {...target} /> : isNamedReference(name, value) && value.name;
+    const hidden = ['@type', '@baseType', '@schemaLocation', ...(named ? ['id', 'href', 'name', 'version', '@referredType'] : [])];
+    const entries = Object.entries(value).filter(([key]) => !hidden.includes(key));
+    if (named && !entries.length) return named;
+    if (!entries.length) return <span className="unset">Not set</span>;
+    return (
+      <dl className="nested">
+        {named && <div><dd>{named}</dd></div>}
+        {entries.map(([key, entry]) => <div key={key}><dt>{label(key)}</dt><dd><Value name={key} value={entry} find={find} /></dd></div>)}
+      </dl>
+    );
+  }
+  return String(value);
+}
+
+function ConfirmDelete({ type, item, title, uses, onDone, onClose }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const { one } = RESOURCES[type];
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      await remove(type, item.id);
+      await reload(type);
+      onDone(`Deleted ${title}`);
+      navigate(paths.list(type));
+    } catch (failure) {
+      setError(failure);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title={`Delete this ${one}?`} onClose={onClose}>
+      <p><strong>{title}</strong> will be removed from the component. This cannot be undone.</p>
+      {uses.length > 0 && (
+        <>
+          <p>These resources refer to it and will be left with a broken link:</p>
+          <ul>{uses.map((use) => <li key={use.item.id}>{titleOf(use.type, use.item)} ({RESOURCES[use.type].one})</li>)}</ul>
+        </>
+      )}
+      {type === 'permissionSpecificationSet' && (
+        <p className="warning">The ODA Canvas also removes the matching role from its identity system. People who hold the role would need to be given one again.</p>
+      )}
+      {type === 'permissionSpecificationSet' && (item.involvementRole === 'canvasRole' || item.name === 'canvasRole') && (
+        <p className="warning">The ODA Canvas uses this role to manage the component. Deleting it can stop the Canvas from setting up roles.</p>
+      )}
+      {error && <Problem title={`The ${one} was not deleted`} error={error} />}
+      <div className="actions">
+        <button type="button" className="danger" onClick={confirm} disabled={busy}>{busy ? 'Deleting…' : `Delete ${one}`}</button>
+        <button type="button" onClick={onClose} disabled={busy}>Cancel</button>
+      </div>
+    </Dialog>
+  );
+}

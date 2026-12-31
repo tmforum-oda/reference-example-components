@@ -19,6 +19,9 @@ const compat = require('tmf620-compat');
 const { sendError } = require('../utils/tmfError');
 const { buildQuery, projectDoc } = require('../utils/query');
 const { applyJsonPatch } = require('../utils/jsonPatch');
+const authorization = require('../utils/authorization');
+const errorUtils = require('../utils/errorUtils');
+const { limitedChange } = require('../utils/limitedChange');
 
 // v5 resource name -> {key (shared module resource), collection (shared with v4)}
 const RESOURCES = {
@@ -114,8 +117,20 @@ function createHandlers(options) {
   }
 
   function failed(res, err, what) {
+    if (err instanceof errorUtils.TError) return errorUtils.sendError(res, err);   // refused by the access checks
     console.error(`${what}: ${err.stack || err.message}`);
     sendError(res, 503, 'TMF620-V5-503', 'Database unavailable', `${what} failed: ${err.message}`);
+  }
+
+  // Attributes that start with an underscore are for the database only, so nobody can send them
+  const withoutInternal = body => (isObject(body) ? Object.fromEntries(Object.entries(body).filter(([key]) => key.charAt(0) !== '_')) : body);
+
+  const notFound = (res, info, id) => sendError(res, 404, 'TMF620-V5-404', 'Resource not found', `No ${info.key} with id ${id}`);
+
+  // The stored resource without the references that the caller may not see
+  async function redact(req, info, docs) {
+    const db = await store.db();
+    return authorization.redact(db, info.collection, docs, await authorization.visibleTo(req, db));
   }
 
   function prepare(info, resourceName, doc) {
@@ -141,7 +156,7 @@ function createHandlers(options) {
     const info = RESOURCES[resourceName];
 
     handlers['create' + resourceName] = async (req, res) => {
-      const doc = JSON.parse(JSON.stringify(req.body));
+      let doc = JSON.parse(JSON.stringify(withoutInternal(req.body)));
       const problems = charValueProblems(doc, '');
       if (problems.length) return refuseValues(res, problems);
       if (doc.id === undefined) doc.id = crypto.randomUUID();
@@ -150,6 +165,7 @@ function createHandlers(options) {
           return sendError(res, 409, 'TMF620-V5-409', 'Resource already exists', `${info.key} ${doc.id} already exists`);
         }
         prepare(info, resourceName, doc);
+        doc = await authorization.checkPayload(req, await store.db(), info.collection, doc);
         await store.insert(info.collection, doc);
       } catch (err) { return failed(res, err, 'create ' + info.key); }
       const body = toResponse(doc);
@@ -160,13 +176,18 @@ function createHandlers(options) {
       const q = buildQuery(req.originalUrl.split('?')[1]);
       let doc;
       try { doc = await store.findOne(info.collection, { id: req.params.id }); } catch (err) { return failed(res, err, 'retrieve ' + info.key); }
-      if (!doc) return sendError(res, 404, 'TMF620-V5-404', 'Resource not found', `No ${info.key} with id ${req.params.id}`);
+      if (!doc) return notFound(res, info, req.params.id);
+      try {
+        const visible = await authorization.visibleTo(req, await store.db());
+        if (visible && !visible[info.collection].has(doc.id)) return notFound(res, info, req.params.id);
+      } catch (err) { return failed(res, err, 'retrieve ' + info.key); }
       if (!compat.isMigrated(doc)) {
         let m;
         try { m = await migrateOne(info, doc); } catch (err) { return failed(res, err, 'retrieve ' + info.key); }
         if (m.problems) return unmigrated(res, info, doc.id, m.problems);
         doc = m.doc;
       }
+      try { [doc] = await redact(req, info, [doc]); } catch (err) { return failed(res, err, 'retrieve ' + info.key); }
       res.json(toResponse(doc, q.options.fields));
     };
 
@@ -175,12 +196,16 @@ function createHandlers(options) {
       if (q.problems.length) return sendError(res, 400, 'TMF620-V5-400', 'Invalid query', q.problems.join('; '));
       // Documents still in the v4 format are converted first. One that cannot be
       // converted is left out (a GET of it answers 500), so it does not break the list
-      const criteria = Object.assign({}, q.criteria, { _schema: compat.STORAGE_SCHEMA });
       let docs, total;
       try {
         const left = await migratePending(info);
+        const db = await store.db();
+        const visible = await authorization.visibleTo(req, db);
+        const limited = authorization.limitCriteria(info.collection, q.criteria, visible);
+        const criteria = Object.assign({}, limited, { _schema: compat.STORAGE_SCHEMA });
         total = await store.count(info.collection, criteria);
         docs = await store.find(info.collection, criteria, { skip: q.options.skip, limit: q.options.limit, sort: q.options.sort, projection: q.options.projection });
+        docs = await authorization.redact(db, info.collection, docs, visible);
         if (left) console.warn(`list ${info.key}: ${left} document(s) left out: they cannot be converted to the v5 storage format (see the migration log)`);
       } catch (err) { return failed(res, err, 'list ' + info.key); }
       res.set('X-Total-Count', String(total));
@@ -196,7 +221,8 @@ function createHandlers(options) {
       }
       let stored;
       try { stored = await store.findOne(info.collection, { id: req.params.id }); } catch (err) { return failed(res, err, 'patch ' + info.key); }
-      if (!stored) return sendError(res, 404, 'TMF620-V5-404', 'Resource not found', `No ${info.key} with id ${req.params.id}`);
+      if (!stored) return notFound(res, info, req.params.id);
+      try { await authorization.checkStored(req, await store.db(), info.collection, stored); } catch (err) { return failed(res, err, 'patch ' + info.key); }
       if (!compat.isMigrated(stored)) {
         let m;
         try { m = await migrateOne(info, stored); } catch (err) { return failed(res, err, 'patch ' + info.key); }
@@ -204,7 +230,9 @@ function createHandlers(options) {
         stored = m.doc;
       }
 
-      const current = JSON.parse(JSON.stringify(stored));
+      let shown;
+      try { [shown] = await redact(req, info, [stored]); } catch (err) { return failed(res, err, 'patch ' + info.key); }
+      const current = JSON.parse(JSON.stringify(shown));
       const internal = {};
       Object.keys(current).forEach(k => { if (k.charAt(0) === '_') { internal[k] = current[k]; delete current[k]; } });
 
@@ -216,6 +244,7 @@ function createHandlers(options) {
       } else {
         patched = compat.mergePatch(current, req.body);
       }
+      patched = withoutInternal(patched);
       if (!isObject(patched)) return sendError(res, 400, 'TMF620-V5-400', 'Patch cannot be applied', 'the result is not an object');
       if (patched.id !== stored.id) return sendError(res, 400, 'TMF620-V5-400', 'id cannot be changed', `id is ${stored.id}`);
       const problems = charValueProblems(patched, '');
@@ -223,14 +252,25 @@ function createHandlers(options) {
 
       prepare(info, resourceName, patched);
       if (internal._serviceType !== undefined) patched._serviceType = internal._serviceType;
-      try { await store.replace(info.collection, { id: stored.id }, patched); } catch (err) { return failed(res, err, 'patch ' + info.key); }
-      res.status(200).json(toResponse(patched));
+      if (internal._organization !== undefined) patched._organization = internal._organization;
+      let answer;
+      try {
+        const doc = await limitedChange(req, await store.db(), info.collection, stored, shown, patched);
+        await store.replace(info.collection, { id: stored.id }, doc);
+        [answer] = await redact(req, info, [doc]);
+      } catch (err) { return failed(res, err, 'patch ' + info.key); }
+      res.status(200).json(toResponse(answer));
     };
 
     handlers['delete' + resourceName] = async (req, res) => {
       let n;
-      try { n = await store.remove(info.collection, { id: req.params.id }); } catch (err) { return failed(res, err, 'delete ' + info.key); }
-      if (!n) return sendError(res, 404, 'TMF620-V5-404', 'Resource not found', `No ${info.key} with id ${req.params.id}`);
+      try {
+        const db = await store.db();
+        const stored = authorization.isLimited(req) ? await store.findOne(info.collection, { id: req.params.id }) : undefined;
+        if (stored) await authorization.checkStored(req, db, info.collection, stored);
+        n = await store.remove(info.collection, { id: req.params.id });
+      } catch (err) { return failed(res, err, 'delete ' + info.key); }
+      if (!n) return notFound(res, info, req.params.id);
       res.status(204).end();
     };
   }

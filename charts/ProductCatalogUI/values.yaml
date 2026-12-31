@@ -1,0 +1,127 @@
+# Default values for productcatalogui.
+
+image: tmforumodacanvas/productcatalogui:1.3.0
+
+# The interface is a solution component: an ODA Component that TM Forum has no specification for.
+component:
+  # Creates the Component resource, and takes the addresses of the APIs from the Canvas.
+  # Set to false to install it without an ODA Canvas, and use "components" below instead.
+  enabled: true
+  id: SOL-ProductCatalogUI
+  name: productcatalogui
+  functionalBlock: EngagementManagement
+  publicationDate: 2026-12-28T00:00:00.000Z
+
+security:
+  # The role that the Canvas creates for its own use.
+  canvasSystemRole: canvasRole
+  # The role that people need to use the interface, when sign-in is on. The Canvas creates it on the
+  # interface's own client at the identity provider. What they may do depends on their roles in the components that check them.
+  # Empty lets everyone in who can sign in. It is not used if component.enabled is false.
+  userRole: productCatalogUIUser
+  # Which claim of a token holds the roles of that client. Dots lead into nested claims. Leave it empty: the Canvas's
+  # Identity Config operator says so in the ConfigMap below. Set it on a Canvas that does not write one.
+  rolesClaim: ""
+  # Defaults to <component name>-identity.
+  identityConfigMapName: ""
+
+canvas:
+  # The Canvas information service (TMF638), which holds the addresses of the dependent APIs.
+  infoUrl: http://info.canvas.svc.cluster.local
+  # A Canvas on localhost gives addresses that a pod cannot reach. The interface then calls the gateway
+  # here, without checking its certificate. Other addresses are used as they are.
+  localGatewayUrl: https://istio-ingress.istio-ingress.svc.cluster.local
+
+metrics:
+  # For Prometheus, on a port that is not published with the interface.
+  port: 4000
+
+# Traces are sent to an OpenTelemetry collector, with OTLP over HTTP.
+tracing:
+  enabled: true
+  url: http://observability-opentelemetry-collector.monitoring.svc.cluster.local:4318/v1/traces
+
+# Publishes the interface on the Canvas gateway, with an Istio VirtualService.
+gateway:
+  enabled: true
+  name: canvas/component-gateway
+  host: "*"
+
+# On a Canvas that has the ExposedUI resource, the Canvas publishes the interface and sets up its sign-in.
+# The VirtualService above and the "signIn" settings below, except scope and prompt, are then not used.
+exposedUI:
+  enabled: true
+  # The name that people see, for example in a portal.
+  title: "Product Catalog"
+
+# Without a Canvas: the components that the interface works with. "releaseName" is the Helm release of the
+# component, and "componentName" defaults to <releaseName>-<name>. Set "url" to the base address of an API
+# that is in another namespace or cluster. By default it is built from the other settings.
+components:
+  productcatalogmanagement:
+    releaseName: r1
+    name: productcatalogmanagement
+    componentName: ""
+    apis:
+      tmf620v5:
+        url: ""
+        service: prodcatapiv5
+        port: 8080
+        path: /tmf-api/productCatalogManagement/v5
+  servicecatalogmanagement:
+    releaseName: r1
+    name: servicecatalogmanagement
+    componentName: ""
+    apis:
+      tmf633:
+        url: ""
+        service: svcatapi
+        port: 8080
+        path: /tmf-api/serviceCatalogManagement/v4
+
+# Sign-in with any OpenID Connect provider. Without an issuer there is no sign-in. Turn it on together with the
+# access checks of the components that have them (security.authorization.mode=enforce).
+signIn:
+  # The issuer of the provider, exactly as its tokens have it, for example https://login.microsoftonline.com/<tenant>/v2.0
+  # or http://localhost:8083/auth/realms/odari. It must be an issuer that the components accept.
+  issuer: ""
+  # The issuer at the address where this pod reaches it. Defaults to the issuer.
+  internalUrl: ""
+  # By default these come from <issuer>/.well-known/openid-configuration. Set the first two together, if the addresses
+  # there do not work from this pod.
+  endpoints:
+    authorization: ""
+    token: ""
+    endSession: ""
+  # Where browsers reach the interface, without the basePath.
+  publicUrl: https://localhost
+  # The client that people sign in with. Its redirect address is <publicUrl><basePath>/auth/callback.
+  clientId: productcatalogui
+  # A Secret with the key client-secret, if that client is confidential. PKCE is always used.
+  clientSecretName: ""
+  # What to ask for at sign-in. Some providers need offline_access here to renew the sign-in, and a scope of their own
+  # for each component that the interface calls.
+  scope: openid profile
+  # "consent" for a provider that only honours offline_access after asking the person, as OpenID Connect allows.
+  prompt: ""
+
+# Path the interface is served under, for example /productcatalogui, for use behind a
+# gateway that does not rewrite paths. By default it is /<component name>/ui, or the root if
+# component.enabled is false.
+basePath: ""
+
+service:
+  # Only reachable inside the cluster by default. Use sign-in and HTTPS before exposing it.
+  type: ClusterIP
+  port: 8080
+
+# In an Istio mesh, a sidecar changes the host name in calls. Some providers put that name in their tokens, such as
+# Keycloak inside the cluster. Exclude its port with traffic.sidecar.istio.io/excludeOutboundPorts: "8083".
+podAnnotations: {}
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

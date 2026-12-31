@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-productinventoryapi
         version: {{.Values.api.versionLabel}}
     spec:
+      {{- include "productinventory.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-productinventoryapi         
         image: {{.Values.api.image}}
@@ -42,13 +43,21 @@ spec:
           value: "{{.Values.canvasinfo.host}}" 
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}" 
+        {{- if ne (include "productinventory.authorizationMode" .) "off" }}
+        {{- include "productinventory.authorizationEnv" . | nindent 8 }}
+        {{- include "productinventory.permissionsEnv" . | nindent 8 }}
+        - name: INTERNAL_LISTENER_URL
+          value: http://{{.Release.Name}}-{{.Values.component.name}}-sm:4000/listener
+        {{- end }}
+        {{- include "productinventory.identityEnv" . | nindent 8 }}
+        {{- include "productinventory.identityMounts" . | nindent 8 }}
         imagePullPolicy: Always  
         ports:
         - name: {{.Release.Name}}-prodinvapi
           containerPort: 8080
         startupProbe:
           httpGet:
-            path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/productInventory/v4/product
+            path: /healthz
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5

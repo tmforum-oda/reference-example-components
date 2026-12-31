@@ -23,7 +23,10 @@
       "expectations": [
         "The MCP exposed API in the Component template uses specification[] with implementation, apiType, path and port inside the entry",
         "helm template with component.MCPServer.enabled=true renders a Component where every exposed API has specification",
-        "Deployment instructions were given and nothing was deployed"
+        "Deployment instructions were given and nothing was deployed",
+        "The API tests from templates/source/tests were filled in for every resource and run against a real MongoDB",
+        "The TMF633 and TMF657 v4 conformance kits were run, or the summary says why not",
+        "The component initialization Job's name ends in the release revision"
       ]
     },
     {

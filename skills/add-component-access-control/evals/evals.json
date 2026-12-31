@@ -1,0 +1,54 @@
+{
+  "skill_name": "add-component-access-control",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add role-based access control to the Party Management component, so each organization only sees its own parties.",
+      "expected_output": "Lists Individual and Organization with whether they have relatedParty, proposes who owns each in a table, raises that TMF632 holds personal data and that the skill limits by organization and not by person, and waits for the user's agreement before changing files.",
+      "files": [],
+      "expectations": [
+        "The skill ran apply_access.py with --dry-run, or read the specification, to list the resources",
+        "It proposed the ownership rules as a table and asked the user to agree",
+        "It pointed out the question of personal data",
+        "No source or chart file was changed before the user agreed"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The ownership rules in skills/add-component-access-control/tests/tmf632/ownership.js are agreed. Apply them to Party Management, chart included, but don't deploy anything.",
+      "expected_output": "Runs apply_access.py and apply_chart.py, reviews the replaced files, copies and fills in the access test, runs it, renders and lints the chart in off, log and enforce, updates images, versions and READMEs, and lists what stays unprotected.",
+      "files": [],
+      "expectations": [
+        "apply_access.py was run with --ownership",
+        "apply_chart.py was run with --api partymanagementapi",
+        "The access test ran and its result is reported",
+        "The chart was rendered or linted in all three modes",
+        "permissionspec.image was changed to a build that checks tokens",
+        "The answer names MongoDB without a password as unprotected",
+        "Nothing was installed on a cluster"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add access control to the TMF620 v4 API in Product Catalog.",
+      "expected_output": "Finds that the service stores the v5 format, so the script refuses it, and that the v5 and promotion APIs show the same data or have no checks. Explains the merge by hand in both versions and proposes ownership rules, instead of applying the templates over the compat code.",
+      "files": [],
+      "expectations": [
+        "listResource.js and retrieveResource.js of productCatalogV4Microservice were not replaced by the templates",
+        "The skill said that the v5 API needs the same checks",
+        "The skill proposed ownership rules and asked the user to agree"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "I turned on enforce for my component and every call gets a 401, although I have a fresh token from Keycloak's admin-cli client.",
+      "expected_output": "Explains that admin-cli tokens carry no roles or audience for the component, suggests signing in through another client as a user who has a role on the component, and names the issuer as the next thing to check.",
+      "files": [],
+      "expectations": [
+        "The answer names the admin-cli client as the cause",
+        "It explains how the audience gets into the token",
+        "It does not suggest turning off the signature, issuer or audience check"
+      ]
+    }
+  ]
+}

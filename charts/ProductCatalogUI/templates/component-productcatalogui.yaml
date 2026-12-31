@@ -1,0 +1,64 @@
+{{- if .Values.component.enabled }}
+# A solution component: it follows the ODA Component model, and there is no TM Forum specification of it.
+apiVersion: oda.tmforum.org/v1
+kind: Component
+metadata:
+  name: {{ include "productcatalogui.componentName" . }}
+  labels:
+    oda.tmforum.org/componentName: {{ include "productcatalogui.componentName" . }}
+spec:
+  componentMetadata:
+    id: {{ .Values.component.id }}
+    name: {{ .Values.component.name }}
+    functionalBlock: {{ .Values.component.functionalBlock }}
+    publicationDate: {{ .Values.component.publicationDate }}
+    status: specified
+    version: {{ .Chart.AppVersion | quote }}
+    description: "A web interface for viewing and editing a product catalog: what is sold, at what price, and what each product consists of. It also shows the services behind the products. A solution component, not a TM Forum standard one."
+    maintainers:
+    - name: "Lester Thomas"
+      email: "lester.thomas@vodafone.com"
+    owners:
+    - name: "Lester Thomas"
+      email: "lester.thomas@vodafone.com"
+  coreFunction:
+    exposedAPIs: []
+    # The Canvas finds each API by the address of its specification, so it has to be the one that the
+    # component declares. The interface finds the resolved APIs by their names here. The APIs of one
+    # component must be from the same installation of it.
+    dependentAPIs:
+    # Product Catalog
+    - name: productcatalogmanagement
+      id: TMF620
+      apiType: openapi
+      required: true
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF620_ProductCatalog/main/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml"
+    # Service Catalog Management
+    - name: servicecatalogmanagement
+      id: TMF633
+      apiType: openapi
+      required: true
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF633_ServiceCatalog/main/TMF633_Service_Catalog_Management_API_v4.0.0_swagger.json"
+  eventNotification:
+    publishedEvents: []
+    subscribedEvents: []
+  managementFunction:
+    exposedAPIs:
+    - name: metrics
+      apiType: prometheus
+      implementation: {{ .Release.Name }}-productcatalogui-metrics
+      path: {{ include "productcatalogui.metricsPath" . }}
+      port: {{ .Values.metrics.port }}
+    dependentAPIs: []
+  securityFunction:
+    canvasSystemRole: {{ .Values.security.canvasSystemRole }}
+    {{- with .Values.security.userRole }}
+    componentRole:
+    - name: {{ . }}
+      description: "May use the Product Catalog interface. What they may do in a component that checks tokens comes from their roles there"
+    {{- end }}
+    exposedAPIs: []
+    dependentAPIs: []
+{{- end }}

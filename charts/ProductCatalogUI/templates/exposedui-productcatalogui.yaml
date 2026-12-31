@@ -1,0 +1,26 @@
+{{- if include "productcatalogui.usesExposedUI" . }}
+# The Canvas publishes the interface at this path, and creates its client at the identity provider and the Secret
+# <name>-oidc that the deployment reads.
+apiVersion: oda.tmforum.org/v1alpha1
+kind: ExposedUI
+metadata:
+  name: {{ include "productcatalogui.exposedUIName" . }}
+  labels:
+    oda.tmforum.org/componentName: {{ include "productcatalogui.componentName" . }}
+spec:
+  name: productcatalogui
+  title: {{ .Values.exposedUI.title | quote }}
+  description: "A web interface for viewing and editing a product catalog: what is sold, at what price, and what each product consists of. It also shows the services behind the products. A solution component, not a TM Forum standard one."
+  segment: coreFunction
+  implementation: {{ .Release.Name }}-productcatalogui
+  port: {{ .Values.service.port }}
+  path: {{ include "productcatalogui.basePath" . | default "/" }}
+  authentication:
+    mode: component
+    callbackPath: /auth/callback
+    postLogoutPath: /
+  {{- with .Values.security.userRole }}
+  visibleTo:
+  - role: {{ . }}
+  {{- end }}
+{{- end }}

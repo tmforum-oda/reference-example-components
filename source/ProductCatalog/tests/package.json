@@ -1,0 +1,11 @@
+{
+  "name": "productcatalog-access-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test access.test.js organizations.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

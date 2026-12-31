@@ -26,7 +26,9 @@ Before starting, read these reference files as needed:
 - `references/dual-version.md` — v4 + v5 side by side, or v5 only, for APIs published at both (Step 2b)
 
 Template files bundled in this skill:
-- `templates/source/utils/` — 14 shared Node.js utility files (copy verbatim into every microservice)
+- `templates/source/utils/` — 15 shared Node.js utility files (copy verbatim into every microservice)
+- `templates/source/index.js` — Entry point of an API microservice (set the default component name)
+- `templates/source/tests/` — API tests, driven by a config file that lists the resources (Step 6)
 - `templates/source/index.html_replacement` — Swagger UI customization file
 - `templates/source/roleInitializationMicroservice/` — Role init job implementation (copy verbatim)
 - `templates/source/openMetricsMicroservice/` — Metrics microservice implementation (customize counter name)
@@ -62,7 +64,7 @@ Identify which exposed APIs are mandatory (`required: true`) and which are optio
 
 **Always implement:**
 - All mandatory exposed APIs (`required: true` in the spec's `coreFunction.exposedAPIs`)
-- The security API — use the existing shared **`tmforumodacanvas/permissionspecapi:1.0.0`** (TMF672 PermissionSpecificationSet) image. This is the standard for all components. 
+- The security API — use the existing shared **`permissionspecapi`** (TMF672 PermissionSpecificationSet) image. This is the standard for all components. Take its organization and version from its entry in `dockerbuild-config.yaml` (in a repository without that entry, `tmforumodacanvas/permissionspecapi:1.0.0`). Version 1.0.0 refuses a PATCH that changes the permissions in a set; 1.0.1 and later accept it.
 - The management API (open metrics — use a component-specific tag, e.g. `tmforumodacanvas/{componentnamelower}metrics:1.0.0`)
 
 **Ask the user about each optional API:**
@@ -113,11 +115,11 @@ Components in this repository publish their images to the **`tmforumodacanvas`**
 
 This is used in `dockerbuild-config.yaml` and `values.yaml`.
 
-`dockerbuild-config.yaml` has **one `organization` for every image**, and the workflow publishes only there. Never change it for one component, and never give a single image entry its own namespace.
-- **In this repository**, `values.yaml` must pull from `tmforumodacanvas`, even if the user names another namespace. Otherwise the chart pulls images that CI never publishes.
-  - Tell the user this, and use `tmforumodacanvas`.
-  - If they still want their own namespace (for a private fork or a local test), they build and push those images themselves (`python scripts/images.py build {image}`, then `docker tag` and `docker push`). Set only `values.yaml` to their namespace, and say in the summary that the workflow won't publish them.
-- **In another repository** with a `dockerbuild-config.yaml`, its `organization` is the namespace: use it, or ask.
+`dockerbuild-config.yaml` has a **default `organization`** at the top, and an image entry can set its own `organization` to go somewhere else. The workflow publishes each image there, with the repository's Docker Hub login, so the login must be allowed to push to it.
+- **Use the default** unless the user names another namespace, or the login can't push to the default (a fork's login usually can't push to `tmforumodacanvas`; the other entries show what the repository does).
+- **For another namespace**, set `organization` on each new image's entry. Ask the user to confirm that the workflow's Docker Hub login can push there.
+- **`values.yaml` must name the same organization as the entry**, or the chart pulls images that the workflow never publishes.
+- **In a repository without a `dockerbuild-config.yaml`**, ask for the namespace.
 
 ---
 
@@ -136,8 +138,9 @@ Create `{apiname}Microservice/implementation/` with:
 - Always remove the `host:` field from the downloaded spec (delete the line entirely). Leaving `host` undefined causes swagger-ui to use the current page's host, which is correct behaviour when the API is accessed through the ODA Canvas ingress at `localhost`. A hardcoded value such as `serverRoot` or any other placeholder will cause swagger-ui to show a wrong Base URL.
 - After downloading, add `x-swagger-router-controller` to every operation in the spec. Map each operation's first tag to the corresponding PascalCase controller filename (e.g. tag `productOrder` → controller `ProductOrder`). This is required because Linux's case-sensitive filesystem cannot match a lowercase tag name to a PascalCase `.js` file. Without this field, `swagger-tools` will fail at runtime with `Cannot resolve the configured swagger-router handler`. The mapping pattern is: take the tag, split on spaces (for multi-word tags), PascalCase each word, join — e.g. `events subscription` → `EventsSubscription`, `notification listeners (client side)` → `NotificationListenersClientSide`.
 
-**`index.js`** — Follow the exact pattern from `references/source-patterns.md`. Key customizations:
-- Set `componentName` default to `r1-{componentnamelower}` for local testing
+**`index.js`** — Copy `templates/source/index.js` and replace `{componentnamelower}`, which sets the default component name for local testing. Points to keep:
+- `/healthz` answers 200 once MongoDB does. The startup probe can use it, and it needs no token.
+- A request that fails validation answers 400, through `errorHandler`
 - The swagger basePath comes from the downloaded swagger spec
 - Always register the entrypoint after swagger-ui: `app.use(swaggerDoc.basePath, entrypointUtils.entrypoint)` — this provides a JSON `_links` document at the API root
 - Always use `swagger-ui-dist` for the swagger UI (pass `apiDocs`, `swaggerUi`, and `swaggerUiDir` to `middleware.swaggerUi()`)
@@ -145,11 +148,15 @@ Create `{apiname}Microservice/implementation/` with:
 
 **`controllers/{Resource}.js`** — One file per resource defined in the swagger spec. Use the thin-passthrough pattern. Inspect the swagger spec's `paths` to identify which resources exist and which CRUD operations each supports.
 
-**`service/{Resource}Service.js`** — One file per resource. Implement all CRUD operations defined in the swagger spec using the MongoDB promise chain pattern from `references/source-patterns.md`. Use `listResource` / `retrieveResource` utilities for GET operations.
+**`service/{Resource}Service.js`** — One file per resource. Each function calls one generic operation: `createResource`, `patchResource` or `deleteResource` from `writeResource.js`, `listResource` or `retrieveResource` (the pattern is in `references/source-patterns.md`). They validate the request, answer with the right status, and publish the event. Don't write the MongoDB calls by hand.
 
-**Critical**: `registerListener` and `unregisterListener` must **always** delegate to `notificationUtils.register(req, res, next)` and `notificationUtils.unregister(req, res, next)` respectively — never use the generic CRUD pattern for these. This ensures hub subscriptions are stored in the `HUB` collection that `notificationUtils.publish` reads from when dispatching events to registered listeners.
+**Mandatory response attributes.** The conformance kits check attributes that clients may leave out of a POST, such as `lifecycleStatus` and `isBundle` in TMF633. Compare each resource's `required` list with that of its `_Create` definition, and set defaults for the difference in `processAssignmentRules` in `utils/operations.js`. The operation name there is the swagger `operationId`.
 
-**`utils/`** — Copy all 14 utility files from `templates/source/utils/` (bundled in this skill) verbatim into each microservice. These are shared utilities that work across any TMF API.
+**Critical**: `registerListener` and `unregisterListener` must **always** delegate to `notificationUtils.register(req, res, next)` and `notificationUtils.unregister(req, res, next)` respectively — never use the generic CRUD pattern for these. This ensures hub subscriptions are stored in the `HUB` collection that `notificationUtils.publish` reads from when dispatching events to registered listeners. Registering the same listener again returns the existing one, so the initialization job can run on every upgrade.
+
+**Event names** come from the swagger spec's own definitions, for example `ServiceCatalogCreateEvent`. `notificationUtils.js` looks them up, and sends nothing for a change that the specification has no event for. Keep the `...Event` definitions in `swagger.yaml`.
+
+**`utils/`** — Copy all 15 utility files from `templates/source/utils/` (bundled in this skill) verbatim into each microservice. These are shared utilities that work across any TMF API.
 
 **`package.json`** — Follow the pattern from `references/source-patterns.md`, updating `name` and `description` to match the specific API (e.g. `"name": "service-catalog-management"`, `"description": "TMF API Reference: TMF633 - Service Catalog Management"`).
 
@@ -168,10 +175,10 @@ For an API whose mode is `v4`, 4a is all there is. For the other two modes, foll
   - Its migration runs on an empty database, so it does nothing.
 - **`v5`:** run `implement-dual-version-api` in **v5 only** mode (`make_v5.py` without `--compat`), into `{apiname}V5Microservice`. There is no v4 service, matrix, compat package, migration or counter.
 
-Dockerfiles are `{x}-v4-dockerfile` and `{x}-v5-dockerfile`. Register both images in 4f.
+Dockerfiles are `{x}-v4-dockerfile` and `{x}-v5-dockerfile`. Register both images in 4g.
 
 The component initialization Job always registers the metrics listener on the `/hub` of one version:
-- with `dual`, on **v4**, as before, so a later upgrade doesn't change the Job;
+- with `dual`, on **v4**, as before;
 - with `v5`, on **v5**.
 
 It reads the URL from `{TMFXXX}_V4_API_URL` or `{TMFXXX}_V5_API_URL`, which the chart sets (never a hard-coded service name).
@@ -182,7 +189,7 @@ Create `roleInitializationMicroservice/implementation/` using the pattern from `
 
 ### 4c — Open Metrics Microservice
 
-Create `openMetricsMicroservice/` using the pattern from `references/source-patterns.md`. This is nearly identical across all components — customize:
+Create `openMetricsMicroservice/` using the pattern from `references/source-patterns.md`. Copy `templates/source/openMetricsMicroservice/`. It serves the metrics at `/{COMPONENT_NAME}/metrics`, the path that the component exposes. Customize:
 - Counter name: `{componentnamelower}_api_counter` — **Important**: Prometheus metric names must match `[a-zA-Z_:][a-zA-Z0-9_:]*` (no hyphens). Always derive the metric name by replacing hyphens with underscores: `const metricName = componentName.replace(/-/g, '_');` then use `metricName + '_api_counter'`. The `COMPONENT_NAME` env var at runtime is typically `{release}-{componentname}` (e.g. `pi1-productinventory`), which contains hyphens.
 - Description: reference the specific TMF API being monitored
 
@@ -200,9 +207,13 @@ Follow the Python/FastMCP pattern from `templates/source/MCPServerMicroservice/`
 - `{componentname}MCPServerMicroservice/pyproject.toml` — Python dependencies (fastmcp, httpx, uvicorn)
 - `{componentname}-mcp-dockerfile` — `FROM python:3.13`, `RUN pip install .`, `CMD python {componentname}_mcp_server.py`
 
-### 4f — Register the images
+### 4f — API tests
 
-Add one entry per new image to `dockerbuild-config.yaml` at the repository root, following the existing entries:
+Copy `templates/source/tests/` to `source/{ComponentName}/tests/`. Fill in `package.json`, and list every service and resource in `api.test.config.json`. The comment at the top of `api.test.js` explains each setting. Add tests of the component's own rules to the same folder.
+
+### 4g — Register the images
+
+Add one entry per new image to `dockerbuild-config.yaml` at the repository root, following the existing entries (with `organization` too, if Step 3 chose another one than the default):
 
 ```yaml
   # {ComponentName}
@@ -219,7 +230,7 @@ Add one entry per new image to `dockerbuild-config.yaml` at the repository root,
 
 **Naming rules**: each image name must be unique across the file, because every image is built from exactly one Dockerfile. Use `{componentnamelower}metrics` for the metrics image and `{componentnamelower}-roleinitialization` for the role initialization image, rather than another component's image.
 
-**Do not add a `permissionspecapi` or `partyroleapi` entry** — both are shared images (`tmforumodacanvas/permissionspecapi:1.0.0` and `tmforumodacanvas/partyroleapi:1.0.0`) built from the ProductCatalog source.
+**Do not add a `permissionspecapi` or `partyroleapi` entry** — both are shared images built from the ProductCatalog source, and already have an entry there.
 
 ---
 
@@ -241,8 +252,8 @@ Fill in from the parsed specification YAML:
 - `component.functionalBlock` — from `componentMetadata.functionalBlock`
 - `component.publicationDate` — from `componentMetadata.publicationDate`
 - `api.image` — `{dockerhub-namespace}/{componentname}api:1.0.0`
-- `permissionspec.image: tmforumodacanvas/permissionspecapi:1.0.0`, `permissionspec.enabled: true` — always default to permissionspec
-- `partyrole.image: tmforumodacanvas/partyroleapi:1.0.0` — kept for reference but `permissionspec.enabled: true` means it won't be used
+- `permissionspec.image` — the shared `permissionspecapi` image (Step 2), `permissionspec.enabled: true` — always default to permissionspec
+- `partyrole.image` — the shared `partyroleapi` image, from its `dockerbuild-config.yaml` entry in the same way, kept for reference but `permissionspec.enabled: true` means it won't be used
 - `initialization.image` — `{dockerhub-namespace}/{componentnamelower}initialization:1.0.0`
 - `roleinitialization.image` — `{dockerhub-namespace}/{componentnamelower}-roleinitialization:1.0.0`
 - Every image goes in `values.yaml` — never hard-code an image in a template
@@ -274,7 +285,7 @@ Generate the following, following `references/chart-patterns.md` patterns exactl
 - `service-registerallevents.yaml` — metrics service (port 4000, selector: metricsapi)
 - `service-rolemanagement.yaml` — conditional service (permissionspecapi or partyroleapi)
 - `job-roleinitialization.yaml` — standard role init job (image from `{{.Values.roleinitialization.image}}`)
-- `job-{componentname}initialization.yaml` — component-specific init job (image from `{{.Values.initialization.image}}`)
+- `job-{componentname}initialization.yaml` — component-specific init job (image from `{{.Values.initialization.image}}`). Its name ends in the release revision, so that it runs on every upgrade
 - `persistentVolumeClaim-mongodb.yaml` — standard 5Gi PVC
 
 For each optional API that the user chose to include, add corresponding `deployment-{optionalapi}api.yaml` and `service-{optionalapi}api.yaml` templates (conditional on `{{- if .Values.{optionalapi}.enabled }}`).
@@ -308,6 +319,34 @@ Fix any lint errors before finishing. Common issues:
 - Missing required values in `values.yaml` that templates reference
 - Port name string too long (Kubernetes limit is 15 characters)
 - Indentation errors in generated YAML
+
+### 6a — API tests and conformance kits
+
+`helm lint` says nothing about the APIs, so run them. Do both before Step 7, and fix what fails in the component, not in the test.
+
+**1. The API tests from Step 4f**, with a real MongoDB:
+
+```bash
+docker run -d --name api-test-mongo -p 27017:27017 mongo:5.0.1
+npm install --prefix source/{ComponentName}/{apiname}Microservice/implementation   # each service, and openMetricsMicroservice
+npm test --prefix source/{ComponentName}/tests
+```
+
+They cover create, read, change, delete and 404 for each resource, one event per write with the specification's name, a listener registered twice, 400 for an invalid body, the date filters, and the metrics.
+
+**2. The TM Forum conformance kit (CTK) of each v4 API**, where one is published on Docker Hub as `tmforumorg/tmf{nnn}-v{version}-ctk`. Start the service locally with the same MongoDB, then:
+
+- if `verify-dual-version-upgrade` is installed, use its script, which works for any API:
+
+  ```bash
+  python skills/verify-dual-version-upgrade/scripts/ctk.py --image tmforumorg/tmf{nnn}-v{version}-ctk:{tag} --url http://localhost:8080/r1-{componentnamelower}/tmf-api/{apiPath}/v{n}/ --out <scratch folder>/ctk
+  ```
+
+- otherwise, take `/app/config.json` out of the image, change only its `url`, mount it at `/config/config.json`, and mount a folder at `/app/reports`. The kit runs in a container, so its `url` can't be `localhost`: use `host.docker.internal`, or `--network host` on Linux.
+
+A kit's container runs `npm install` when it starts, so it needs the npm registry. The kits send no valid token, so run them with access checks off. Report assertions passed and failed per kit. If no kit is published for an API, or Docker isn't available, say that it was not run.
+
+**A whole-component kit** (for example TMFC006) can require TMF669 as the security API, while the chart exposes TMF672 by default. Install with `--set permissionspec.enabled=false` for that run, and tell the user.
 
 ### 6b — Versions chosen in Step 2b
 
@@ -382,13 +421,14 @@ Create a new file explaining the source code structure for developers who want t
    |-----------|-------------|
    | `{componentname}Microservice/` | Node.js implementation of the TMF{xxx} {API Name} Open API |
    | `roleInitializationMicroservice/` | Bootstraps the initial role (PermissionSpecificationSet or PartyRole) on first deploy |
-   | `{componentname}InitializationMicroservice/` | Registers the metrics microservice as an event listener on first deploy |
+   | `{componentname}InitializationMicroservice/` | Registers the metrics microservice as an event listener on every install and upgrade |
+   | `tests/` | API tests, run against a real MongoDB |
    | `openMetricsMicroservice/` | Prometheus/OpenMetrics endpoint that counts business events |
    | `*-dockerfile` | Dockerfile for each microservice |
 
 3. **Architecture overview** — a short paragraph describing how the microservices interact:
    - The main API microservice stores data in MongoDB and publishes events to registered listeners via the hub endpoint.
-   - The initialization job registers the metrics microservice as a listener.
+   - The initialization job registers the metrics microservice as a listener, on every install and upgrade.
    - The metrics microservice receives events and increments Prometheus counters.
    - The role initialization job creates the initial role in the permission/partyrole API on startup.
 
@@ -413,8 +453,9 @@ Create a new file explaining the source code structure for developers who want t
 
 Tell the user what was created, what they need to do next:
 
-1. **Deploy**: `helm install r1 charts/{ComponentName}/ -n components`
-2. **Verify**: `kubectl get components -n components` — expect `DEPLOYMENT_STATUS: Complete`
+1. **Test results**: the API tests and each conformance kit, with the numbers, and anything that was not run
+2. **Deploy**: `helm install r1 charts/{ComponentName}/ -n components`
+3. **Verify**: `kubectl get components -n components` — expect `DEPLOYMENT_STATUS: Complete`
 
 ---
 

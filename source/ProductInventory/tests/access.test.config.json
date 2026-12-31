@@ -1,0 +1,37 @@
+{
+  "services": [
+    {
+      "dir": "productInventoryMicroservice",
+      "resources": [
+        {
+          "type": "Product",
+          "path": "/product",
+          "create": {
+            "name": "Broadband",
+            "status": "active"
+          },
+          "patch": {
+            "description": "Changed"
+          },
+          "links": {
+            "product": [
+              {
+                "id": "$id",
+                "name": "Other"
+              }
+            ],
+            "productRelationship.product": [
+              {
+                "relationshipType": "reliesOn",
+                "product": {
+                  "id": "$id",
+                  "name": "Other"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -16,6 +16,7 @@ spec:
         impl: {{.Release.Name}}-productorderingapi
         version: {{.Values.api.versionLabel}}
     spec:
+      {{- include "productordercaptureandvalidation.identityVolumes" . | nindent 6 }}
       containers:
       - name: {{.Release.Name}}-productorderingapi
         image: {{.Values.api.image}}
@@ -44,13 +45,21 @@ spec:
           value: "{{.Values.canvasinfo.host}}" 
         - name: CANVAS_INFO_BASEPATH
           value: "{{.Values.canvasinfo.basepath}}" 
-        imagePullPolicy: Always
+        {{- if ne (include "productordercaptureandvalidation.authorizationMode" .) "off" }}
+        {{- include "productordercaptureandvalidation.authorizationEnv" . | nindent 8 }}
+        {{- include "productordercaptureandvalidation.permissionsEnv" . | nindent 8 }}
+        - name: INTERNAL_LISTENER_URL
+          value: http://{{.Release.Name}}-{{.Values.component.name}}-sm:4000/listener
+        {{- end }}
+        {{- include "productordercaptureandvalidation.identityEnv" . | nindent 8 }}
+        {{- include "productordercaptureandvalidation.identityMounts" . | nindent 8 }}
+        imagePullPolicy: IfNotPresent
         ports:
         - name: {{.Release.Name}}-poapi
           containerPort: 8080
         startupProbe:
           httpGet:
-            path: /{{.Release.Name}}-{{.Values.component.name}}/tmf-api/productOrderingManagement/v4/productOrder
+            path: /healthz
             port: 8080
           initialDelaySeconds: 10
           periodSeconds: 5

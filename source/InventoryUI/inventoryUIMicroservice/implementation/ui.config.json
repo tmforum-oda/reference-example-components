@@ -1,0 +1,150 @@
+{
+  "name": "InventoryUI",
+  "component": "inventoryui",
+  "id": "SOL-InventoryUI",
+  "title": "Inventory",
+  "description": "A web interface for viewing and editing the products and services that customers have.",
+  "about": [
+    "Shows what customers have: the products that they bought, and the services that deliver those products. You can view and edit both in one place, and follow a product to its services."
+  ],
+  "functionalBlock": "CoreCommerce",
+  "maintainer": {
+    "name": "Lester Thomas",
+    "email": "lester.thomas@vodafone.com"
+  },
+  "role": "inventoryUIUser",
+  "components": [
+    {
+      "key": "productinventory",
+      "code": "TMFC005",
+      "title": "Product Inventory",
+      "about": "Holds the products that customers have, such as a broadband subscription, with their status and price.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf637",
+          "id": "TMF637",
+          "title": "Product Inventory API",
+          "about": "Lists, creates, changes and deletes the products in the inventory.",
+          "segment": "coreFunction",
+          "dependencyName": "productinventorymanagement",
+          "specification": "https://raw.githubusercontent.com/tmforum-apis/TMF637_ProductInventory/master/TMF637-ProductInventory-v4.0.0.swagger.json",
+          "service": "productinventoryapi",
+          "port": 8080,
+          "path": "/tmf-api/productInventory/v4",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "product",
+              "path": "product",
+              "definition": "Product",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "product",
+              "many": "Products",
+              "about": "Something that a customer has, as an instance of a product offering.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "status",
+                "productOffering",
+                "realizingService",
+                "startDate"
+              ],
+              "attributes": {
+                "status": "Where the product is in its life, such as active or terminated.",
+                "realizingService": "The services that deliver this product.",
+                "productOffering": "What was sold.",
+                "relatedParty": "The people and organizations involved. The one with the role Owner and the referred type Organization decides which roles can see it."
+              },
+              "help": "Where access checks are on, a product without an owner is only visible to an administrator. Add the owner under Related parties when you create it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "serviceinventory",
+      "code": "TMFC008",
+      "title": "Service Inventory",
+      "about": "Holds the services that deliver those products, such as an internet access line, with their state and characteristics.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf638",
+          "id": "TMF638",
+          "title": "Service Inventory Management API",
+          "about": "Lists, creates, changes and deletes the services in the inventory.",
+          "segment": "coreFunction",
+          "dependencyName": "serviceinventorymanagement",
+          "specification": "https://tmf-open-api-table-documents.s3.eu-west-1.amazonaws.com/OpenApiTable/TMF638_Service_Inventory/4.0.0/swagger/TMF638_Service_Inventory_Management_API_v4.0.0_swagger.json",
+          "service": "serviceinventoryapi",
+          "port": 8080,
+          "path": "/tmf-api/serviceInventory/v4",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "service",
+              "path": "service",
+              "definition": "Service",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "service",
+              "many": "Services",
+              "about": "A running instance of a service specification.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "state",
+                "serviceSpecification",
+                "startDate"
+              ],
+              "attributes": {
+                "state": "The life cycle state of the service.",
+                "serviceSpecification": "The specification from which this service was instantiated.",
+                "serviceCharacteristic": "A list of characteristics that characterize this service.",
+                "relatedParty": "The people and organizations involved. The one with the role Owner and the referred type Organization decides which roles can see it."
+              },
+              "help": "Where access checks are on, a service without an owner is only visible to an administrator. Add the owner under Related parties when you create it."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "title": "Product inventory",
+      "about": "tmf637",
+      "types": [
+        "product"
+      ]
+    },
+    {
+      "title": "Service inventory",
+      "about": "tmf638",
+      "types": [
+        "service"
+      ]
+    }
+  ],
+  "map": [
+    "product",
+    "service"
+  ],
+  "labels": {
+    "realizingService": "Realizing services"
+  },
+  "topics": [],
+  "attributeTopics": {}
+}

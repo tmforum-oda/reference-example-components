@@ -1,0 +1,28 @@
+{{- if .Values.component.enabled }}
+{{ include "__COMPONENT__.componentName" . }} is an ODA Component. It waits until the Canvas resolves its dependent APIs:
+
+  kubectl get components,dependentapis -n {{ .Release.Namespace }} -l oda.tmforum.org/componentName={{ include "__COMPONENT__.componentName" . }}
+
+If the Canvas resolves dependencies with Keycloak, give the service account of the client {{ include "__COMPONENT__.componentName" . }}
+a role on the client of each component that it should work with: __COMPONENT_TITLES__.
+{{- else }}
+__TITLE__ works with these addresses:
+
+  {{ include "__COMPONENT__.upstreams" . }}
+{{- end }}
+
+To open it:
+{{- if include "__COMPONENT__.usesExposedUI" . }}
+
+The Canvas publishes it and sets up its sign-in. Its address and state are in:
+
+  kubectl get exposedui -n {{ .Release.Namespace }} {{ include "__COMPONENT__.exposedUIName" . }}
+{{- else if .Values.gateway.enabled }}
+
+  {{ trimSuffix "/" .Values.signIn.publicUrl }}{{ include "__COMPONENT__.basePath" . }}/
+{{- else }}
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ .Release.Name }}-__COMPONENT__ 8080:{{ .Values.service.port }}
+
+Then browse to http://localhost:8080{{ include "__COMPONENT__.basePath" . }}/
+{{- end }}

@@ -4,7 +4,8 @@ description: A reference example TMFC002-ProductOrderCaptureAndValidation ODA Co
 
 type: application
 
-version: 0.2.2
+version: 0.4.0
+# version: 0.4.0 - Role-based access by organization, off by default (security.authorization), for the TMF622 and TMF672 APIs, and calls to other components with the component's own client (security.componentClient). A user can only order the offerings that the Product Catalog lets that user retrieve. The Canvas describes the OpenID Connect provider in a ConfigMap (productorderingapi 1.0.4, permissionspecapi 1.0.5)
 # version: 0.2.2 - Images moved to the tmforumodacanvas Docker Hub organization as 1.0.0 (issue 84)
 # version: 0.2.1 - Fixed TMF672 specification URL (issue 63)
 # version: 0.2.0 - Added product order processor backend and order metrics (#69); added architecture diagram to README

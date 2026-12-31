@@ -1,0 +1,41 @@
+{
+  "skill_name": "create-ui-component",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create one Inventory UI on top of the Product Inventory and Service Inventory components. Don't deploy anything.",
+      "expected_output": "States the choice (TMF637 and TMF638), drafts the configuration, replaces the developer texts, generates source/InventoryUI and charts/InventoryUI, runs the tests, build and helm lint, and says that neither component checks tokens.",
+      "files": [],
+      "expectations": [
+        "draft_config.py was run with ProductInventory=TMF637 and ServiceInventory=TMF638",
+        "No text in ui.config.json has TODO or 'TMF API Reference'",
+        "source/InventoryUI and charts/InventoryUI exist, and the chart declares both APIs as dependent APIs",
+        "npm test, npm run build and helm lint were run and their results are reported",
+        "The answer says that everyone who can open the interface can change everything, because the components check no tokens",
+        "Nothing was installed on a cluster, and no image was published"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I want a web interface for some of our components.",
+      "expected_output": "Lists the components with their APIs in a short table and asks which to use, without generating anything.",
+      "files": [],
+      "expectations": [
+        "components.py was run",
+        "The user was asked to choose components and APIs",
+        "No file was written in source/ or charts/"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Make a UI to manage the permission sets (TMF672) of both Product Catalog and Service Catalog Management.",
+      "expected_output": "Explains that both expose TMF672 with one specification address, so the Canvas cannot tell them apart, and offers one interface per component or a choice of one.",
+      "files": [],
+      "expectations": [
+        "The skill did not generate one interface with both TMF672 APIs",
+        "The reason, the shared specification address, was explained",
+        "An alternative was offered"
+      ]
+    }
+  ]
+}

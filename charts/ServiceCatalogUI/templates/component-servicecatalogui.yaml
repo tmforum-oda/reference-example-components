@@ -1,0 +1,66 @@
+{{- if .Values.component.enabled }}
+# A solution component: it follows the ODA Component model, and there is no TM Forum specification of it.
+apiVersion: oda.tmforum.org/v1
+kind: Component
+metadata:
+  name: {{ include "servicecatalogui.componentName" . }}
+  labels:
+    oda.tmforum.org/componentName: {{ include "servicecatalogui.componentName" . }}
+spec:
+  componentMetadata:
+    id: {{ .Values.component.id }}
+    name: {{ .Values.component.name }}
+    functionalBlock: {{ .Values.component.functionalBlock }}
+    publicationDate: {{ .Values.component.publicationDate }}
+    status: specified
+    version: {{ .Chart.AppVersion | quote }}
+    description: A web interface for a Service Catalog Management component (TMFC006). A solution component, not a TM Forum standard one.
+    maintainers:
+    - name: Lester Thomas
+      email: lester.thomas@vodafone.com
+    owners:
+    - name: Lester Thomas
+      email: lester.thomas@vodafone.com
+  coreFunction:
+    exposedAPIs: []
+    # The interface finds these APIs by their names. All three must come from the same component.
+    dependentAPIs:
+    - name: servicecatalogmanagement
+      id: TMF633
+      apiType: openapi
+      required: true
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF633_ServiceCatalog/main/TMF633_Service_Catalog_Management_API_v4.0.0_swagger.json"
+    - name: servicequalitymanagement
+      id: TMF657
+      apiType: openapi
+      required: true
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-apis/TMF657_ServiceQualityManagement/main/TMF657_Service_Quality_Management_Management_API_v4.0.0_swagger.json"
+  eventNotification:
+    publishedEvents: []
+    subscribedEvents: []
+  managementFunction:
+    exposedAPIs:
+    - name: metrics
+      apiType: prometheus
+      implementation: {{ .Release.Name }}-svcatui-metrics
+      path: {{ include "servicecatalogui.metricsPath" . }}
+      port: {{ .Values.metrics.port }}
+    dependentAPIs: []
+  securityFunction:
+    canvasSystemRole: {{ .Values.security.canvasSystemRole }}
+    {{- with .Values.security.userRole }}
+    componentRole:
+    - name: {{ . }}
+      description: May use the Service Catalog interface. Access to catalogs comes from the roles of the Service Catalog Management component
+    {{- end }}
+    exposedAPIs: []
+    dependentAPIs:
+    - name: userrolesandpermissions
+      id: TMF672
+      apiType: openapi
+      required: true
+      specification:
+      - url: "https://raw.githubusercontent.com/tmforum-oda/reference-example-components/master/source/ProductCatalog/permissionSpecificationSetMicroservice/implementation/api/TMF672-Roles_And_Permissions-v5.0.0.oas.yaml"
+{{- end }}

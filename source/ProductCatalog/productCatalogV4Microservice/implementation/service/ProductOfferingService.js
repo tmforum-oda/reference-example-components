@@ -32,7 +32,7 @@ const {updateQueryServiceType, updatePayloadServiceType, cleanPayloadServiceType
 
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 
-const {createResource, patchResource} = require('../utils/resourceOperations');
+const {createResource, patchResource, deleteResource} = require('../utils/resourceOperations');
 
 const MongoClient = require('mongodb').MongoClient;
 const assert = require('assert');
@@ -50,45 +50,13 @@ exports.createProductOffering = function(req, res, next) {
 exports.deleteProductOffering = function(req, res, next) {
   /**
    * Deletes a ProductOffering
-   * This operation deletes a ProductOffering entity.
    *
    * id String Identifier of the ProductOffering
    * no response value expected for this operation
    **/
 
   console.log('deleteProductOffering :: ' + req.method + ' ' + req.url + ' ' + req.headers.host);
-
-  /* matching isRestfulDestroy */
-
-  const id = String(req.swagger.params.id.value);
-
-  var query = {
-    id: id
-  };
-
-  query = swaggerUtils.updateQueryServiceType(query, req,'id');
-
-  const resourceType = getResponseType(req); 
-
-  const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
-
-  mongoUtils.connect().then(db => {
-    db.collection(resourceType)
-      .deleteOne(query)
-      .then(doc => {
-        if (doc.result.n == 1) {
-           sendDoc(res, 204, {});
-           notificationUtils.publish(req,doc);
-        } else { 
-           sendError(res, new TError(TErrorEnum.RESOURCE_NOT_FOUND,"No resource with given id found"));
-        }
-      }).catch(error => sendError(res, internalError))
-  })
-  .catch(error => sendError(res, internalError));
-
-
-
-
+  return deleteResource(req, res, 'deleteProductOffering');
 };
 
 exports.listProductOffering = function(req, res, next) {
