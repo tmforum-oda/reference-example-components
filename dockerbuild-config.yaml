@@ -358,3 +358,13 @@ images:
       - source/InventoryUI/inventoryui-dockerfile
       - source/InventoryUI/inventoryui-dockerfile.dockerignore
       - source/InventoryUI/inventoryUIMicroservice
+
+  # ProductCatalogUI
+  - name: productcatalogui
+    version: 1.3.0
+    context: source/ProductCatalogUI
+    dockerfile: productcatalogui-dockerfile
+    paths:
+      - source/ProductCatalogUI/productcatalogui-dockerfile
+      - source/ProductCatalogUI/productcatalogui-dockerfile.dockerignore
+      - source/ProductCatalogUI/productCatalogUIMicroservice

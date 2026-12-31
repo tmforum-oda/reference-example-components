@@ -1,0 +1,373 @@
+{
+  "name": "ProductCatalogUI",
+  "component": "productcatalogui",
+  "id": "SOL-ProductCatalogUI",
+  "title": "Product Catalog",
+  "description": "A web interface for viewing and editing a product catalog: what is sold, at what price, and what each product consists of. It also shows the services behind the products.",
+  "about": [
+    "Shows what a company sells: its catalogs, the categories in them, the product offerings that customers can order, and their prices and specifications. You can view and edit all of it in one place.",
+    "An offering is the commercial side of a product: how it is sold, and for how much. A specification is the technical side: what the product is, and which characteristics it can have. Several offerings can sell the same specification at different prices.",
+    "People whose roles allow it also see the service catalog, and can go from a product specification to the services that deliver it. The service catalog is only for viewing here."
+  ],
+  "maintainer": {
+    "name": "Lester Thomas",
+    "email": "lester.thomas@vodafone.com"
+  },
+  "role": "productCatalogUIUser",
+  "components": [
+    {
+      "key": "productcatalogmanagement",
+      "code": "TMFC001",
+      "title": "Product Catalog",
+      "about": "Holds the products that are sold, with their prices, categories and specifications.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf620v5",
+          "id": "TMF620",
+          "title": "Product Catalog Management API",
+          "about": [
+            "Lists, creates, changes and deletes the catalogs and everything in them. The interface uses version 5 of this API.",
+            "The component also has version 4, on the same data. A change that is made in one version shows in the other.",
+            "Where access checks are on, a catalog names its owner, and everything else belongs to the owners of what contains it. Something new that nothing contains yet belongs to the organization of the person who created it, if their role is for one organization. If their role is for all organizations, only people with such a role see it until it is linked.",
+            "The API also describes import and export jobs, but this component does not support them in version 5, so the interface leaves them out."
+          ],
+          "segment": "coreFunction",
+          "dependencyName": "productcatalogmanagement",
+          "specification": "https://raw.githubusercontent.com/tmforum-apis/TMF620_ProductCatalog/main/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml",
+          "service": "prodcatapiv5",
+          "port": 8080,
+          "path": "/tmf-api/productCatalogManagement/v5",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "productCatalog",
+              "path": "productCatalog",
+              "definition": "ProductCatalog",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "product catalog",
+              "many": "Product catalogs",
+              "about": "A collection of categories, and through them of product offerings, for one market or sales channel.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "catalogType",
+                "lifecycleStatus",
+                "category",
+                "version"
+              ],
+              "attributes": {
+                "lifecycleStatus": "Where the catalog is in its life, such as in design or active.",
+                "category": "The root categories in this catalog.",
+                "relatedParty": "The people and organizations involved. The one with the role Owner and the referred type Organization decides which roles can see the catalog and what is in it."
+              },
+              "help": "Where access checks are on, a catalog without an owner is only visible to someone who may see all organizations. Add the owner under Related parties when you create it."
+            },
+            {
+              "type": "category",
+              "path": "category",
+              "definition": "Category",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "category",
+              "many": "Categories",
+              "about": "A group of product offerings. A category can contain other categories.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "parent",
+                "productOffering",
+                "version"
+              ],
+              "attributes": {
+                "isRoot": "Whether this category is at the top, directly in a catalog.",
+                "parent": "The category that contains this one.",
+                "subCategory": "The categories in this one.",
+                "productOffering": "The product offerings in this category."
+              },
+              "help": "Where access checks are on, a category belongs to the owners of the catalogs and categories that list it."
+            },
+            {
+              "type": "productOffering",
+              "path": "productOffering",
+              "definition": "ProductOffering",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "offering",
+              "many": "Offerings",
+              "about": "Something that a customer can order, with its prices and conditions.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "category",
+                "productSpecification",
+                "productOfferingPrice"
+              ],
+              "attributes": {
+                "lifecycleStatus": "Where the offering is in its life, such as in design or active.",
+                "isSellable": "Whether it can be sold on its own, or only as part of a bundle.",
+                "isBundle": "Whether it is a bundle of other offerings.",
+                "category": "The categories that it is in.",
+                "productSpecification": "What the customer gets.",
+                "productOfferingPrice": "What it costs. An offering can have several prices, such as a one-off and a monthly one.",
+                "productOfferingTerm": "The conditions, such as how long the customer commits to it.",
+                "bundledProductOffering": "The offerings in a bundle.",
+                "channel": "Where it is sold, such as online or in a shop.",
+                "marketSegment": "Which customers it is meant for.",
+                "place": "Where it is sold or delivered."
+              },
+              "help": "Where access checks are on, an offering belongs to the owners of its categories."
+            },
+            {
+              "type": "productOfferingPrice",
+              "path": "productOfferingPrice",
+              "definition": "ProductOfferingPrice",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "price",
+              "many": "Prices",
+              "about": "What a customer pays for a product offering, once or repeatedly, or a change to another price such as a discount.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "priceType",
+                "price",
+                "recurringChargePeriodType",
+                "lifecycleStatus"
+              ],
+              "attributes": {
+                "priceType": "The kind of price, such as recurring, discount or penalty.",
+                "price": "The amount and its currency.",
+                "recurringChargePeriodType": "How often it is charged, such as every month.",
+                "recurringChargePeriodLength": "How many of those periods are between two charges.",
+                "percentage": "How much a discount or other change takes off or adds, in percent.",
+                "unitOfMeasure": "What the price is for, such as 1 GB.",
+                "tax": "The taxes on the price."
+              },
+              "help": "Where access checks are on, a price belongs to the owners of the offerings that use it."
+            },
+            {
+              "type": "productSpecification",
+              "path": "productSpecification",
+              "definition": "ProductSpecification",
+              "operations": [
+                "GET",
+                "POST",
+                "PATCH",
+                "DELETE"
+              ],
+              "one": "specification",
+              "many": "Specifications",
+              "about": "What a product is: its characteristics, and the services and resources that it needs.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "brand",
+                "productNumber",
+                "lifecycleStatus",
+                "version"
+              ],
+              "attributes": {
+                "productSpecCharacteristic": "The properties that the product can have, such as its speed or colour, and the values that each can take.",
+                "serviceSpecification": "The services that are needed to deliver the product.",
+                "resourceSpecification": "The resources that are needed, such as a router.",
+                "brand": "The manufacturer or trademark.",
+                "productNumber": "The number that identifies the specification.",
+                "relatedParty": "The people and organizations involved."
+              },
+              "help": "Where access checks are on, a specification belongs to the owners of the offerings that use it. It can also name an owner itself, under Related parties."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "servicecatalogmanagement",
+      "code": "TMFC006",
+      "title": "Service Catalog Management",
+      "about": "Describes the services that products are made of. You can only view it here.",
+      "accessControl": true,
+      "apis": [
+        {
+          "key": "tmf633",
+          "id": "TMF633",
+          "title": "Service Catalog Management API",
+          "about": "Lists the service catalogs and everything in them. This interface only reads. Use the Service Catalog's own interface to change something.",
+          "segment": "coreFunction",
+          "dependencyName": "servicecatalogmanagement",
+          "specification": "https://raw.githubusercontent.com/tmforum-apis/TMF633_ServiceCatalog/main/TMF633_Service_Catalog_Management_API_v4.0.0_swagger.json",
+          "service": "svcatapi",
+          "port": 8080,
+          "path": "/tmf-api/serviceCatalogManagement/v4",
+          "docs": "/api-docs",
+          "entryPoint": true,
+          "resources": [
+            {
+              "type": "serviceCatalog",
+              "path": "serviceCatalog",
+              "definition": "ServiceCatalog",
+              "operations": [
+                "GET"
+              ],
+              "one": "service catalog",
+              "many": "Service catalogs",
+              "about": "A named collection of service categories, for example one per brand or partner.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "category",
+                "version"
+              ],
+              "attributes": {
+                "category": "The root categories in this catalog.",
+                "relatedParty": "The people and organizations involved. The one with the role Owner and the referred type Organization decides which roles can see it."
+              }
+            },
+            {
+              "type": "serviceCategory",
+              "path": "serviceCategory",
+              "definition": "ServiceCategory",
+              "operations": [
+                "GET"
+              ],
+              "one": "service category",
+              "many": "Service categories",
+              "about": "Groups service candidates, and other categories, inside a catalog.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "serviceCandidate",
+                "version"
+              ],
+              "attributes": {
+                "parentId": "The category that contains this one.",
+                "serviceCandidate": "The service candidates in this category."
+              }
+            },
+            {
+              "type": "serviceCandidate",
+              "path": "serviceCandidate",
+              "definition": "ServiceCandidate",
+              "operations": [
+                "GET"
+              ],
+              "one": "service candidate",
+              "many": "Service candidates",
+              "about": "Makes a service specification available in one or more categories.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "serviceSpecification",
+                "lifecycleStatus",
+                "version"
+              ],
+              "attributes": {
+                "serviceSpecification": "The service that it offers.",
+                "category": "The categories that it is in."
+              }
+            },
+            {
+              "type": "serviceSpecification",
+              "path": "serviceSpecification",
+              "definition": "ServiceSpecification",
+              "operations": [
+                "GET"
+              ],
+              "one": "service specification",
+              "many": "Service specifications",
+              "about": "Describes a service: what it is and how it can be configured.",
+              "titleField": "name",
+              "columns": [
+                "name",
+                "lifecycleStatus",
+                "version",
+                "lastUpdate"
+              ],
+              "attributes": {
+                "specCharacteristic": "The properties that the service can have, and the values that each can take.",
+                "serviceSpecRelationship": "Other service specifications that it needs or is related to."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "title": "Catalog",
+      "about": "tmf620v5",
+      "types": [
+        "productCatalog",
+        "category"
+      ]
+    },
+    {
+      "title": "Products",
+      "about": "tmf620v5",
+      "types": [
+        "productOffering",
+        "productOfferingPrice",
+        "productSpecification"
+      ]
+    },
+    {
+      "title": "Service Catalog",
+      "about": "tmf633",
+      "types": [
+        "serviceCatalog",
+        "serviceCategory",
+        "serviceCandidate",
+        "serviceSpecification"
+      ]
+    }
+  ],
+  "map": [
+    "productCatalog",
+    "category",
+    "productOffering",
+    "productOfferingPrice",
+    "productSpecification",
+    "serviceSpecification"
+  ],
+  "labels": {
+    "productOfferingPrice": "Prices",
+    "productSpecCharacteristic": "Characteristics",
+    "productOfferingCharacteristic": "Characteristics",
+    "prodSpecCharValueUse": "Characteristic values used",
+    "bundledPopRelationship": "Bundled prices",
+    "popRelationship": "Related prices",
+    "subCategory": "Subcategories",
+    "isRoot": "Root category",
+    "productOfferingTerm": "Terms",
+    "recurringChargePeriodType": "Charge period",
+    "recurringChargePeriodLength": "Periods between charges",
+    "productSpecification": "Product specification",
+    "parentId": "Parent category",
+    "serviceSpecification": "Service specification"
+  },
+  "topics": [],
+  "attributeTopics": {}
+}
