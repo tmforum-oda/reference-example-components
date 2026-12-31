@@ -47,8 +47,8 @@ mongodb:
   port: 27017
   database: tmf
 api:
-  image: tmforumodacanvas/serviceinventoryapi:1.0.0
-  versionLabel: serviceinventoryapi-1.0.0
+  image: tmforumodacanvas/serviceinventoryapi:1.0.1
+  versionLabel: serviceinventoryapi-1.0.1
   otlp:
     console:
       enabled: false
