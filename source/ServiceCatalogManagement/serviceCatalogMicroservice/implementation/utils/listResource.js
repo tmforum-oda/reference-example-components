@@ -3,7 +3,8 @@ const listFromDownstreamAPI = require('../utils/downstreamAPI').listFromDownstre
 const mongoUtils = require('../utils/mongoUtils');
 const swaggerUtils = require('../utils/swaggerUtils');
 const {getResponseType} = require('../utils/swaggerUtils');
-const {sendDoc} = require('../utils/mongoUtils');
+const {sendDoc, withoutInternalAttributes} = require('../utils/mongoUtils');
+const authorization = require('../utils/authorization');
 const {cleanPayloadServiceType} = require('../utils/swaggerUtils');
 const {TError, TErrorEnum, sendError} = require('../utils/errorUtils');
 
@@ -81,10 +82,14 @@ async function listResource(req, res) {
   // Find some documents based on criteria plus attribute selection
   try {
     const db = await mongoUtils.connect()
-    const stats = await db.collection(resourceType).stats()
-    totalSize=stats.count;
-    doc = await db.collection(resourceType).find(query.criteria, query.options).toArray();
+    const visible = await authorization.visibleTo(req, db);
+    const criteria = authorization.limitCriteria(resourceType, query.criteria, visible);
+    totalSize = await db.collection(resourceType).countDocuments(criteria);
+    doc = await db.collection(resourceType).find(criteria, query.options).toArray();
+    doc = await authorization.redact(db, resourceType, doc, visible);
+    doc = doc.map(withoutInternalAttributes);
   } catch (error) {
+    if (error instanceof TError) return sendError(res, error);
     console.log("listResource: error=" + error);
     return sendError(res, internalError);
   }
@@ -94,7 +99,8 @@ async function listResource(req, res) {
   const apiError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal error calling downstream API");
   try {
     const resourceType = req.url.split('/').pop();
-    const downstreamAPIResourceList = await listFromDownstreamAPI(resourceType);
+    // The owner of a downstream resource is not known here, so a limited caller does not get them
+    const downstreamAPIResourceList = authorization.isLimited(req) ? [] : await listFromDownstreamAPI(resourceType);
     doc = doc.concat(downstreamAPIResourceList);  
 
     // Assuming the API response data needs to be appended to the doc

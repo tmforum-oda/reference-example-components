@@ -3,7 +3,8 @@
 const mongoUtils = require('../utils/mongoUtils');
 const notificationUtils = require('../utils/notificationUtils');
 const swaggerUtils = require('../utils/swaggerUtils');
-const {sendDoc} = require('../utils/mongoUtils');
+const authorization = require('../utils/authorization');
+const {sendDoc, withoutInternalAttributes} = require('../utils/mongoUtils');
 const {traverse, processCommonAttributes} = require('../utils/operationsUtils');
 const {validateRequest} = require('../utils/ruleUtils');
 const {processAssignmentRules} = require('../utils/operations');
@@ -40,8 +41,9 @@ async function createResource(req, res, operation) {
     payload = await processCommonAttributes(req, resourceType, payload);
     payload = await processAssignmentRules(operation, payload);
     const db = await mongoUtils.connect();
+    payload = await authorization.checkPayload(req, db, resourceType, payload);
     await db.collection(resourceType).insertOne(payload);
-    sendDoc(res, 201, payload);
+    sendDoc(res, 201, withoutInternalAttributes(payload));
     notificationUtils.publish(req, payload);
   } catch (error) {
     fail(res, operation, error);
@@ -55,7 +57,7 @@ async function patchResource(req, res, operation, criteria) {
   try {
     const resourceType = getResponseType(req);
     const query = Object.assign({ id: swaggerUtils.getResourceId(req) }, criteria);
-    const payload = await readPayload(req, operation);
+    let payload = await readPayload(req, operation);
 
     // The id and href never change, so processCommonAttributes, which generates them, is not used here
     const properties = (getTypeDefinition(resourceType) || {}).properties || {};
@@ -64,6 +66,8 @@ async function patchResource(req, res, operation, criteria) {
     const db = await mongoUtils.connect();
     const old = await db.collection(resourceType).findOne(query);
     if (!old) throw notFound();
+    await authorization.checkStored(req, db, resourceType, old);
+    payload = await authorization.checkPayload(req, db, resourceType, payload, old);
 
     let doc = old;
     if (Object.keys(payload).length > 0) {
@@ -71,9 +75,9 @@ async function patchResource(req, res, operation, criteria) {
       if (!result.value) throw notFound();
       doc = result.value;
     }
-    doc = withoutInternalAttributes(doc);
-    sendDoc(res, 200, doc);
-    notificationUtils.publish(req, doc, withoutInternalAttributes(old));
+    const [shown] = await authorization.redact(db, resourceType, [doc], await authorization.visibleTo(req, db));
+    sendDoc(res, 200, withoutInternalAttributes(shown));
+    notificationUtils.publish(req, doc, old);
   } catch (error) {
     fail(res, operation, error);
   }
@@ -83,20 +87,18 @@ async function deleteResource(req, res, operation) {
   try {
     const resourceType = getResponseType(req);
     const db = await mongoUtils.connect();
-    const result = await db.collection(resourceType).findOneAndDelete({ id: swaggerUtils.getResourceId(req) });
+    const query = { id: swaggerUtils.getResourceId(req) };
+    const old = await db.collection(resourceType).findOne(query);
+    if (!old) throw notFound();
+    await authorization.checkStored(req, db, resourceType, old);
+    const result = await db.collection(resourceType).findOneAndDelete(query);
     if (!result.value) throw notFound();
     res.statusCode = 204;
     res.end();
-    notificationUtils.publish(req, withoutInternalAttributes(result.value));
+    notificationUtils.publish(req, result.value);
   } catch (error) {
     fail(res, operation, error);
   }
 }
 
-// Attributes that start with an underscore are for the database only
-function withoutInternalAttributes(doc) {
-  return Object.keys(doc).filter(key => !key.startsWith('_'))
-    .reduce((clean, key) => Object.assign(clean, { [key]: doc[key] }), {});
-}
-
-module.exports = { createResource, patchResource, deleteResource, withoutInternalAttributes };
+module.exports = { createResource, patchResource, deleteResource };

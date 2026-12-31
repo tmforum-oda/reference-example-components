@@ -6,6 +6,7 @@ const fs = require('fs'), path = require('path'), http = require('http');
 const mongoUtils = require('./utils/mongoUtils');
 const swaggerUtils = require('./utils/swaggerUtils');
 const entrypointUtils = require('./utils/entrypoint');
+const authorization = require('./utils/authorization');
 const {TError, TErrorEnum, sendError} = require('./utils/errorUtils');
 
 const app = require('connect')();
@@ -39,7 +40,10 @@ fs.readFile(path.join(__dirname, './node_modules/swagger-ui-dist/index.html'), '
 swaggerDoc.basePath = '/' + componentName + swaggerDoc.basePath;
 
 swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
+  // For the startup probe, which has no token. The gateway does not expose this path.
+  app.use('/healthz', health);
   app.use(middleware.swaggerMetadata());
+  app.use(authorization.middleware);
   app.use(middleware.swaggerValidator({ validateResponse: false }));
   app.use(function(err, req, res, next) {
     if (err && err.failedValidation) {
@@ -53,8 +57,16 @@ swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
     swaggerUi: swaggerDoc.basePath + 'docs',
     swaggerUiDir: path.join(__dirname, 'node_modules', 'swagger-ui-dist')
   }));
+  app.use(swaggerDoc.basePath, authorization.entrypoint);
   app.use(swaggerDoc.basePath, entrypointUtils.entrypoint);
   http.createServer(app).listen(serverPort, function() {
     console.log('Service Quality Management API listening on port %d', serverPort);
   });
 });
+
+function health(req, res) {
+  mongoUtils.connect().then(() => 200, () => 503).then(status => {
+    res.statusCode = status;
+    res.end();
+  });
+}

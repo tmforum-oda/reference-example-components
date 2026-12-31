@@ -11,6 +11,7 @@ const { isEqual, isObject, isArray } = require('lodash');
 
 const swaggerUtils = require('./swaggerUtils');
 const mongoUtils = require('./mongoUtils');
+const authorization = require('./authorization');
 
 const { TError, TErrorEnum, sendError } = require('./errorUtils');
 const { getResponseType, getPayloadType, getPayloadSchema, getRequestServiceType } = require('./swaggerUtils');
@@ -104,6 +105,8 @@ function register(req, res, next) {
 
       var doc = copy(payload);
       doc._serviceGroup = getServiceGroup(req);
+      const subscriber = authorization.subscriberOf(req);
+      if (subscriber) doc._access = subscriber;
 
       try {
         var queryParam = (doc.query===undefined) ? "" : doc.query;
@@ -129,6 +132,7 @@ function register(req, res, next) {
           query: (doc.query === undefined) ? { $exists: false } : doc.query,
           _serviceGroup: doc._serviceGroup
         };
+        if (subscriber) sameListener['_access.subject'] = subscriber.subject;
         db.collection(HUB)
           .findOne(sameListener)
           .then((existing) => {
@@ -329,6 +333,10 @@ function unregister(req, res, next) {
       _serviceGroup: getServiceGroup(req)
     };
 
+    // A listener can only be removed by whoever registered it
+    const subscriber = authorization.subscriberOf(req);
+    if (subscriber) query['_access.subject'] = subscriber.subject;
+
     console.log("query: " + JSON.stringify(query));
 
     const internalError =  new TError(TErrorEnum.INTERNAL_SERVER_ERROR, "Internal database error");
@@ -357,9 +365,7 @@ function publish(req,doc,old) {
   const method = req.method; // POST, GET etc
   const resourceType = getResponseType(req).replace(/^TMF.../,"");
 
-  const message = createEventMessage(resourceType, method, doc, old);
-
-  if(message === undefined) return;
+  if(getEventType(resourceType, method, doc, old) === undefined) return;
 
   const query = {
     _serviceGroup: getServiceGroup(req)
@@ -370,7 +376,8 @@ function publish(req,doc,old) {
   .then(db => {
     db.collection(HUB)
     .find(query).toArray()
-    .then(clients => notify(db,clients,message))
+    .then(clients => authorization.recipients(db,clients,resourceType,doc))
+    .then(targets => notify(db,targets,createEventMessage(resourceType,method,mongoUtils.withoutInternalAttributes(doc),old)))
     .catch(error => console.log("notify error=" + error))
   })
   .catch(error => console.log("notify error=" + error));
@@ -378,13 +385,14 @@ function publish(req,doc,old) {
 };
 
 
-function notify(db,clients,message) {
+// targets: the listeners, each with the resource as that listener may see it
+function notify(db,targets,message) {
   const EVENTS = "TMPEVENTS";
   db.collection(EVENTS)
   .insertOne(message)
   .then(() => {
     // console.log("sendMessage: start processing");
-    const promises = clients.map(client => processMessage(db,client,message));
+    const promises = targets.map(target => processMessage(db,target.client,message,target.doc));
 
     const cleanup = function() {
        db.collection(EVENTS)
@@ -408,7 +416,7 @@ function notify(db,clients,message) {
 
 };
 
-function processMessage(db,client,message) {
+function processMessage(db,client,message,resource) {
 
   // console.log("processMessage: set-up");
 
@@ -428,6 +436,7 @@ function processMessage(db,client,message) {
       if(doc===undefined || doc===null) {
         return reject();
       }
+      if(doc.event) Object.keys(message.event).forEach(entity => { doc.event[entity] = mongoUtils.withoutInternalAttributes(resource); });
       rp({uri: client.callback, method: "POST", body: doc, json: true})
       .then(() => resolve())
       .catch(err => reject(err));

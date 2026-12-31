@@ -1,3 +1,5 @@
+{{- /* The job registers the metrics listener without a token. When access is enforced, the API is configured with that listener instead. */ -}}
+{{- if ne (include "servicecatalogmanagement.authorizationMode" .) "enforce" }}
 {{/*
 The release revision is in the name so that every helm upgrade runs the job again: a completed
 Job doesn't run again, and its template can't be changed. Registering the listener again is safe,
@@ -26,3 +28,4 @@ spec:
         imagePullPolicy: Always
       restartPolicy: OnFailure
   backoffLimit: 10
+{{- end }}

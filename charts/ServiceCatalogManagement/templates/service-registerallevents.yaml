@@ -12,6 +12,6 @@ spec:
   - port: 4000
     targetPort: {{.Release.Name}}-prapi
     name: http-{{.Release.Name}}-metricsapi
-  type: NodePort
+  type: {{ include "servicecatalogmanagement.serviceType" . }}
   selector:
     impl: {{.Release.Name}}-metricsapi

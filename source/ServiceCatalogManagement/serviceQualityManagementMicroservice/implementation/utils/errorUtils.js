@@ -8,6 +8,7 @@ const TErrorEnum = {
 
 	INTERNAL_SERVER_ERROR: 1,
 	UNPROCESSABLE_ENTITY: 2,
+	SERVICE_UNAVAILABLE: 3,
 
 	INVALID_URL_PARAMETER_VALUE: 20,
 	MISSING_BODY: 21,
@@ -35,6 +36,7 @@ const TErrorEnum = {
 
   		1: {statusCode: 500, name: "Internal Server Error"},
 			2: {statusCode: 422, name: "Unprocessable entity"},
+			3: {statusCode: 503, name: "Service unavailable"},
 
     	20: {statusCode: 400, name: "Invalid URL parameter value"},
     	21: {statusCode: 400, name: "Missing body"},
