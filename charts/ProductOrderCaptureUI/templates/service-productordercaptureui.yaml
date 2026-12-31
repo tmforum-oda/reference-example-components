@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-productordercaptureui
+  labels:
+    app: {{ .Release.Name }}-productordercaptureui
+    {{- if .Values.component.enabled }}
+    oda.tmforum.org/componentName: {{ include "productordercaptureui.componentName" . }}
+    {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+  - name: http
+    port: {{ .Values.service.port }}
+    targetPort: http
+  selector:
+    impl: {{ .Release.Name }}-productordercaptureui

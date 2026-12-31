@@ -368,3 +368,13 @@ images:
       - source/ProductCatalogUI/productcatalogui-dockerfile
       - source/ProductCatalogUI/productcatalogui-dockerfile.dockerignore
       - source/ProductCatalogUI/productCatalogUIMicroservice
+
+  # ProductOrderCaptureUI
+  - name: productordercaptureui
+    version: 1.4.0
+    context: source/ProductOrderCaptureUI
+    dockerfile: productordercaptureui-dockerfile
+    paths:
+      - source/ProductOrderCaptureUI/productordercaptureui-dockerfile
+      - source/ProductOrderCaptureUI/productordercaptureui-dockerfile.dockerignore
+      - source/ProductOrderCaptureUI/productOrderCaptureUIMicroservice

@@ -1,0 +1,25 @@
+{{- if and .Values.gateway.enabled (not (include "productordercaptureui.usesExposedUI" .)) }}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ .Release.Name }}-productordercaptureui
+  labels:
+    app: {{ .Release.Name }}-productordercaptureui
+    {{- if .Values.component.enabled }}
+    oda.tmforum.org/componentName: {{ include "productordercaptureui.componentName" . }}
+    {{- end }}
+spec:
+  hosts: [{{ .Values.gateway.host | quote }}]
+  gateways: [{{ .Values.gateway.name }}]
+  http:
+  - match:
+    - uri:
+        exact: {{ include "productordercaptureui.basePath" . | default "/" }}
+    - uri:
+        prefix: {{ include "productordercaptureui.basePath" . }}/
+    route:
+    - destination:
+        host: {{ .Release.Name }}-productordercaptureui
+        port:
+          number: {{ .Values.service.port }}
+{{- end }}

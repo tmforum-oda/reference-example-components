@@ -1,0 +1,26 @@
+{{- if include "productordercaptureui.usesExposedUI" . }}
+# The Canvas publishes the interface at this path, and creates its client at the identity provider and the Secret
+# <name>-oidc that the deployment reads.
+apiVersion: oda.tmforum.org/v1alpha1
+kind: ExposedUI
+metadata:
+  name: {{ include "productordercaptureui.exposedUIName" . }}
+  labels:
+    oda.tmforum.org/componentName: {{ include "productordercaptureui.componentName" . }}
+spec:
+  name: productordercaptureui
+  title: {{ .Values.exposedUI.title | quote }}
+  description: "A web interface for placing product orders, with a view of the product catalog, the service catalog and both inventories. A solution component, not a TM Forum standard one."
+  segment: coreFunction
+  implementation: {{ .Release.Name }}-productordercaptureui
+  port: {{ .Values.service.port }}
+  path: {{ include "productordercaptureui.basePath" . | default "/" }}
+  authentication:
+    mode: component
+    callbackPath: /auth/callback
+    postLogoutPath: /
+  {{- with .Values.security.userRole }}
+  visibleTo:
+  - role: {{ . }}
+  {{- end }}
+{{- end }}

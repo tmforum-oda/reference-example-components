@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-productordercaptureui-metrics
+  labels:
+    # The Canvas creates a ServiceMonitor that selects this label.
+    name: {{ .Release.Name }}-productordercaptureui-metrics
+    app: {{ .Release.Name }}-productordercaptureui
+    {{- if .Values.component.enabled }}
+    oda.tmforum.org/componentName: {{ include "productordercaptureui.componentName" . }}
+    {{- end }}
+spec:
+  ports:
+  - name: http-metrics
+    port: {{ .Values.metrics.port }}
+    targetPort: metrics
+  selector:
+    impl: {{ .Release.Name }}-productordercaptureui
