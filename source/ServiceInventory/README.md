@@ -86,7 +86,7 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 
 | Image | Dockerfile |
 |-------|------------|
-| `tmforumodacanvas/serviceinventoryapi:1.0.0` | `serviceinventory-dockerfile` |
+| `tmforumodacanvas/serviceinventoryapi:1.0.1` | `serviceinventory-dockerfile` |
 | `tmforumodacanvas/serviceinventorymetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
 | `tmforumodacanvas/serviceinventoryinitialization:1.0.0` | `serviceinventoryinitialization-dockerfile` |
 | `tmforumodacanvas/serviceinventory-roleinitialization:1.0.0` | `roleinitialization-dockerfile` |

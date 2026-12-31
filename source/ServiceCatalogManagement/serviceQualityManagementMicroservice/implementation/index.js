@@ -43,7 +43,7 @@ swaggerTools.initializeMiddleware(swaggerDoc, function(middleware) {
   app.use(middleware.swaggerValidator({ validateResponse: false }));
   app.use(function(err, req, res, next) {
     if (err && err.failedValidation) {
-      const e = new TError(TErrorEnum.INVALID_FIELD_VALUE, err.message);
+      const e = new TError(TErrorEnum.INVALID_BODY, err.message);
       sendError(res, e);
     } else { next(err); }
   });

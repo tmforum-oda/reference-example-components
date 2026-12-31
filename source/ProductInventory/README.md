@@ -86,7 +86,7 @@ The images are published to the `tmforumodacanvas` Docker Hub organization by th
 
 | Image | Dockerfile |
 |-------|------------|
-| `tmforumodacanvas/productinventoryapi:1.0.0` | `productinventory-dockerfile` |
+| `tmforumodacanvas/productinventoryapi:1.0.1` | `productinventory-dockerfile` |
 | `tmforumodacanvas/productinventorymetrics:1.0.0` | `openMetricsMicroservice-dockerfile` |
 | `tmforumodacanvas/productinventoryinitialization:1.0.0` | `productinventoryinitialization-dockerfile` |
 | `tmforumodacanvas/productinventory-roleinitialization:1.0.0` | `roleinitialization-dockerfile` |
